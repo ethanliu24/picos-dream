@@ -1,0 +1,62 @@
+.banner-overlay {
+  color: var(--text-light);
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 1rem;
+  color: var(--text-light);
+  text-shadow: 0 1px 10px rgba(8, 60, 110, 0.55);
+  font-weight: 300;
+  letter-spacing: 0.3rem;
+  text-transform: uppercase;
+}
+
+.banner-overlay.hidden, .banner-overlay .hidden {
+  opacity: 0;
+}
+
+.banner-overlay .world-banner.hidden {
+  transition: opacity 600ms ease-out;
+}
+
+.world-title {
+  display: flex;
+  width: fit-content;
+  flex-direction: column;
+  justify-content: center;
+  align-items: start;
+}
+
+.world-title [data-world-name] {
+  font-size: 0.4rem;
+}
+
+.world-title [data-world] {
+  font-size: 0.8rem;
+}
+
+.world-banner {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+.world-banner [data-world-name] {
+  font-size: 3rem;
+  font-weight: 300;
+  letter-spacing: 1.5rem;
+}
+
+.world-banner p {
+  font-size: 0.6rem;
+}
+
+.world-banner [data-world] {
+  font-size: 0.8rem;
+}

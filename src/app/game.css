@@ -1,11 +1,15 @@
-:root {
-  --game-font: "Hoefler Text", "Baskerville", "Iowan Old Style", Georgia, serif;
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300..700;400;500;600&family=DM+Sans:wght@400;500;600&display=swap');
 
-  --text-light: #e6e6e6;
+:root {
+  --game-font: "Cormorant Garamond", "Hoefler Text", "Baskerville", "Iowan Old Style", Georgia, serif;
+
+  --text-light: #f7f7f7;
   --text-dark: #263449;
 
-  --overlay-glass: rgba(255, 255, 255, 0.8);
-  --overlay-glass-border: rgba(255, 255, 255, 1);
+  --overlay-glass: rgba(13, 88, 150, 0.42);
+  --overlay-glass-border: rgba(255, 255, 255, 0.35);
+  --overlay-glass-light: rgba(255, 255, 255, 0.8);
+  --overlay-glass-border-light: rgba(255, 255, 255, 1);
   --overlay-glass-dark: rgba(22, 22, 22, 0.9);
   --overlay-glass-border-dark: rgba(0, 0, 0, 0.5);
   --overlay-glass-shadow: 0 8px 30px rgba(20, 30, 50, 0.12);
@@ -47,20 +51,23 @@ textarea {
   border: 1px solid var(--overlay-glass-border);
   border-radius: 0.65rem;
   box-shadow: var(--overlay-glass-shadow);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
-  color: var(--text-dark);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: var(--text-light);
   font-size: 0.875rem;
   line-height: 1.45;
+}
+
+.overlay-glass-light {
+  background: var(--overlay-glass-light);
+  border-color: var(--overlay-glass-border-light);
+  color: var(--text-dark);
 }
 
 .overlay-glass-dark {
   color: var(--text-light);
   background: var(--overlay-glass-dark);
-  border: 1px solid var(--overlay-glass-border-dark);
-  border-radius: 0.65rem;
-  font-size: 0.875rem;
-  line-height: 1.45;
+  border-color: var(--overlay-glass-border-dark);
 }
 
 .dreamweek-menu {
@@ -154,7 +161,6 @@ textarea {
   font-weight: 500;
   letter-spacing: min(4.5vh, 3.6vw);
   padding-inline-start: min(4.5vh, 3.6vw);
-  text-transform: lowercase;
 }
 
 .has-live-title .dreamweek-menu [data-start] {
@@ -166,7 +172,8 @@ textarea {
   border: 0;
   background: transparent;
   color: inherit;
-  font: 300 0.78rem "Avenir Next", system-ui, sans-serif;
+  font-weight: 400;
+  font-size: 0.7rem;
   letter-spacing: 0.35em;
   text-transform: uppercase;
   text-shadow: inherit;

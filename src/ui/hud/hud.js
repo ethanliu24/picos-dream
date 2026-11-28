@@ -1,6 +1,7 @@
 import { createDialogue } from '../dialogue/dialogue.js';
 import { createGuidance } from '../guidance/guidance.js';
 import { createIris } from '../iris/iris.js';
+import { createBanner } from '../banner/banner.js';
 import markup from './hud.html?raw';
 import './hud.css';
 
@@ -22,12 +23,19 @@ export function createHud({ mount, canvas, controls, onPlateCovered, plateFadeIn
   replay.addEventListener('click', () => window.location.reload());
   const wasInert = canvas.inert;
   let covered = false;
+  let guidanceReady = true;
+
+  const banner = createBanner({ mount: content });
+
+  function updateGuidanceVisibility() {
+    guidanceLayer.hidden = !guidanceReady || covered || dialogue.active;
+  }
 
   const dialogue = createDialogue({
     mount: content,
     controls,
     onVisibility(visible) {
-      guidanceLayer.hidden = visible;
+      updateGuidanceVisibility();
       canvas.inert = covered || visible;
     },
   });
@@ -37,6 +45,7 @@ export function createHud({ mount, canvas, controls, onPlateCovered, plateFadeIn
     onCover(closed) {
       const reveal = covered && !closed;
       covered = closed;
+      updateGuidanceVisibility();
       content.inert = closed;
       canvas.inert = closed || dialogue.active;
       if (reveal) {
@@ -58,7 +67,10 @@ export function createHud({ mount, canvas, controls, onPlateCovered, plateFadeIn
       ending.hidden = true;
       canvas.inert = covered;
     }
+    guidanceReady = false;
+    updateGuidanceVisibility();
     dialogue.cancel();
+    banner.clear();
     guidance.objective(null);
     guidance.prompt(null);
     guidance.bossHealth(null);
@@ -106,6 +118,13 @@ export function createHud({ mount, canvas, controls, onPlateCovered, plateFadeIn
   }
 
   return {
+    banner: {
+      activate(info) {
+        banner.activate(info);
+        guidanceReady = true;
+        updateGuidanceVisibility();
+      },
+    },
     objective: guidance.objective,
     bossHealth: guidance.bossHealth,
     prompt: guidance.prompt,
@@ -126,6 +145,7 @@ export function createHud({ mount, canvas, controls, onPlateCovered, plateFadeIn
       clearWorld();
       iris.dispose();
       guidance.dispose();
+      banner.dispose()
       overlay.remove();
       canvas.inert = wasInert;
     },

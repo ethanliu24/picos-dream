@@ -238,7 +238,7 @@ export function mountPreview({ mount, scene }) {
     <label>
       QA fixture
       <select>
-        <option value="shell">Shell</option>
+        <option value="shell" selected>Shell</option>
         <option value="scene-a">Scene A</option>
         <option value="scene-b">Scene B</option>
         <option value="input">Input</option>
