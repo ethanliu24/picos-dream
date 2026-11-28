@@ -1,22 +1,28 @@
 import { MathUtils, Scene, Vector3 } from 'three';
 import { disposeScene } from '../../runtime/assets.js';
 import { createReturnRing } from '../../shared/props/return-ring.js';
+import { createSwayPass } from './sway.js';
+import { CAVE } from './settings.js';
+import { constrainToCave, floorHeight } from './terrain.js';
 import { dressCavern } from './scenery.js';
 import { canReturn } from '../../state/progress.js';
 import { createPipeBoard } from './board.js';
 import { createClink } from './clink.js';
 import { EXPLANATION, INTRO, REWARD } from './lines.js';
 
-const ARRIVAL = new Vector3(0, 0, 5);
+const ARRIVAL = new Vector3(CAVE.arrival.x, 0, CAVE.arrival.z);
 const BOARD_POINT = new Vector3(-3.5, 0, -3.85);
 const CLINK_POINT = new Vector3(1.65, 0, -1.8);
 const FORGE_POINT = new Vector3(3.7, 0, -4.28);
 const SWORD_PEDESTAL = { x: 4.25, z: -2.28, halfX: 0.38, halfZ: 0.36, height: 0.62 };
-const WALK_BOUNDS = { minX: -16, maxX: 16, minZ: -16, maxZ: 15 };
+const extent = CAVE.radius * 1.2;
+const WALK_BOUNDS = { minX: -extent, maxX: extent, minZ: -extent, maxZ: extent };
 const OBSTACLES = [
   { x: CLINK_POINT.x, z: CLINK_POINT.z, halfX: 0.61, halfZ: 0.38, height: 0.8 },
   { x: FORGE_POINT.x, z: FORGE_POINT.z, halfX: 1.625, halfZ: 1.075, height: 2.7 },
   SWORD_PEDESTAL,
+  { x: CAVE.statue.x, z: CAVE.statue.z, halfX: CAVE.statue.height * 0.34,
+    halfZ: CAVE.statue.height * 0.25, height: floorHeight(CAVE.statue.x, CAVE.statue.z) + CAVE.statue.yOffset + CAVE.statue.height },
   { x: -1, z: -6.03, halfX: 8.5, halfZ: 0.375, height: 8.45 },
   { x: BOARD_POINT.x - 0.06, z: -5.64, halfX: 3.65, halfZ: 0.78, height: 6.25 },
 ];
@@ -40,6 +46,9 @@ function keepOutside(position) {
 export function createWorld({ canvas, viewCamera, camera, controls, interactions, player, progress, signal, travel, ui }) {
   const scene = new Scene();
   scene.name = 'Metal';
+  const sway = CAVE.sway.strength > 0 ? { pass: createSwayPass() } : null;
+  const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const roaming = new Set(['meet', 'ready', 'repaired', 'complete']);
   const board = createPipeBoard();
   const cavern = dressCavern(scene, board, FORGE_POINT, CLINK_POINT, SWORD_PEDESTAL, BOARD_POINT);
   const clink = createClink();
@@ -154,8 +163,11 @@ export function createWorld({ canvas, viewCamera, camera, controls, interactions
 
   return {
     scene,
+    get postProcess() {
+      return roaming.has(phase) && !reducedMotion?.matches ? sway : null;
+    },
     surfaces: {
-      floorHeight: () => 0, safeSpawn: ARRIVAL,
+      floorHeight, constrainMovement: constrainToCave, safeSpawn: ARRIVAL,
       walkBounds: WALK_BOUNDS,
     },
     prepare() {},
@@ -214,6 +226,7 @@ export function createWorld({ canvas, viewCamera, camera, controls, interactions
       }
     },
     present(time) {
+      if (sway) sway.pass.uniforms.phase.value = time * CAVE.sway.speed;
       clink.animate(time, phase);
       board.animateFlow(time);
       cavern.animate(time, lit);
@@ -225,6 +238,9 @@ export function createWorld({ canvas, viewCamera, camera, controls, interactions
       player.root.visible = true;
       player.root.removeFromParent();
     },
-    dispose() { disposeScene(scene); },
+    dispose() {
+      sway?.pass.dispose();
+      disposeScene(scene);
+    },
   };
 }

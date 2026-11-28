@@ -1,33 +1,4 @@
-export const NOISE_GLSL = /* glsl */ `
-float hash21(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21));
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y);
-}
-
-float valueNoise(vec2 p) {
-  vec2 cell = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-
-  float a = mix(hash21(cell), hash21(cell + vec2(1.0, 0.0)), f.x);
-  float b = mix(hash21(cell + vec2(0.0, 1.0)), hash21(cell + vec2(1.0, 1.0)), f.x);
-  return mix(a, b, f.y);
-}
-
-float fbm(vec2 p) {
-  float total = 0.0;
-  float amplitude = 0.5;
-
-  for (int i = 0; i < 5; i++) {
-    total += amplitude * valueNoise(p);
-    p = p * 2.03 + vec2(17.3, 9.1);
-    amplitude *= 0.5;
-  }
-
-  return total;
-}
-`;
+export { NOISE_GLSL } from '../../shared/helpers/shader.js';
 
 export const CAUSTICS_GLSL = /* glsl */ `
 float caustics(vec2 uv, float time) {

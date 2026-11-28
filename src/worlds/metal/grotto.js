@@ -1,20 +1,27 @@
 import {
   BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, DodecahedronGeometry,
   EquirectangularReflectionMapping, Float32BufferAttribute, InstancedMesh, LatheGeometry, Mesh,
-  MeshStandardMaterial, Object3D, PlaneGeometry, Points, ShaderMaterial, TorusGeometry,
+  MeshStandardMaterial, Object3D, Points, ShaderMaterial, TorusGeometry,
   TubeGeometry, Vector2, Vector3, DataTexture, RGBAFormat, SRGBColorSpace,
 } from 'three';
 
-// Broad mint and honey reflections give polished minerals a readable edge in the dark.
+import { createRandom } from '../../shared/helpers/random.js';
+import { CAVE } from './settings.js';
+import { insidePond } from './ponds.js';
+import { buildSeep } from './seep.js';
+import { buildStatue } from './statue.js';
+import { buildTerrain, floorHeight, wallRadius } from './terrain.js';
+
+// Broad silver and warm reflections give polished minerals a readable edge in the dark.
 function cavernReflections() {
   const w = 128, h = 64;
   const pixels = new Uint8Array(w * h * 4);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const u = x / w, v = y / h;
-      const mint = Math.exp(-45 * (v - 0.66) ** 2) * (0.5 + 0.5 * Math.cos(u * 12)) ** 6;
+      const silver = Math.exp(-45 * (v - 0.66) ** 2) * (0.5 + 0.5 * Math.cos(u * 12)) ** 6;
       const amber = Math.exp(-95 * ((u - 0.72) ** 2 + (v - 0.4) ** 2));
-      pixels.set([30 + 146 * mint + 75 * amber, 53 + 160 * mint + 34 * amber, 54 + 132 * mint, 255], 4 * (y * w + x));
+      pixels.set([44 + 170 * silver + 38 * amber, 50 + 172 * silver + 29 * amber, 61 + 177 * silver + 18 * amber, 255], 4 * (y * w + x));
     }
   }
   const tex = new DataTexture(pixels, w, h, RGBAFormat);
@@ -22,29 +29,6 @@ function cavernReflections() {
   tex.mapping = EquirectangularReflectionMapping;
   tex.needsUpdate = true;
   return tex;
-}
-
-function mineralFloor(scene) {
-  const geo = new PlaneGeometry(51, 51, 175, 175).rotateX(-Math.PI / 2);
-  const positions = geo.attributes.position;
-  const colors = [];
-  const slate = new Color(0x283f42), jade = new Color(0x517c66), seam = new Color(0x8b9e78);
-  const tint = new Color();
-  for (let i = 0; i < positions.count; i++) {
-    const x = positions.getX(i), z = positions.getZ(i);
-    const fold = 0.53 * x + 0.23 * z + 2.2 * Math.sin(z * 0.38 + Math.sin(x * 0.4)) + Math.sin(x * 0.83 + z * 0.32);
-    const band = 0.5 + 0.5 * Math.sin(fold);
-    tint.copy(slate).lerp(jade, 0.7 * band).lerp(seam, 0.31 * Math.pow(band, 26));
-    const grain = Math.sin(x*3.8 + Math.sin(z*4)) * Math.cos(z*2.8 + x*.9);
-    const fissure = Math.abs(Math.sin(fold*2.1 + grain*.18));
-    tint.multiplyScalar(.97 + .06*grain + .09*Math.cos(z*.81-x*1.18));
-    tint.lerp(seam, .24*Math.max(0,1-fissure/.10));
-    colors.push(tint.r, tint.g, tint.b);
-    positions.setY(i, -0.033 + 0.023 * band);
-  }
-  geo.setAttribute('color', new Float32BufferAttribute(colors, 3));
-  geo.computeVertexNormals();
-  scene.add(new Mesh(geo, new MeshStandardMaterial({ vertexColors: true, roughness: 0.52, metalness: 0.17 })));
 }
 
 function driftingDust(scene, rand) {
@@ -70,7 +54,7 @@ function driftingDust(scene, rand) {
     fragmentShader: `varying float pulse; void main() {
       vec2 d=abs(gl_PointCoord-.5)*2.;
       float star=max(0.,1.-sqrt(d.x)-sqrt(d.y)) + .32*exp(-7.*dot(d,d));
-      gl_FragColor=vec4(mix(vec3(.50,.90,.72), vec3(1.,.87,.51),pulse),star*pulse);
+      gl_FragColor=vec4(mix(vec3(.68,.83,.98), vec3(1.,.87,.51),pulse),star*pulse);
       #include <colorspace_fragment>
     }`,
   });
@@ -80,13 +64,20 @@ function driftingDust(scene, rand) {
 
 export function buildGrotto(scene, forge) {
   scene.environment = cavernReflections();
-  mineralFloor(scene);
-  let seed = 19231;
-  const rand = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+  const floorLights = [buildStatue(scene)];
+  const rand = createRandom(CAVE.seed);
   const batches = new Map();
   const dummy = new Object3D();
   const stone = new MeshStandardMaterial({ flatShading: true, roughness: 0.82 });
   const mineral = new MeshStandardMaterial({ flatShading: true, roughness: 0.23, metalness: 0.48 });
+  const crystal = mineral.clone();
+  crystal.emissive.setHex(0xffffff);
+  crystal.emissiveIntensity = CAVE.gemEmission;
+  crystal.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>
+       totalEmissiveRadiance *= diffuseColor.rgb;`);
+  };
   const bronze = new MeshStandardMaterial({ metalness: 0.66, roughness: 0.32 });
   const luminous = new MeshStandardMaterial({ roughness: 0.28, emissive: 0x498e72, emissiveIntensity: 0.48 });
   const rock = new DodecahedronGeometry(1);
@@ -95,8 +86,9 @@ export function buildGrotto(scene, forge) {
   const disk = new CylinderGeometry(1, 0.94, 1, 12);
   const loop = new TorusGeometry(1, 0.031, 6, 64);
   const vial = profile([[0,0],[0.65,0],[0.94,0.12],[1,0.33],[0.82,0.53],[0.29,0.71],[0.25,0.89],[0.34,0.94],[0.33,1],[0.2,1]], 18);
-  const moss = [0x294946,0x375957,0x466957,0x31564a,0x394854];
-  const jewels = [0x39987f,0x76be94,0xb5d99a,0x369a9c,0x929cb3];
+  const shale = [0x3f4a58,0x62707e,0x73818c,0x565f70,0x474c59];
+  const families = Object.values(CAVE.gems);
+  const jewels = families.flat();
   const pick = list => list[Math.floor(rand() * list.length)];
   function place(geo, mat, color, x,y,z, sx,sy,sz, rx=0,ry=0,rz=0) {
     const key = geo.uuid + mat.uuid;
@@ -107,33 +99,44 @@ export function buildGrotto(scene, forge) {
     dummy.updateMatrix();
     batches.get(key).items.push([dummy.matrix.clone(), new Color(color)]);
   }
-  function geode(x,y,z,size) {
-    place(rock,stone,pick(moss),x,y,z,size,0.32*size,size*0.71,0,rand()*5);
+  function geode(x,y,z,size, family = pick(families)) {
+    if (insidePond(x, z)) return;
+    y += floorHeight(x, z);
+    floorLights.push({ x, z, radius: size * 1.9, tint: new Color(family[0]), intensity: CAVE.gemEmission });
+    place(rock,stone,pick(shale),x,y,z,size,0.32*size,size*0.71,0,rand()*5);
     for (let j=0;j<8;j++) {
       const angle = j * 2.4, radius = Math.sqrt(j/8)*size*0.58;
       const h = size * (1.5-j*0.09)*(0.73+rand()*0.42);
-      place(shard,mineral,pick(jewels),x+radius*Math.cos(angle),y+0.06,z+radius*Math.sin(angle),
+      place(shard,crystal,pick(family),x+radius*Math.cos(angle),y+0.06,z+radius*Math.sin(angle),
         h*0.18,h,h*0.21,Math.sin(angle)*0.43,angle,-Math.cos(angle)*0.43);
     }
   }
-  // Layered shelves and overhead teeth enclose the playable floor on every side.
-  for (let i=0;i<96;i++) {
-    const a = i * Math.PI/48, c = Math.cos(a), s = Math.sin(a);
-    const radius = 20 / Math.max(Math.abs(c),Math.abs(s));
-    const x = c*radius, z = s*radius;
-    place(rock,stone,pick(moss),x,3,z,2+rand()*2,6+rand()*4,2+rand()*2,0,a,rand()*0.22);
-    place(rock,stone,pick(moss),x*0.93,8.8,z*0.93,4,2.4,4.5,0,a);
-    place(shard,stone,pick(moss),x*0.81,9.6,z*0.81,0.5+rand(),1+rand()*4,0.85,Math.PI,a);
-    if(i%3===0) geode(x*0.89,0.15,z*0.89,0.8+rand()*1.3);
-  }
-  for (let i=0;i<38;i++) {
-    const x=(rand()-.5)*37, z=(rand()-.5)*36;
-    place(rock,stone,pick(moss),x,13+rand()*2,z,5+rand()*3,2.7,4+rand()*3,0,rand()*4);
-    if(i%2===0) place(shard,stone,pick(moss),x,12,z,1.15,2+rand()*3,0.8,Math.PI,rand()*5);
+  // Mineral galleries around the outer loop each expose one kind of ore.
+  for (let i = 0; i < 84; i++) {
+    const angle = i * Math.PI * 2 / 84;
+    const radius = wallRadius(angle);
+    const x = radius * Math.cos(angle), z = radius * Math.sin(angle);
+    const family = families[Math.floor(i * families.length / 84)];
+    const base = floorHeight(x, z);
+    place(rock, stone, pick(shale), x, base + 2, z, rand(3,6), rand(4,9), rand(3,5), 0, angle);
+    const shelf = rand(0.72, 0.89);
+    if (i % 2 === 0) geode(x * shelf, 0, z * shelf, rand(1, 2.6), family);
+    const overhang = rand(0.35, 0.82);
+    const roof = CAVE.vaultHeight * (1.1 - 0.25 * overhang);
+    place(shard, stone, pick(shale), x * overhang, roof + 1, z * overhang,
+      rand(0.5, 1.6), rand(3, 7), rand(0.6, 1.4), Math.PI, angle);
+    if (i % 7 === 0) {
+      // A split pair of dripstone spires marks each bend in the gallery.
+      for (const offset of [-1, 1]) {
+        const px = x * shelf + offset, pz = z * shelf;
+        place(shard, stone, pick(shale), px, floorHeight(px, pz) - 0.2, pz,
+          rand(1, 2), rand(3, 6), rand(1, 2), 0, angle, offset * 0.12);
+      }
+    }
   }
   // Exposed mineral strata soften the masonry shoulders around the sanctuary.
   for (const x of [-9,-8,-7.7,7.1,8.2,9.0]) {
-    place(rock,stone,pick(moss),x,2.1,-6.75,1.35,3.7+rand()*2,1.6,0,rand());
+    place(rock,stone,pick(shale),x,2.1,-6.75,1.35,3.7+rand()*2,1.6,0,rand());
     geode(x,0.19,-5.8,1+rand());
   }
   // Low mineral gardens leave the middle aisle and the puzzle camera clear.
@@ -145,7 +148,7 @@ export function buildGrotto(scene, forge) {
     const center = 0.68 * Math.sin(i * 0.38);
     for (const side of [-1, 1]) {
       const x = center + side * (0.42 + rand() * 0.24);
-      place(rock, stone, pick([0x65766b,0x586d66,0x677c70]), x,-0.062,z,
+      place(rock, stone, pick([0x7d8995,0x5f6b79,0x79838f]), x,-0.062,z,
         .57+rand()*.32,.094+rand()*.026,.35+rand()*.12,0,rand()*.5);
     }
   }
@@ -159,7 +162,7 @@ export function buildGrotto(scene, forge) {
       const a = rand()*Math.PI*2, r = Math.sqrt(rand())*spread;
       const x = cx + Math.cos(a)*r, z = cz + Math.sin(a)*r;
       const h = (0.24 + rand()*.37)*Math.min(1,spread);
-      place(rock,stone,pick(moss),x,.025,z,h*.8,h*.25,h*.62,0,a);
+      place(rock,stone,pick(shale),x,.025,z,h*.8,h*.25,h*.62,0,a);
       if (j % 3 === 0) {
         place(stem,mineral,0x9da985,x,0,z,h*.15,h*.75,h*.15);
         place(cap,luminous,pick([0xa8cf87,0x86bb90,0xe0c68c]),x,h*.68,z,h*.51,h*.39,h*.51);
@@ -171,17 +174,47 @@ export function buildGrotto(scene, forge) {
       }
     }
   }
+  // Colonies follow broken arcs, with satellite crystals at the damp outer edge.
+  const gardenRand = createRandom(CAVE.seed + 17);
+  for (let i = 0; i < CAVE.gardens.patches; i++) {
+    const a = i * 2.4 + gardenRand(-0.18, 0.18);
+    const r = gardenRand(0.27, 0.78) * wallRadius(a);
+    const cx = r * Math.cos(a), cz = r * Math.sin(a);
+    const family = families[i % families.length];
+    geode(cx, 0, cz, gardenRand(0.7, 1.9), family);
+    const spread = gardenRand(1.2, 3);
+    const capColor = pick([0xb389a2, 0x84a8aa, 0xe3ac82, 0xa09ac0]);
+    for (let j = 0; j < CAVE.gardens.mushroomsPerPatch; j++) {
+      const angle = a + gardenRand(-2.3, 2.3);
+      const radius = spread * gardenRand(0.65, 1.2);
+      const x = cx + radius * Math.cos(angle), z = cz + radius * Math.sin(angle);
+      if (insidePond(x, z)) continue;
+      const y = floorHeight(x, z), h = gardenRand(0.25, 1.05);
+      place(stem, stone, 0xb0ada3, x, y, z, h * 0.13, h, h * 0.13);
+      place(cap, luminous, capColor, x, y + h * 0.92, z, h * 0.63, h * 0.45, h * 0.62);
+    }
+  }
+  const [spring] = CAVE.ponds.sites;
+  let animateSeep;
+  if (spring) {
+    const springX = spring.x + 1, springZ = spring.z - 3;
+    const springFloor = floorHeight(springX, springZ);
+    place(rock, stone, 0x647583, springX, springFloor + 1.4, springZ - 1.1, 2.1, 1.7, 1.4);
+    place(rock, stone, 0x76848c, springX, springFloor + 2.85, springZ - 0.6, 1.6, 0.28, 1.05);
+    animateSeep = buildSeep(scene, springX, springZ, 3.06);
+  }
+  const animateStreams = buildTerrain(scene, floorLights);
   // Chiseled voussoirs set the furnace into an old shrine.
   for (let j = 0; j <= 16; j++) {
     const a = Math.PI*j/16;
-    place(rock,stone,pick(moss),forge.x+2.72*Math.cos(a),2.72+3.79*Math.sin(a),-5.54,
+    place(rock,stone,pick(shale),forge.x+2.72*Math.cos(a),2.72+3.79*Math.sin(a),-5.54,
       .53,.57,.34,0,0,a);
   }
   // Faults striate the exposed crown of the puzzle wall.
   for (let j=0; j<40; j++) {
     const x=-9.2 + j*.44, y=7.7 + .51*Math.sin(j*.43);
-    place(rock,stone,pick(moss),x,y,-5.77, .72+rand()*.65,.47+rand()*.9,.48+rand()*.24,0,rand(),.2);
-    if(j%3===0) place(shard,mineral,pick(jewels),x,y-.2,-5.48,.17,.52+rand()*.9,.18,Math.PI,.18,.22);
+    place(rock,stone,pick(shale),x,y,-5.77, .72+rand()*.65,.47+rand()*.9,.48+rand()*.24,0,rand(),.2);
+    if(j%3===0) place(shard,crystal,pick(jewels),x,y-.2,-5.48,.17,.52+rand()*.9,.18,Math.PI,.18,.22);
   }
   // A graduated solar dial and a crown of patinated copper leaves above the crucible.
   const fx=forge.x, fz=forge.z;
@@ -200,7 +233,7 @@ export function buildGrotto(scene, forge) {
   for (const [x,z] of [[-7.65,-4.9],[6.8,-4.85],[-9.4,2.4],[10.2,1.8],[-9,9.1],[10,9.6]]) {
     // Hanging oil lamps with a laid-bronze lip and a cut mint glass pendant.
     const y=3.6+rand()*1.5;
-    place(disk,bronze,0x907952,x,(y+12)*.5,z,.023,12-y,.023);
+    place(disk,bronze,0x907952,x,(y+CAVE.vaultHeight*1.15)*.5,z,.023,CAVE.vaultHeight*1.15-y,.023);
     place(disk,bronze,0xc59761,x,y,z,.34,.12,.34);
     place(shard,luminous,0xbbdf95,x,y-.02,z,.27,.61,.27,Math.PI);
     place(loop,bronze,0xbf9c67,x,y-.29,z,.39,.55,.8);
@@ -233,5 +266,10 @@ export function buildGrotto(scene, forge) {
     items.forEach(([matrix,color],i)=>{group.setMatrixAt(i,matrix);group.setColorAt(i,color);});
     scene.add(group);
   }
-  return driftingDust(scene,rand);
+  const animateDust = driftingDust(scene, rand);
+  return time => {
+    animateDust(time);
+    animateSeep?.(time);
+    animateStreams(time);
+  };
 }

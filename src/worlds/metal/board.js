@@ -5,6 +5,8 @@ import {
 } from 'three';
 import { COLUMNS, DIRECTIONS, OUTLET, PORTS, ROWS, SOURCE, TILES, cellKey, tracePath } from './layout.js';
 
+import { CAVE } from './settings.js';
+
 const WIDTH = COLUMNS + 2.25;
 const HEIGHT = ROWS + 0.75;
 const PIPE_Z = 0.22;
@@ -46,7 +48,7 @@ export function createPipeBoard() {
   const copper = new MeshStandardMaterial({ color: 0x91634f, metalness: 0.46, roughness: 0.4 });
   const collarMetal = new MeshStandardMaterial({ color: 0xc29474, metalness: 0.4, roughness: 0.35 });
   const energy = new MeshStandardMaterial({
-    color: 0x9be8b8, emissive: 0x54dbcb, emissiveIntensity: 0.65, metalness: 0.22, roughness: 0.22,
+    color: CAVE.pipeFlow.color, emissive: CAVE.pipeFlow.color, emissiveIntensity: CAVE.pipeFlow.emission, metalness: 0.22, roughness: 0.22,
   });
   const straight = new LineCurve3(new Vector3(-0.5, 0, 0), new Vector3(0.5, 0, 0));
   const elbow = new CubicBezierCurve3(new Vector3(0, 0.5, 0), new Vector3(0, 0.224, 0),
@@ -121,7 +123,7 @@ export function createPipeBoard() {
   return {
     root,
     outletPoint: () => outlet.getWorldPosition(new Vector3()),
-    animateFlow(time) { energy.emissiveIntensity = 0.72 + Math.sin(time * 8) * 0.13; },
+    animateFlow(time) { energy.emissiveIntensity = CAVE.pipeFlow.emission * (1 + Math.sin(time * 8) * CAVE.pipeFlow.pulse); },
     rotate,
     rotateAtPointer(event, canvas, camera) {
       const rect = canvas.getBoundingClientRect();

@@ -1,23 +1,19 @@
 import {
-  BoxGeometry, CatmullRomCurve3, CylinderGeometry, DirectionalLight, Fog, Group, HemisphereLight,
+  BoxGeometry, CatmullRomCurve3, CylinderGeometry, Group,
   LatheGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, PointLight, SphereGeometry, TubeGeometry, Vector2, Vector3,
 } from 'three';
 import { createSword } from '../../shared/props/sword.js';
+import { buildAtmosphere } from './atmosphere.js';
+import { CAVE } from './settings.js';
 import { buildGrotto } from './grotto.js';
 
 export function dressCavern(scene, board, forge, clinkPoint, pedestal, boardPoint) {
-  scene.fog = new Fog(0x0c2225, 9, 32);
-  scene.background = scene.fog.color;
-  scene.add(new HemisphereLight(0xa8d6c9, 0x62564a, 0.75));
-  const key = new DirectionalLight(0xe1edce, 1.05);
-  key.position.set(-3, 7, 5);
-  scene.add(key);
-
+  const animateMist = buildAtmosphere(scene);
   const stone = new MeshStandardMaterial({ color: 0x303746 });
-  const rock = new MeshStandardMaterial({ color: 0x44605b });
+  const rock = new MeshStandardMaterial({ color: 0x596472 });
   const copper = new MeshStandardMaterial({ color: 0x91634f, metalness: 0.39, roughness: 0.43 });
   const flowMaterial = new MeshStandardMaterial({
-    color: 0x86ecbd, emissive: 0x54dbcb, emissiveIntensity: 0.9, metalness: 0.22, roughness: 0.22,
+    color: CAVE.pipeFlow.color, emissive: CAVE.pipeFlow.color, emissiveIntensity: CAVE.pipeFlow.emission, metalness: 0.22, roughness: 0.22,
   });
   const ember = new MeshStandardMaterial({ color: 0x3e3332, emissive: 0xff7631, emissiveIntensity: 0 });
   const box = new BoxGeometry();
@@ -34,7 +30,6 @@ export function dressCavern(scene, board, forge, clinkPoint, pedestal, boardPoin
 
   mesh(box, stone, [-1, 4.2, -6.03], [17, 8.5, 0.75]);
   const animateCave = buildGrotto(scene, forge);
-  scene.environmentIntensity = 0.55;
   mesh(box, stone, [forge.x, 0.18, forge.z], [3.25, 0.36, 2.15]);
   mesh(box, rock, [forge.x, 0.52, forge.z], [2.65, 0.44, 1.78]);
   mesh(box, stone, [forge.x, 1.67, forge.z - 0.56], [2.49, 2.4, 0.6]);
@@ -69,7 +64,7 @@ export function dressCavern(scene, board, forge, clinkPoint, pedestal, boardPoin
   board.root.position.set(boardPoint.x, 3.03, -5.07);
   board.root.rotation.y = 0.1;
   scene.add(board.root);
-  const boardLight = new PointLight(0xb0dfcc, 12, 6);
+  const boardLight = new PointLight(0xd9e9ff, CAVE.lighting.board, 6);
   boardLight.position.set(boardPoint.x, 3.6, -2.4);
   scene.add(boardLight);
   const backing = mesh(box, rock, [boardPoint.x - 0.06, 3.03, -5.64], [7.3, 6.45, 0.95]);
@@ -100,9 +95,10 @@ export function dressCavern(scene, board, forge, clinkPoint, pedestal, boardPoin
     animate(time, lit) {
       const flicker = lit ? 1 + 0.07 * Math.sin(time * 6) : 0.12;
       animateCave(time);
+      animateMist(time);
       surface.material.emissiveIntensity = 1.5 * flicker;
-      fireLight.intensity = 10 * flicker;
-      flowMaterial.emissiveIntensity = 0.9 + Math.sin(time * 9) * 0.14;
+      fireLight.intensity = CAVE.lighting.furnace * flicker;
+      flowMaterial.emissiveIntensity = CAVE.pipeFlow.emission * (1 + Math.sin(time * 9) * CAVE.pipeFlow.pulse);
       for (const [i, spark] of sparks.entries()) {
         const along = (time * 0.75 + i / sparks.length) % 1;
         spark.visible = along < flowAmount;
