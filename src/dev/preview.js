@@ -248,10 +248,10 @@ export function mountPreview({ mount }) {
         <option value="audio">Audio</option>
         <option value="round-trip">Round trip</option>
         <option value="fire-arrival">Fire arrival</option>
-        <option value="earth-arrival">Earth arrival</option>
+        <option value="earth-arrival" selected>Earth arrival</option>
         <option value="water-arrival">Water arrival</option>
         <option value="wood-arrival">Wood arrival</option>
-        <option value="metal-arrival" selected>Metal arrival</option>
+        <option value="metal-arrival">Metal arrival</option>
         <option value="void-arrival">Void arrival</option>
         <option value="metal-board">Metal pipe board</option>
         <option value="void-boss">Void Wizard fight</option>

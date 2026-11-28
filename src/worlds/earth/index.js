@@ -7,13 +7,17 @@ import { createBob, createReaction } from './bob.js';
 import { createPotStory } from './story.js';
 import { createWheel } from './wheel.js';
 
+import { EARTH } from './settings.js';
+import { heightAt } from './terrain.js';
+
 const ARRIVAL = new Vector3(0, 0, 4.8);
-const WALK_BOUNDS = { minX: -9, maxX: 9, minZ: -9, maxZ: 7 };
+
 
 export function createWorld({ canvas, player, camera, controls, interactions, ui, signal, progress, travel }) {
   const scene = new Scene();
   scene.name = 'Earth';
-  const animateBasin = dressBasin(scene);
+  const basin = dressBasin(scene);
+  const { radius } = EARTH.terrain;
   const bob = createBob();
   bob.root.position.set(-2.6, 0, 2.65);
   const reaction = createReaction();
@@ -52,7 +56,10 @@ export function createWorld({ canvas, player, camera, controls, interactions, ui
 
   return {
     scene,
-    surfaces: { floorHeight: () => 0, walkBounds: WALK_BOUNDS, safeSpawn: ARRIVAL },
+    surfaces: {
+      floorHeight: heightAt, constrainMovement: basin.constrainMovement, safeSpawn: ARRIVAL,
+      walkBounds: { minX: -radius, maxX: radius, minZ: -radius, maxZ: radius },
+    },
     prepare() {},
     enter() {
       player.root.rotation.set(0, Math.PI, 0);
@@ -104,7 +111,7 @@ export function createWorld({ canvas, player, camera, controls, interactions, ui
       reaction.update(dt, reactionPoint);
     },
     present(elapsed) {
-      animateBasin(elapsed);
+      basin.animate(elapsed, player.position);
       if (phase !== 'shape' && phase !== 'wet') bob.animate(elapsed, phase === 'carry');
     },
     exit() {

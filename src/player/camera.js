@@ -4,6 +4,7 @@ const DEFAULT_PITCH = Math.atan2(2.5 - 0.65, 4.8);
 const FOLLOW_DISTANCE = Math.hypot(4.8, 2.5 - 0.65);
 const FOLLOW_HEIGHT = 0.65;
 const YAW_PER_PIXEL = 0.003;
+const MAX_LOOK_UP = MathUtils.degToRad(55);
 const PITCH_PER_PIXEL = 0.0022;
 const EYE_DAMPING = 7;
 const TARGET_DAMPING = 12;
@@ -80,18 +81,21 @@ export function createCameraRig(camera, { obstructions = [] } = {}) {
     orbitYaw += angleDelta(orbitYaw, yaw) * eyeBlend;
     orbitPitch = MathUtils.lerp(orbitPitch, pitch, eyeBlend);
 
+    followTarget.copy(focus);
     if (scriptedShot) {
       offset.subVectors(scriptedShot.eye, scriptedShot.lookAt);
       destination.setFromVector3(offset);
     } else {
       offset.setFromSphericalCoords(followDistance, Math.PI / 2 - orbitPitch, orbitYaw);
+      // Above the horizon, raise the aim point so the eye stays above the terrain.
+      followTarget.y += Math.max(0, -offset.y);
       offset.add(eyeAnchor).sub(focus);
       destination.setFromVector3(offset);
     }
 
     elapsed = Math.min(duration, elapsed + dt);
     const progress = duration > 0 ? MathUtils.smoothstep(elapsed, 0, duration) : 1;
-    viewTarget.lerpVectors(transitionTarget, scriptedShot?.lookAt ?? focus, progress);
+    viewTarget.lerpVectors(transitionTarget, scriptedShot?.lookAt ?? followTarget, progress);
     view.set(
       MathUtils.lerp(transitionView.radius, destination.radius, progress),
       MathUtils.lerp(transitionView.phi, destination.phi, progress),
@@ -139,7 +143,7 @@ export function createCameraRig(camera, { obstructions = [] } = {}) {
     orbit(dx, dy) {
       if (scriptedShot) return;
       yaw -= dx * YAW_PER_PIXEL;
-      pitch = MathUtils.clamp(pitch + dy * PITCH_PER_PIXEL, 0.18, 1.05);
+      pitch = MathUtils.clamp(pitch + dy * PITCH_PER_PIXEL, -MAX_LOOK_UP, 1.05);
     },
     shot({ eye, lookAt, seconds = RETURN_SECONDS }) {
       beginTransition(seconds);
