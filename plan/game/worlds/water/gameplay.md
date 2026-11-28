@@ -57,7 +57,7 @@ The bubble stays in the Water dream.
 
 #### Underwater Movement
 
-- Use simple underwater movement.
+- Swim forward or backward along the camera's view with W or S. A and D strafe horizontally. The surface and reef floor bound vertical movement.
 - Allow the player to move through the underwater environment and approach objects and characters.
 - No oxygen meter, underwater timer, or complicated swimming physics.
 - No bubble physics are required.

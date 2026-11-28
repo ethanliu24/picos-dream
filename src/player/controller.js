@@ -2,6 +2,8 @@ import { Group, Vector3, MathUtils } from 'three';
 import { createSpirit } from './spirit.js';
 
 const SPEED = 4;
+const SWIM_SPEED = 3;
+const SWIM_CENTER_HEIGHT = 0.55;
 const JUMP_SPEED = 5.6;
 const GRAVITY = 14;
 const SWING_DURATION = 0.45;
@@ -9,6 +11,10 @@ const STRIKE_START = 0.12;
 const STRIKE_END = 0.25;
 const KNOCKBACK_DAMPING = 14;
 const EPSILON = 1e-6;
+
+function submersion(y, waterLevel) {
+  return waterLevel === undefined ? 0 : MathUtils.smoothstep(waterLevel - y, SWIM_CENTER_HEIGHT, 1.05);
+}
 
 function withinPlatform(platform, x, z) {
   return x >= platform.minX && x <= platform.maxX && z >= platform.minZ && z <= platform.maxZ;
@@ -48,6 +54,7 @@ export function createPlayer() {
   let swingTime = SWING_DURATION;
   let swingId = 0;
   let exploring = true;
+  let swim = 0;
 
   function present(dt, moving) {
     const yaw = root.rotation.y;
@@ -56,6 +63,7 @@ export function createPlayer() {
       localZ: moving ? velocity.x * Math.sin(yaw) + velocity.z * Math.cos(yaw) : 0,
       rise: velocity.y,
       squash,
+      swim,
       pose,
       holding: held !== null,
       heldKind: held?.userData.kind,
@@ -70,6 +78,7 @@ export function createPlayer() {
     pushVelocity.set(0, 0, 0);
     swingTime = SWING_DURATION;
     squash = 0;
+    swim = 0;
     spirit.reset();
     present(0, false);
   }
@@ -78,7 +87,7 @@ export function createPlayer() {
   // Moving surfaces advance once per step and record previousY for landing checks.
   // walkBounds uses the same X/Z extents; floorHeight describes a continuous floor.
   // constrainMovement can clip the horizontal step before the floor and platform checks.
-  function step(dt, actions, { floorHeight, platforms = [], advancePlatforms, walkBounds, safeSpawn, constrainMovement }) {
+  function step(dt, actions, { floorHeight, platforms = [], advancePlatforms, walkBounds, safeSpawn, constrainMovement, waterLevel }) {
     if (!Number.isFinite(position.x) || !Number.isFinite(position.y) || !Number.isFinite(position.z)) {
       teleport(safeSpawn);
     }
@@ -93,6 +102,7 @@ export function createPlayer() {
       advancePlatforms(dt);
       if (support) position.y = support.y;
     }
+    swim = submersion(position.y, waterLevel);
     if (!exploring) {
       present(dt, false);
       return;
@@ -106,7 +116,9 @@ export function createPlayer() {
     const previousY = position.y;
     const onFloor = velocity.y <= 0 && Math.abs(previousY - previousFloor) <= EPSILON;
     const onPlatform = Boolean(support);
-    const jumping = actions.jump && (onFloor || onPlatform);
+    const swimCeiling = waterLevel === undefined ? -Infinity : waterLevel - SWIM_CENTER_HEIGHT;
+    const swimming = previousY <= swimCeiling;
+    const jumping = actions.jump && !swimming && (onFloor || onPlatform);
     if (jumping) {
       velocity.y = JUMP_SPEED;
       squash = 0;
@@ -115,9 +127,11 @@ export function createPlayer() {
     const x = actions.moveX ?? 0;
     const z = actions.moveZ ?? 0;
     const yaw = actions.yaw ?? 0;
-    const scale = SPEED / Math.max(1, Math.hypot(x, z));
-    move.set((x * Math.cos(yaw) + z * Math.sin(yaw)) * scale, 0,
-      (z * Math.cos(yaw) - x * Math.sin(yaw)) * scale);
+    const pitch = swimming ? actions.pitch ?? 0 : 0;
+    const forwardZ = z * Math.cos(pitch);
+    const scale = (swimming ? SWIM_SPEED : SPEED) / Math.max(1, Math.hypot(x, z));
+    move.set((x * Math.cos(yaw) + forwardZ * Math.sin(yaw)) * scale, -z * Math.sin(pitch) * scale,
+      (forwardZ * Math.cos(yaw) - x * Math.sin(yaw)) * scale);
     const blend = 1 - Math.exp(-12 * dt);
     velocity.x = MathUtils.lerp(velocity.x, move.x, blend);
     velocity.z = MathUtils.lerp(velocity.z, move.z, blend);
@@ -145,10 +159,17 @@ export function createPlayer() {
     position.z = MathUtils.clamp(position.z + velocity.z * dt + pushVelocity.z * pushStep, walkBounds.minZ, walkBounds.maxZ);
     constrainMovement?.(position, previousX, previousZ);
     pushVelocity.multiplyScalar(pushDecay);
-    velocity.y -= GRAVITY * dt;
+    velocity.y = swimming ? MathUtils.lerp(velocity.y, move.y, blend) : velocity.y - GRAVITY * dt;
     const nextY = previousY + velocity.y * dt;
     let landed = false;
-    if (velocity.y <= 0) {
+    if (swimming) {
+      const floor = floorHeight(position.x, position.z);
+      const top = platformTop(platforms, position.x, position.z, startY, nextY);
+      const bottom = Math.max(floor, top);
+      // Where the seabed rises above the swim ceiling, step out onto shore.
+      position.y = Math.max(bottom, Math.min(nextY, swimCeiling));
+      if (position.y !== nextY) velocity.y = 0;
+    } else if (velocity.y <= 0) {
       const top = platformTop(platforms, position.x, position.z, startY, nextY);
       const floor = floorHeight(position.x, position.z);
       const landing = Math.max(top, floor);
@@ -164,6 +185,7 @@ export function createPlayer() {
       position.y = nextY;
     }
 
+    swim = submersion(position.y, waterLevel);
     present(dt, true);
     if (jumping || landed || swingStarted) return { jumped: Boolean(jumping), landed, swingStarted };
   }

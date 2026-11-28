@@ -8,7 +8,7 @@ import { canReturn } from '../../state/progress.js';
 import { createInvestigation } from './investigation.js';
 import { LOCKDOWN, LOCKDOWN_THOUGHT, NO_BUBBLE, PRE_LOCKDOWN_SHORE } from './lines.js';
 import { buildShore, LOCKDOWN_HALF_WIDTH } from './shore.js';
-import { coastDistance, createTerrain, heightAt, MAP, PLACES } from './terrain.js';
+import { coastDistance, createTerrain, heightAt, MAP, PLACES, SEA_LEVEL } from './terrain.js';
 import { createLandmarks, PIER_PLATFORMS } from './landmark.js';
 import { createAtmosphere } from './atmosphere.js';
 import { createOcean } from './ocean.js';
@@ -70,6 +70,7 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
     platforms: PIER_PLATFORMS,
     safeSpawn,
     constrainMovement,
+    get waterLevel() { return bubbleTime === 1 ? SEA_LEVEL : undefined; },
   };
   const complete = () => canReturn('water', progress.read());
   const unregister = [];

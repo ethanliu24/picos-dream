@@ -145,7 +145,7 @@ export function createGame({ mount, registry = createWorldRegistry(), initialPro
         const { mode, actions } = frame;
         camera.orbit(actions.orbitX, actions.orbitY);
         if (world.surfaces) {
-          frame.playerMotion = player.step(dt, { ...actions, mode, yaw: camera.yaw }, world.surfaces);
+          frame.playerMotion = player.step(dt, { ...actions, mode, yaw: camera.yaw, pitch: camera.viewPitch }, world.surfaces);
           if (frame.playerMotion?.jumped) audio.play('shared.jump');
         }
         world.update(dt, frame);

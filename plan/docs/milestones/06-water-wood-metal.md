@@ -14,7 +14,7 @@ Read the [root instructions](../../../AGENTS.md) once. Each card lists its addit
 **Requirements** Load the carried pot profile. Implement faucet, shell siren, barrier/sign, Teal announcement and sleepy clam bubble. Gate the continuous reef route and beach exit independently.
 
 **Acceptance** Filled pot stays carried; without a bubble the authored message appears. With it the coast opens and the exit stays closed.
-**Verify** Walk to water before/after clam, return to beach and try exit.
+**Verify** Walk to water before and after waking the clam. Look down and swim toward the reef floor, then look up and swim toward the surface. Return to the beach and confirm the normal glide resumes. Try the beach exit.
 **Out of scope** Oxygen, swimming simulation, combat.
 **Model** General · medium
 

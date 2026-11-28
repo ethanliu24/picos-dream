@@ -132,6 +132,10 @@ export function createCameraRig(camera, { obstructions = [] } = {}) {
       const z = camera.position.z - viewTarget.z;
       return Math.hypot(x, z) > 1e-6 ? Math.atan2(x, z) : orbitYaw;
     },
+    get viewPitch() {
+      const horizontal = Math.hypot(camera.position.x - viewTarget.x, camera.position.z - viewTarget.z);
+      return Math.atan2(viewTarget.y - camera.position.y, horizontal);
+    },
     setObstructions,
     setFloorHeight(sample) { floorHeight = sample; },
     resetOrbit({ pitch: entryPitch = DEFAULT_PITCH, distance: entryDistance = FOLLOW_DISTANCE } = {}) {

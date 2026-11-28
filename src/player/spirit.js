@@ -1,7 +1,7 @@
 
 import {
   Color, DynamicDrawUsage, Float32BufferAttribute, Group, LatheGeometry, Mesh, MeshPhysicalMaterial,
-  MeshStandardMaterial, SphereGeometry, Vector2, Vector3, QuadraticBezierCurve3, TubeGeometry,
+  MathUtils, MeshStandardMaterial, SphereGeometry, Vector2, Vector3, QuadraticBezierCurve3, TubeGeometry,
 } from 'three';
 
 const PROFILE = [
@@ -114,21 +114,27 @@ export function createSpirit() {
   let time = 0;
   let tailX = 0;
   let tailZ = 0;
+  let stroke = 0;
 
   function reset() {
     time = 0;
     tailX = 0;
     tailZ = 0;
+    stroke = 0;
   }
 
-  function update(dt, { localX, localZ, rise, squash, pose, heldKind, holding, swing }) {
+  function update(dt, { localX, localZ, rise, squash, swim = 0, pose, heldKind, holding, swing }) {
     time += dt;
     const blend = 1 - Math.exp(-10 * dt);
     const stretch = Math.max(-0.04, Math.min(0.09, rise * 0.018));
     const reclined = pose === 'recline';
-    model.position.y = 0.085 + Math.sin(time * TAU / CYCLE) * 0.04;
+    const swimEffort = swim * Math.min(1, Math.hypot(localX, localZ, rise) / 3);
+    stroke = (stroke + dt * (1.5 * swim + 4.5 * swimEffort)) % TAU;
+    const sweep = Math.sin(stroke);
+    model.position.y = 0.085 + Math.sin(time * TAU / CYCLE) * 0.04 + 0.22 * swimEffort;
     model.scale.set(1 + squash * 0.55, 1 + stretch - squash, 1 + squash * 0.55);
-    model.rotation.set(reclined ? -1.2 : localZ * 0.028, 0, -localX * 0.028 + (pose === 'look' ? 0.12 : 0));
+    const lean = MathUtils.lerp(localZ * 0.028, 0.12, swim) + swimEffort * (0.72 + 0.08 * sweep);
+    model.rotation.set(reclined ? -1.2 : lean, 0, -localX * 0.028 + (pose === 'look' ? 0.12 : 0));
 
     tailX += (-localX * 0.033 - tailX) * blend;
     tailZ += (-localZ * 0.033 - tailZ) * blend;
@@ -160,12 +166,20 @@ export function createSpirit() {
     const reaching = pose === 'carry' || pose === 'interact' || (holding && heldKind !== 'sword');
     const carry = reaching || holding;
     const armBob = Math.sin(time * TAU / CYCLE) * 0.018;
-    left.position.y = armHeight + armBob;
+    const paddle = swim * 0.25 + swimEffort * 0.75;
+    const sweepWidth = (0.5 + 0.5 * Math.cos(stroke)) * 0.12 * paddle;
+    left.position.set(-restingHand.x - sweepWidth, armHeight + armBob - 0.06 * paddle * sweep,
+      restingHand.z + 0.14 * paddle * sweep);
     right.position.copy(restingHand);
     right.position.y -= armBob;
     left.rotation.y = reaching ? 0.52 : 0;
     left.rotation.x = reaching ? -0.32 : 0;
     right.rotation.set(carry ? -0.26 : 0, carry ? -0.5 : 0, carry ? -0.25 : 0);
+    if (!carry) {
+      right.position.x += sweepWidth;
+      right.position.y -= 0.06 * paddle * sweep;
+      right.position.z += 0.14 * paddle * sweep;
+    }
     if (pose === 'stir') {
       right.rotation.x += Math.cos(time * 5) * 0.2;
       right.rotation.y = -0.7 + Math.sin(time * 5) * 0.25;
