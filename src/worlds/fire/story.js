@@ -1,3 +1,4 @@
+import { festivalFloorHeight } from './bridge.js';
 import { MathUtils, Vector3 } from 'three';
 import { createReturnRing } from '../../shared/props/return-ring.js';
 import { canReturn } from '../../state/progress.js';
@@ -94,6 +95,7 @@ export function createFireStory({
       0,
       player.position.z,
     );
+    wick.root.position.y = festivalFloorHeight(wick.root.position.x, wick.root.position.z);
     wick.root.rotation.set(0, 0, 0);
     wick.root.scale.setScalar(1);
     wick.pose('recovering');
@@ -191,7 +193,7 @@ export function createFireStory({
           break;
         case 'descent':
           wick.pose('carried', time);
-          if (player.position.y === 0) resolve();
+          if (player.position.y <= festivalFloorHeight(player.position.x, player.position.z)) resolve();
           break;
       }
     },

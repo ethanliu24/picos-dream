@@ -1,3 +1,4 @@
+import { fireStyle as style } from './settings.js';
 import {
   BoxGeometry, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute,
   InstancedMesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, SRGBColorSpace,
@@ -35,7 +36,7 @@ function paperTexture() {
   const ctx=canvas.getContext('2d');
   const glow=ctx.createRadialGradient(128,137,4,128,97,155);
 
-  for(const [stop,tint] of [[0,'#fff1bd'],[0.32,'#ffd089'],[0.68,'#f5a36c'],[1,'#d07964']])glow.addColorStop(stop,tint);
+  for(const [stop,tint] of style.lanternPaper)glow.addColorStop(stop,tint);
 
   ctx.fillStyle=glow;ctx.fillRect(0,0,256,192);
 
@@ -97,10 +98,10 @@ export function lanternKit() {
   const skin=envelope(),box=new BoxGeometry(),tube=new CylinderGeometry(0.5,0.5,1,10);
   const map=paperTexture();
 
-  const paper=new MeshStandardMaterial({map,emissive:new Color(0xffe6c5),emissiveMap:map,emissiveIntensity:0.48,roughness:0.94});
-  const topPaper=new MeshStandardMaterial({map,emissive:new Color(0xffe6c5),emissiveMap:map,emissiveIntensity:0.36,roughness:1});
+  const paper=new MeshStandardMaterial({map,emissive:new Color(0xffe6c5),emissiveMap:map,emissiveIntensity:style.glow.lanternBody,roughness:0.94});
+  const topPaper=new MeshStandardMaterial({map,emissive:new Color(0xffe6c5),emissiveMap:map,emissiveIntensity:style.glow.landingSurface,roughness:1});
   const bamboo=new MeshStandardMaterial({color:0xa58a65,roughness:0.88});
-  const gold=new MeshStandardMaterial({color:0xd8b47e,emissive:0x65452e,emissiveIntensity:0.16,metalness:0.22,roughness:0.58});
+  const gold=new MeshStandardMaterial({color:style.gold,emissive:0x65452e,emissiveIntensity:style.glow.goldTrim,metalness:0.22,roughness:0.58});
   const burner=new MeshStandardMaterial({color:0x493b37,metalness:0.35,roughness:0.65});
   const flame=new MeshBasicMaterial({color:0xffd49b});
 

@@ -1,18 +1,23 @@
+import { addSkyLanterns } from './sky-lanterns.js';
+import { addBridge } from './bridge.js';
+import { getGlowTexture } from '../../shared/helpers/assets.js';
 
 import {
   AdditiveBlending, BoxGeometry, BufferGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry,
-  DoubleSide, DynamicDrawUsage, EquirectangularReflectionMapping, ExtrudeGeometry, Float32BufferAttribute,
+  DoubleSide, EquirectangularReflectionMapping, ExtrudeGeometry, Float32BufferAttribute,
   FogExp2, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial,
-  PlaneGeometry, RepeatWrapping, Points, PointsMaterial, PointLight, Shape, SphereGeometry, Sprite,
+  PlaneGeometry, Points, PointsMaterial, PointLight, Shape, SphereGeometry, Sprite,
   SpriteMaterial, SRGBColorSpace, TorusGeometry,
 } from 'three';
-import { addCandleStream } from './candle-stream.js';
+import { addCandleStream, streamCenter, streamWidth } from './candle-stream.js';
+import { makeTerrain, terrainHeight, walkBounds } from './terrain.js';
+import { addGrottos } from './grotto.js';
+import { addProcession } from './procession.js';
+import { fireStyle as style } from './settings.js';
 import { batches } from './lanterns.js';
 
 const tau = Math.PI * 2;
-const FIREFLY_BOB = { amplitude: [0.13, 0.16], speed: [0.5, 0.8] };
 const rand = (a,b) => a + Math.random() * (b-a);
-const smooth = (a,b,x) => { const t = Math.max(0,Math.min(1,(x-a)/(b-a))); return t*t*(3-2*t); };
 const matte = (color, roughness = 0.92) => new MeshStandardMaterial({ color, roughness, metalness: 0.02 });
 
 function nightSky() {
@@ -20,7 +25,7 @@ function nightSky() {
   canvas.width = 2048; canvas.height = 768;
   const ctx = canvas.getContext('2d');
   const wash = ctx.createLinearGradient(0,0,0,768);
-  for (const [y,col] of [[0,'#090e26'],[0.25,'#152044'],[0.40,'#31365a'],[0.48,'#604558'],[0.52,'#936454'],[0.62,'#47405b'],[1,'#282c46']]) wash.addColorStop(y,col);
+  for (const [y,col] of style.sky) wash.addColorStop(y,col);
   ctx.fillStyle=wash; ctx.fillRect(0,0,2048,768);
   for(let i=0;i<450;i++){
     const x=rand(0,2048), y=rand(216,427), w=rand(24,145), h=rand(2,14);
@@ -39,15 +44,6 @@ function nightSky() {
   return sky;
 }
 
-function terrainHeight(x,z) {
-  const edgeX = smooth(7.0,20.5,Math.abs(x));
-  const edgeZ = smooth(20,33,Math.abs(z+13));
-  const edge = Math.max(edgeX,edgeZ);
-  const broad = Math.sin(x*0.37+z*0.13)*Math.sin(z*0.25-x*0.12);
-  const fine = Math.sin(x*1.12+z*0.64)*Math.cos(z*0.81-x*0.38);
-  return -0.13 + edge*edge*2.65 + broad*0.12 + fine*0.035*(0.35+edge);
-}
-
 function reservedGroundArea(x,z) {
   const areas=[
     [-12.5,-19.5,5.2,4.2],
@@ -60,57 +56,8 @@ function reservedGroundArea(x,z) {
     [15.2,-12,2.2,2.0],
     [18,-15,2.0,2.0],
   ];
+  if (style.grotto.arches.some(([cx,cz,,span]) => Math.hypot(x-cx,z-cz) < span/2 + style.grotto.thickness)) return true;
   return areas.some(([cx,cz,rx,rz])=>((x-cx)/rx)**2+((z-cz)/rz)**2<1);
-}
-
-// Tile a fine layer of silt, leaf litter and broken blades over the broad terrain colors.
-function meadowTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#b4b4b4';
-  ctx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 6800; i++) {
-    const x = rand(0, 256), y = rand(0, 256);
-    ctx.strokeStyle = i % 5 ? '#333d4c60' : '#ffe9bf80';
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + rand(-2, 2), y + rand(1, 4));
-    ctx.stroke();
-  }
-  const texture = new CanvasTexture(canvas);
-  texture.wrapS = texture.wrapT = RepeatWrapping;
-  texture.colorSpace = SRGBColorSpace;
-  return texture;
-}
-
-function makeTerrain() {
-  const width=48, depth=68, nx=144, nz=204, positions=[], colors=[], uvs=[], indices=[];
-  const low=[0.034,0.049,0.067], high=[0.12,0.095,0.112], edge=[0.055,0.085,0.095];
-  for(let iz=0;iz<=nz;iz++){
-    const z=18-iz/nz*depth;
-    for(let ix=0;ix<=nx;ix++){
-      const x=-width/2+ix/nx*width, h=terrainHeight(x,z);
-      positions.push(x,h,z);
-      uvs.push(x/3,z/3);
-      const e=Math.max(smooth(7,20.5,Math.abs(x)),smooth(20,33,Math.abs(z+13)));
-      const patch=0.5+0.5*Math.sin(x*0.28+z*0.21)*Math.cos(z*0.34);
-      const rockMix=smooth(0.58,0.98,e+Math.max(0,h)*0.07);
-      for(let k=0;k<3;k++){
-        const grass=low[k]*(1-patch)+high[k]*patch;
-        colors.push(grass*(1-rockMix)+edge[k]*rockMix);
-      }
-      if(ix<nx&&iz<nz){const a=iz*(nx+1)+ix,b=a+1,c=a+nx+1,d=c+1;indices.push(a,b,c,b,d,c);}
-    }
-  }
-  const geometry=new BufferGeometry();
-  geometry.setAttribute('position',new Float32BufferAttribute(positions,3));
-  geometry.setAttribute('color',new Float32BufferAttribute(colors,3));
-  geometry.setAttribute('uv',new Float32BufferAttribute(uvs,2));
-  geometry.setIndex(indices); geometry.computeVertexNormals();
-  const mesh=new Mesh(geometry,new MeshStandardMaterial({vertexColors:true,map:meadowTexture(),roughness:0.96,metalness:0.01}));
-  mesh.receiveShadow=true; mesh.frustumCulled=false;
-  return mesh;
 }
 
 function mountainProfile(u,phase) {
@@ -180,68 +127,33 @@ function makeStepStone(seed) {
 }
 
 function makeFireflies(scene) {
-  const positions=[];
-
-  for(const [count,minY,maxY] of [[260,0.5,7],[260,6,14],[220,12,22]]){
-    for(let i=0;i<count;i++){
-      positions.push(rand(-8.8,8.8),rand(minY,maxY),rand(-34,8));
-    }
+  const cfg = style.fireflies, positions = [], motion = [];
+  function mote(x, y, z) {
+    positions.push(x, y, z);
+    motion.push(rand(...cfg.amplitude), rand(...cfg.speed), rand(0,tau));
+  }
+  for (const [count, low, high] of cfg.courseLayers) {
+    for (let i = 0; i < count; i++) mote(rand(-8.8,8.8), rand(low,high), rand(-34,8));
+  }
+  for (let i = 0; i < cfg.meadowCount; i++) {
+    const x = rand(walkBounds.minX,walkBounds.maxX), z = rand(walkBounds.minZ,walkBounds.maxZ);
+    mote(x, terrainHeight(x,z) + rand(.4,4), z);
   }
 
-  for(let i=0;i<135;i++){
-    positions.push(rand(-13,13),rand(0.35,4.8),rand(-34,9));
-  }
-
-  const geometry=new BufferGeometry();
-  geometry.setAttribute('position',new Float32BufferAttribute(positions,3));
-
-  const position = geometry.getAttribute('position').setUsage(DynamicDrawUsage);
-  const motion = Array.from({ length: position.count }, (_, i) => {
-    const baseY = position.getY(i);
-    return {
-      baseY,
-      amplitude: Math.min(rand(...FIREFLY_BOB.amplitude), baseY * 0.8),
-      speed: rand(...FIREFLY_BOB.speed),
-      phase: rand(0, tau),
-    };
-  });
-
-  const canvas=document.createElement('canvas');
-  canvas.width=canvas.height=64;
-  const ctx=canvas.getContext('2d');
-  const g=ctx.createRadialGradient(32,32,1,32,32,32);
-  g.addColorStop(0,'rgba(255,237,184,1)');
-  g.addColorStop(0.18,'rgba(255,190,112,0.7)');
-  g.addColorStop(0.52,'rgba(255,139,72,0.16)');
-  g.addColorStop(1,'rgba(255,139,72,0)');
-
-  ctx.fillStyle=g;
-  ctx.fillRect(0,0,64,64);
-
-  const map=new CanvasTexture(canvas);
-  map.colorSpace=SRGBColorSpace;
-
-  const material=new PointsMaterial({
-    color:0xffd3a0,
-    size:0.48,
-    map,
-    transparent:true,
-    opacity:0.82,
-    depthWrite:false,
-    blending:AdditiveBlending,
-    sizeAttenuation:true,
-  });
-
-  const points=new Points(geometry,material);
-  points.frustumCulled=false;
-  scene.add(points);
-  return time => {
-    for (let i = 0; i < motion.length; i++) {
-      const { baseY, amplitude, speed, phase } = motion[i];
-      position.setY(i, baseY + Math.sin(time * speed + phase) * amplitude);
-    }
-    position.needsUpdate = true;
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('motion', new Float32BufferAttribute(motion, 3));
+  const material = new PointsMaterial({ map: getGlowTexture(), color: cfg.color, size: cfg.size,
+    opacity: cfg.opacity, transparent: true, depthWrite: false, blending: AdditiveBlending });
+  const clock = { value: 0 };
+  material.onBeforeCompile = shader => {
+    shader.uniforms.moteTime = clock;
+    shader.vertexShader = shader.vertexShader.replace('#include <common>',
+      '#include <common>\nuniform float moteTime; attribute vec3 motion;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.y += motion.x * sin(moteTime * motion.y + motion.z);');
   };
+  scene.add(new Points(geometry, material));
+  return time => { clock.value = time; };
 }
 
 function makeSoftGlowMap() {
@@ -320,11 +232,9 @@ function makeMistSprites(scene) {
     return map;
   }
 
-  const materials=[
-    new SpriteMaterial({map:texture('172,157,205'),color:0xd0c4e8,transparent:true,opacity:0.82,depthWrite:false}),
-    new SpriteMaterial({map:texture('116,148,190'),color:0xb7cce5,transparent:true,opacity:0.72,depthWrite:false}),
-    new SpriteMaterial({map:texture('205,153,177'),color:0xe0b5c9,transparent:true,opacity:0.62,depthWrite:false}),
-  ];
+  const materials = style.mist.map(({ cloud, tint, opacity }) => new SpriteMaterial({
+    map: texture(cloud), color: tint, transparent: true, opacity, depthWrite: false,
+  }));
 
   const group=new Group();
   scene.add(group);
@@ -332,31 +242,17 @@ function makeMistSprites(scene) {
   function add(x,y,z,w,h,layer) {
     const sprite=new Sprite(materials[layer]);
     sprite.position.set(x,y,z);
-    sprite.scale.set(w*1.25,h*1.2,1);
-    sprite.userData={x,y,z,phase:rand(0,tau),speed:rand(0.08,0.2),opacity:materials[layer].opacity};
+    sprite.scale.set(w,h,1);
+    sprite.userData={x,y,z,phase:rand(0,tau),speed:rand(...style.mistDrift.speed)};
     group.add(sprite);
   }
 
-  // Foreground clouds.
-  for(let i=0;i<12;i++){
-    const side=i%2?1:-1;
-    add(side*rand(7,13),rand(0.35,1.4),rand(-2,9),rand(5,11),rand(1.2,2.4),i%3);
-  }
-
-  // Mist alongside the parkour route, covering its full elevation.
-  for(let i=0;i<32;i++){
-    const side=i%2?1:-1;
-    add(side*rand(6.5,12.5),rand(1.2,9.5),rand(-34,6),rand(5,9),rand(1.2,2.8),i%3);
-  }
-
-  // Large overlapping mist banks between the mountain ranges.
-  for(let i=0;i<23;i++){
-    add(rand(-23,23),rand(3,12),rand(-68,-35),rand(11,22),rand(2.5,5.5),i%3);
-  }
-
-  // A few higher wisps around the distant mountain peaks.
-  for(let i=0;i<9;i++){
-    add(rand(-27,27),rand(9,17),rand(-65,-42),rand(12,20),rand(2,4),i%3);
+  for (const bank of style.mistBanks) {
+    for (let i = 0; materials.length > 0 && i < bank.count; i++) {
+      const side = i % 2 ? 1 : -1;
+      add(side * rand(...bank.x), rand(...bank.y), rand(...bank.z),
+        rand(...bank.width), rand(...bank.height), i % materials.length);
+    }
   }
 
   return group;
@@ -370,24 +266,23 @@ function addFestivalGroundDetails(add,scene) {
   const torus=new TorusGeometry(1,0.035,8,40);
   const plane=new PlaneGeometry();
 
-  const mat=(c,r=0.85,m=0)=>new MeshStandardMaterial({color:c,roughness:r,metalness:m});
-  const stone=mat(0x566075,0.92);
-  const stoneLight=mat(0x818092,0.82);
-  const darkStone=mat(0x303b51,0.95);
-  const timber=mat(0x58383e,0.84);
-  const red=mat(0x923d45,0.75);
-  const lacquer=mat(0x71333e,0.65);
-  const roof=mat(0x293e50,0.76);
-  const roofLight=mat(0x405366,0.8);
-  const jade=mat(0x345b50,0.64);
-  const gold=new MeshStandardMaterial({color:0xd7ad76,metalness:0.52,roughness:0.44});
-  const bronze=new MeshStandardMaterial({color:0x78634d,metalness:0.65,roughness:0.4});
-  const paper=new MeshStandardMaterial({color:0xd97954,emissive:0xb84e2b,emissiveIntensity:1.35,roughness:0.78});
-  const paperGold=new MeshStandardMaterial({color:0xe8ad69,emissive:0xd18a45,emissiveIntensity:1.1,roughness:0.72});
+  const stone=new MeshStandardMaterial(style.surfaces.paving);
+  const stoneLight=new MeshStandardMaterial(style.surfaces.paleStone);
+  const darkStone=new MeshStandardMaterial(style.surfaces.foundation);
+  const timber=new MeshStandardMaterial(style.surfaces.timber);
+  const red=new MeshStandardMaterial(style.surfaces.festivalRed);
+  const lacquer=new MeshStandardMaterial(style.surfaces.lacquerWood);
+  const roof=new MeshStandardMaterial(style.surfaces.roofTile);
+  const roofLight=new MeshStandardMaterial(style.surfaces.roofEdge);
+  const jade=new MeshStandardMaterial(style.surfaces.carvedJade);
+  const gold=new MeshStandardMaterial(style.surfaces.gilding);
+  const bronze=new MeshStandardMaterial(style.surfaces.castBronze);
+  const paper=new MeshStandardMaterial(style.surfaces.redPaper);
+  const paperGold=new MeshStandardMaterial(style.surfaces.amberPaper);
   const core=new MeshBasicMaterial({color:0xffe0ac});
   const windowGlow=new MeshBasicMaterial({color:0xffc57f});
-  const waterMat=new MeshStandardMaterial({color:0x354b61,emissive:0x142c42,emissiveIntensity:0.34,metalness:0.48,roughness:0.2});
-  const rippleMat=mat(0x91a3ae,0.2,0.55);
+  const waterMat=new MeshStandardMaterial(style.surfaces.pond);
+  const rippleMat=new MeshStandardMaterial(style.surfaces.pondRipples);
 
   // Shared soft amber halo for the new festival lights.
   const glowCanvas=document.createElement('canvas');
@@ -400,7 +295,7 @@ function addFestivalGroundDetails(add,scene) {
   gradient.addColorStop(1,'rgba(255,111,57,0)');
   ctx.fillStyle=gradient;ctx.fillRect(0,0,128,128);
   const glowMap=new CanvasTexture(glowCanvas);
-  const glowMat=new MeshBasicMaterial({map:glowMap,transparent:true,opacity:0.72,depthWrite:false,blending:AdditiveBlending,side:DoubleSide,toneMapped:false});
+  const glowMat=new MeshBasicMaterial({map:glowMap,transparent:true,opacity:style.glow.halo,depthWrite:false,blending:AdditiveBlending,side:DoubleSide,toneMapped:false});
 
   // One reusable traditional lantern model.
   const lanternBody=new CylinderGeometry(0.19,0.19,0.38,12,1,true);
@@ -469,7 +364,7 @@ function addFestivalGroundDetails(add,scene) {
     add(cone,gold,x,y+3.43*s,z,0.12*s,0.3*s,0.12*s);
   }
 
-  // Lotus pond and Red-Lacquered bridge
+  // Lotus pond in the pavilion garden.
   const px=-12.5,pz=-19.5,py=terrainHeight(px,pz)+0.08;
   const pond=new SphereGeometry(1,48,28);
   add(pond,darkStone,px,py-0.12,pz,3.9,0.18,2.65);
@@ -477,45 +372,14 @@ function addFestivalGroundDetails(add,scene) {
   add(torus,stoneLight,px,py+0.015,pz,3.62,2.42,1,Math.PI/2);
   add(torus,darkStone,px,py-0.045,pz,3.78,2.55,0.9,Math.PI/2);
 
-  // Bridge crosses the water and connects the garden to the west pavilion.
-  for(let i=0;i<12;i++){
-    const x=px-2.8+i*0.51;
-    const arch=Math.sin(i/11*Math.PI)*0.34;
-    add(box,timber,x,py+0.30+arch,pz,0.49,0.17,0.94);
-    add(box,gold,x,py+0.405+arch,pz,0.46,0.024,0.87);
-  }
-
-  for(const side of [-1,1]){
-    for(let i=0;i<8;i++){
-      const t=i/7,x=px-2.7+t*5.4;
-      const y=py+0.55+Math.sin(t*Math.PI)*0.34;
-      add(cylinder,red,x,y,pz+side*0.56,0.065,0.87,0.065);
-      add(sphere,gold,x,y+0.48,pz+side*0.56,0.09,0.09,0.09);
-      if(i>0){
-        const previousX=x-5.4/7;
-        const previousY=py+0.55+Math.sin((i-1)/7*Math.PI)*0.34+0.41;
-        add(box,timber,(x+previousX)/2,(y+previousY)/2+0.18,pz+side*0.56,0.88,0.10,0.09,0,0,Math.atan2(y+0.41-previousY,x-previousX));
-      }
-    }
-  }
-
-  // Decorative bridge lanterns.
-  for(const x of [px-2.45,px,px+2.45]){
-    for(const side of [-1,1]){
-      const z=pz+side*0.63;
-      const y=terrainHeight(x,z);
-      add(cylinder,timber,x,y+0.87,z,0.07,1.65,0.07);
-      add(box,gold,x,y+1.68,z,0.48,0.07,0.07);
-      lantern(x,y+1.91,z,0.57);
-    }
-  }
+  addBridge(add, { box, cylinder, sphere, timber, red, gold, lantern });
 
   // Lily pads, lotus flowers and tiny floating candle cups.
   const pad=new SphereGeometry(1,16,10);
-  const padMat=mat(0x395e4b,0.82);
+  const padMat=new MeshStandardMaterial(style.surfaces.lilyPad);
   const petal=new SphereGeometry(1,12,8);
-  const pink=new MeshStandardMaterial({color:0xe5a8a0,emissive:0x572d40,emissiveIntensity:0.18,roughness:0.65});
-  const cream=mat(0xe5cda4,0.65);
+  const pink=new MeshStandardMaterial(style.surfaces.lotus);
+  const cream=new MeshStandardMaterial(style.surfaces.paleLotus);
 
   for(let i=0;i<13;i++){
     const a=rand(0,tau),r=rand(0.45,2.75);
@@ -697,51 +561,18 @@ function addFestivalGroundDetails(add,scene) {
   hillsideHouse(21,-41,0.55);
 
 
-  // Distant latern paths and small hilltop shrines
-  for(const side of [-1,1]){
-    for(let row=0;row<3;row++){
-      for(let i=0;i<14;i++){
-        const t=i/13;
-        const x=side*(13+row*3.1+Math.sin(t*5+row)*0.65);
-        const z=-42+t*12-row*1.7;
-        const y=terrainHeight(x,z)+rand(1.3,3.0);
-        const s=rand(0.095,0.17);
 
-        // Small warm lamps attached to the hillside settlement.
-        add(sphere,core,x,y,z,s,s*1.3,s);
-        add(plane,glowMat,x,y,z+0.035,s*6.5,s*7.2,1);
-      }
-    }
-  }
-
-  // Additional landmark lights at key festival structures.
-  const pondLight=new PointLight(0xffbb80,12,15,2);
-  pondLight.position.set(px,py+3.1,pz);
-  scene.add(pondLight);
-
-  const westLight=new PointLight(0xffa969,9,12,2);
-  westLight.position.set(-19,terrainHeight(-19,-20)+3,-20);
-  scene.add(westLight);
-
-  const templeLight=new PointLight(0xffbe83,13,16,2);
-  templeLight.position.set(12.6,terrainHeight(12.6,-22)+4,-22);
-  scene.add(templeLight);
-
-  const pagodaLight=new PointLight(0xffbd80,8,12,2);
-  pagodaLight.position.set(18,terrainHeight(18,-36)+3.5,-36);
-  scene.add(pagodaLight);
 }
 
 
 export function dressFestival(scene) {
   scene.background=nightSky();
-  scene.fog=new FogExp2(0x58506a,0.012);
+  scene.fog=new FogExp2(style.fog.color,style.fog.density);
   scene.add(makeTerrain());
-  scene.add(
-    makeRidge(150,24,-66,-13,25,0x626183,0.4),
-    makeRidge(190,28,-87,-17,31,0x4c5275,1.7),
-    makeRidge(230,30,-111,-21,38,0x374663,2.8)
-  );
+  addGrottos(scene);
+  for (const [width, depth, offset, base, height, color, phase] of style.ridges) {
+    scene.add(makeRidge(width,depth,walkBounds.minZ + offset,base,height,color,phase));
+  }
 
   const batch=batches(scene),add=batch.add;
   const box=new BoxGeometry(), smallLantern=new SphereGeometry(0.22,10,8);
@@ -749,12 +580,12 @@ export function dressFestival(scene) {
   const trunk=new CylinderGeometry(0.075,0.14,1,10);
   const branch=new CylinderGeometry(0.018,0.052,1,7);
   const pine=makeNeedleCone();
-  const stoneMat=new MeshStandardMaterial({color:0x687183,roughness:0.34,metalness:0.18,emissive:0x101a2a,emissiveIntensity:0.12});
-  const rockMat=matte(0x485568,0.94), rockLight=matte(0x667080,0.88), moss=matte(0x263f30,1);
-  const bark=matte(0x564348,0.96), pineDark=matte(0x1e4140,0.96), pineMid=matte(0x2c5a4d,0.94), pineLight=matte(0x406956,0.94);
+  const stoneMat=new MeshStandardMaterial(style.surfaces.pathStone);
+  const rockMat=matte(style.vegetation.rock,0.94), rockLight=matte(style.vegetation.rockLight,0.88), moss=matte(style.vegetation.moss,1);
+  const bark=matte(style.vegetation.bark,0.96), pineDark=matte(style.vegetation.pineShadow,0.96), pineMid=matte(style.vegetation.pine,0.94), pineLight=matte(style.vegetation.pineTip,0.94);
   // Detailed rocky shelves around the valley edges.
-  for(let i=0;i<126;i++){
-    const side=i%2?1:-1,x=side*rand(7.4,20.7),z=rand(-40,14),s=rand(0.38,1.65);
+  for(let i=0;i<style.scatter.rocks;i++){
+    const side=i%2?1:-1,x=side*rand(7.4,walkBounds.maxX),z=rand(walkBounds.minZ,walkBounds.maxZ),s=rand(0.38,1.65);
     if(reservedGroundArea(x,z))continue;
     if(Math.abs(x)<9&&z>-34&&z<8)continue;
     const y=terrainHeight(x,z);
@@ -764,8 +595,8 @@ export function dressFestival(scene) {
   }
 
   // Tall, layered pines with visible trunks and radiating branches.
-  for(let i=0;i<108;i++){
-    const side=i%2?1:-1,x=side*rand(7.5,19.5),z=rand(-42,13);
+  for(let i=0;i<style.scatter.pines;i++){
+    const side=i%2?1:-1,x=side*rand(7.5,walkBounds.maxX),z=rand(walkBounds.minZ,walkBounds.maxZ);
     if(reservedGroundArea(x,z))continue;
     if(Math.abs(x)<8.6&&z>-35&&z<8)continue;
     const base=terrainHeight(x,z),h=rand(2.4,5.8),r=h*rand(0.19,0.26),turn=rand(0,tau);
@@ -802,12 +633,12 @@ export function dressFestival(scene) {
 
   // Small luminous crystals in the rocks, with a restrained cool glow.
   const crystalGeo=new ConeGeometry(0.19,0.82,7,3);
-  const crystal=new MeshStandardMaterial({color:0x8daab2,emissive:0x286f82,emissiveIntensity:1.05,metalness:0.42,roughness:0.24});
-  const crystalTip=new MeshStandardMaterial({color:0xb2c6cd,emissive:0x5592a0,emissiveIntensity:1.5,metalness:0.28,roughness:0.2});
+  const crystal=new MeshStandardMaterial(style.surfaces.crystal);
+  const crystalTip=new MeshStandardMaterial(style.surfaces.crystalTip);
   const crystalGlowMap=makeSoftGlowMap();
   const crystalGlowMaterial=new SpriteMaterial({map:crystalGlowMap,color:0x8fc7d0,transparent:true,opacity:0.42,depthWrite:false,blending:AdditiveBlending});
-  for(let i=0;i<24;i++){
-    const side=i%2?1:-1,x=side*rand(8.5,17),z=rand(-38,12),y=terrainHeight(x,z);
+  for(let i=0;i<style.scatter.crystals;i++){
+    const side=i%2?1:-1,x=side*rand(8.5,walkBounds.maxX),z=rand(walkBounds.minZ,walkBounds.maxZ),y=terrainHeight(x,z);
     for(let j=0;j<3;j++){
       const px=x+rand(-0.3,0.3),pz=z+rand(-0.3,0.3),h=rand(0.45,1.05);
       add(crystalGeo,j===0?crystalTip:crystal,px,y+h*0.45,pz,rand(0.5,0.9),h,rand(0.5,0.9),rand(-0.12,0.12),rand(0,tau),rand(-0.12,0.12));
@@ -820,11 +651,11 @@ export function dressFestival(scene) {
 
   // Tiny warm flowers and cool bioluminescent ground blooms.
   const flowerGeo=new SphereGeometry(0.055,10,8), flowerStem=new CylinderGeometry(0.009,0.013,0.17,5);
-  const flowerWarm=new MeshStandardMaterial({color:0xf0bd91,emissive:0x8d482c,emissiveIntensity:0.85,roughness:0.65});
-  const flowerCool=new MeshStandardMaterial({color:0x9ab7bd,emissive:0x397b83,emissiveIntensity:0.8,roughness:0.6});
+  const flowerWarm=new MeshStandardMaterial(style.surfaces.warmFlower);
+  const flowerCool=new MeshStandardMaterial(style.surfaces.coolFlower);
   const stems=matte(0x526b4d,1);
-  for(let i=0;i<220;i++){
-    const x=rand(-19,19),z=rand(-42,14);
+  for(let i=0;i<style.scatter.flowers;i++){
+    const x=rand(walkBounds.minX,walkBounds.maxX),z=rand(walkBounds.minZ,walkBounds.maxZ);
     if(Math.abs(x)<5.8&&z>-34&&z<8)continue;
     const y=terrainHeight(x,z),s=rand(0.65,1.35),m=i%4===0?flowerCool:flowerWarm;
     add(flowerStem,stems,x,y+0.075*s,z,0.75,0.15*s,0.75,0,rand(0,tau));
@@ -833,18 +664,18 @@ export function dressFestival(scene) {
 
   // Fallen plum petals collect in irregular drifts along the processional path.
   const petal = new SphereGeometry(1, 5, 3);
-  const petals = [matte(0xc87580), matte(0xad5869), matte(0xe2a48f)];
-  for (let i = 0; i < 72; i++) {
-    const cx = (i%3 ? 1 : -1)*rand(1.8,8.8), cz = rand(-32,10);
-    for (let j = 0; j < 22; j++) {
+  const petals = style.petals.colors.map(color => matte(color));
+  for (let i = 0; i < style.petals.drifts; i++) {
+    const cx = (i%3 ? 1 : -1)*rand(1.8,i%3 ? 8.8 : walkBounds.maxX), cz = rand(walkBounds.minZ,walkBounds.maxZ);
+    for (let j = 0; j < style.petals.perDrift; j++) {
       const x = cx+rand(-1,1)*rand(.2,1.5), z = cz+rand(-.6,.6);
-      add(petal, petals[j%3], x,terrainHeight(x,z)+.018,z,.048,.013,.085,0,rand(0,tau));
+      add(petal, petals[j%petals.length], x,terrainHeight(x,z)+.018,z,...style.petals.size,0,rand(0,tau));
     }
   }
 
   // Gate, poles and decorative festival structures from the original scene.
   const pole=new CylinderGeometry(0.48,0.56,1,10);
-  const wood=matte(0xa34743),roof=matte(0x314958),brass=matte(0xe3ad70),flag=matte(0xbe4349);
+  const wood=matte(style.lacquer),roof=matte(0x314958),brass=matte(0xe3ad70),flag=matte(style.cinnabar);
   const cordMat=matte(0x513d47);
   function eaves(x,y,z,w,d){
     for(let i=-5;i<=5;i++){
@@ -870,7 +701,7 @@ export function dressFestival(scene) {
   }
   gate(-6.2,-8,4.4,false);gate(7,-15,5.7,true);
 
-  const red=matte(0xfd643c);red.emissive.setHex(0xe94f21);red.emissiveIntensity=0.7;
+  const red=matte(style.paper);red.emissive.set(style.cinnabar);red.emissiveIntensity=style.glow.festivalPaper;
   for(const side of [-1,1]){
     const x=side*4.8;
     for(let span=0;span<3;span++){
@@ -889,47 +720,35 @@ export function dressFestival(scene) {
   }
 
   addFestivalGroundDetails(add,scene);
+  addProcession(add, (x,z) => reservedGroundArea(x,z) || Math.abs(x - streamCenter(z)) < streamWidth(z) + 0.8);
   batch.finish();
 
   // A few real lights provide nearby bounce; most glow remains emissive.
-  const warmPool=new PointLight(0xffb77b,9,13,2);warmPool.position.set(-6.2,2.1,-8);scene.add(warmPool);
-  const coolPool=new PointLight(0x83b8d1,4,9,2);coolPool.position.set(9,1.8,-20);scene.add(coolPool);
+  const lighting = style.lighting;
+  for (const [color, strength, reach, x, height, z] of lighting.landmarks) {
+    const lamp = new PointLight(color, strength * lighting.landmarkStrength, reach * lighting.landmarkReach);
+    lamp.position.set(x, terrainHeight(x,z) + height, z);
+    scene.add(lamp);
+  }
+  const gateLamp = lighting.gateLamp;
+  const warmPool = new PointLight(gateLamp.color, gateLamp.strength * lighting.landmarkStrength, gateLamp.reach * lighting.landmarkReach);
+  warmPool.position.set(...gateLamp.position);
+  scene.add(warmPool);
   const animateFireflies=makeFireflies(scene),mist=makeMistSprites(scene);
 
-  // Original background lantern scatter, geometry, materials and drift.
-  const drift=new Group();scene.add(drift);
-  const lights=batches(drift);
-  const ball=new SphereGeometry(1,12,8),ember=new MeshBasicMaterial({color:0xff9452}),flame=new MeshBasicMaterial({color:0xffdfa0});
-  const paper=new CylinderGeometry(0.46,0.32,1,8);
-  const haloCanvas=document.createElement('canvas');haloCanvas.width=haloCanvas.height=64;
-  const ctx=haloCanvas.getContext('2d'),g=ctx.createRadialGradient(32,32,1,32,32,32);
-  g.addColorStop(0,'#ffd28fbd');g.addColorStop(0.3,'#ffa85a65');g.addColorStop(1,'#fc873000');
-  ctx.fillStyle=g;ctx.fillRect(0,0,64,64);
-  const halo=new MeshBasicMaterial({map:new CanvasTexture(haloCanvas),transparent:true,depthWrite:false,side:DoubleSide});
-  const plane=new PlaneGeometry();
-  for(let i=0;i<490;i++){
-    const a=rand(0,tau),r=rand(13,57),x=r*Math.cos(a),z=r*Math.sin(a)-7;
-    const y=rand(4.5,33)+3*Math.sin(a*3),s=rand(0.12,0.53);
-    if(Math.abs(x)<12&&z>-35&&z<13)continue;
-    lights.add(paper,ember,x,y,z,s,s*1.27,s);
-    lights.add(ball,flame,x,y-s*0.46,z,s*0.32,s*0.16,s*0.32);
-    lights.add(plane,halo,x,y,z,s*4.9,s*4.9,1,0,Math.PI/2-a);
-  }
-  lights.finish();
+  const animateLanterns = addSkyLanterns(scene);
 
   return elapsed=>{
     const t=Number.isFinite(elapsed)?elapsed:0;
     animateStream(t);
-    drift.position.y=Math.sin(t*0.18)*0.30;
-    drift.rotation.y=Math.sin(t*0.057)*0.009;
+    animateLanterns(t);
     animateFireflies(t);
-    warmPool.intensity=8.5+Math.sin(t*0.7)*0.5;
+    warmPool.intensity=(gateLamp.strength + Math.sin(t * gateLamp.speed) * gateLamp.flicker) * lighting.landmarkStrength;
     mist.children.forEach(sprite=>{
       const p=sprite.userData;
-      sprite.position.x=p.x+Math.sin(t*p.speed+p.phase)*0.38;
-      sprite.position.y=p.y+Math.sin(t*p.speed*0.7+p.phase)*0.13;
-      sprite.position.z=p.z+Math.cos(t*p.speed*0.6+p.phase)*0.28;
-      sprite.material.opacity=p.opacity*(0.88+0.12*Math.sin(t*0.4+p.phase));
+      sprite.position.x=p.x+Math.sin(t*p.speed+p.phase)*style.mistDrift.x;
+      sprite.position.y=p.y+Math.sin(t*p.speed*0.7+p.phase)*style.mistDrift.y;
+      sprite.position.z=p.z+Math.cos(t*p.speed*0.6+p.phase)*style.mistDrift.z;
     });
   };
 }

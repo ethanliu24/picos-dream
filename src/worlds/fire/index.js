@@ -1,3 +1,4 @@
+import { festivalFloorHeight } from './bridge.js';
 import { Vector3 } from 'three';
 import { disposeScene } from '../../runtime/assets.js';
 import { createScenery } from './scenery.js';
@@ -18,7 +19,7 @@ export function createWorld(context) {
 
   return {
     scene,
-    surfaces: { floorHeight: () => 0, platforms, advancePlatforms, walkBounds, safeSpawn },
+    surfaces: { floorHeight: festivalFloorHeight, platforms, advancePlatforms, walkBounds, safeSpawn },
     prepare: signal => audio.prepare(AUDIO, signal),
     enter() {
       player.root.rotation.set(0, Math.PI, 0);

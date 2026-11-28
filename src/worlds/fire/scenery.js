@@ -1,5 +1,7 @@
+import { walkBounds } from './terrain.js';
+import { fireStyle } from './settings.js';
 import {
-  BoxGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshStandardMaterial, PointLight, Scene,
+  DirectionalLight, Group, HemisphereLight, PointLight, Scene,
 } from 'three';
 import { dressFestival } from './festival.js';
 import { batches, lanternKit } from './lanterns.js';
@@ -26,7 +28,6 @@ export function createScenery() {
   const scene = new Scene();
   scene.name = 'Fire';
   const animate = dressFestival(scene);
-  const walkBounds = { minX: -9, maxX: 9, minZ: -33, maxZ: 7 };
   const summitLantern = new Group();
   scene.add(summitLantern);
   const ceremonial = batches(summitLantern);
@@ -75,10 +76,11 @@ export function createScenery() {
 
   advancePlatforms(0);
   ceremonial.finish();
-  const key = new DirectionalLight(0xffdbc3, 1.8);
-  key.position.set(-4, 8, 5);
-  const glow = new PointLight(0xffa24d, 32, 10);
-  glow.position.set(0, 2, 2);
-  scene.add(new HemisphereLight(0xc2d2ff, 0xbe816b, 1.65), key, glow);
+  const light = fireStyle.lighting;
+  const key = new DirectionalLight(light.key, light.strength);
+  key.position.set(...light.direction);
+  const glow = new PointLight(light.entry, light.entryStrength, light.entryReach);
+  glow.position.set(...light.entryPosition);
+  scene.add(new HemisphereLight(light.sky, light.bounce, light.fill), key, glow);
   return { scene, platforms, advancePlatforms, walkBounds, summitLantern, animate };
 }
