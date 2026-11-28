@@ -232,7 +232,7 @@ function createScenePreview({ mount, initial }) {
   };
 }
 
-export function mountPreview({ mount }) {
+export function mountPreview({ mount, scene }) {
   const panel = document.createElement('section');
   panel.innerHTML = `
     <label>
@@ -247,7 +247,7 @@ export function mountPreview({ mount }) {
         <option value="dialogue">Dialogue</option>
         <option value="audio">Audio</option>
         <option value="round-trip">Round trip</option>
-        <option value="fire-arrival" selected>Fire arrival</option>
+        <option value="fire-arrival">Fire arrival</option>
         <option value="earth-arrival">Earth arrival</option>
         <option value="water-arrival">Water arrival</option>
         <option value="wood-arrival">Wood arrival</option>
@@ -270,6 +270,9 @@ export function mountPreview({ mount }) {
   const gameMount = document.createElement('div');
   let game;
   let selected = fixture.value;
+
+  fixture.value = scene;
+  if (fixture.selectedIndex === -1 && fixture.options.length > 0) fixture.selectedIndex = 0;
 
   function restart() {
     game?.dispose();

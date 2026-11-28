@@ -3,9 +3,11 @@ import { createGame } from './app/game.js';
 const mount = document.querySelector('#app');
 
 try {
-  if (import.meta.env.DEV && new URLSearchParams(location.search).has('qa')) {
+  const urlParams = new URLSearchParams(location.search)
+  if (import.meta.env.DEV && urlParams.has('qa')) {
     const { mountPreview } = await import('./dev/preview.js');
-    mountPreview({ mount });
+    const scene = urlParams.get('scene');
+    mountPreview({ mount, scene });
   } else {
     createGame({ mount });
   }
