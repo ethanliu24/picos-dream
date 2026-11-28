@@ -1,11 +1,17 @@
 import {
   AdditiveBlending, BackSide, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, Float32BufferAttribute,
-  FogExp2, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial,
+  FogExp2, InstancedMesh, Object3D, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial,
   PlaneGeometry, PointLight, Points, ShaderMaterial, SphereGeometry, Vector2,
 } from 'three';
 import { growAncientTree } from './ancient-tree.js';
 import { createBatches, forestRandom, TAU } from './forms.js';
 import { plantForest } from './undergrowth.js';
+
+import { WOOD, groveCentres, trailDistance } from './settings.js';
+import { addMist } from './mist.js';
+import { createRoamer } from './roaming.js';
+import { createRandom } from '../../shared/helpers/random.js';
+import { addWildlife } from './wildlife.js';
 
 const noise = `
   float hash(vec2 p) {
@@ -26,7 +32,7 @@ function forestFloor(scene, time) {
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = 'white';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  const width = 94;
+  const width = 2 * (WOOD.radius + WOOD.apron);
   const pixels = canvas.width / width;
   ctx.translate(canvas.width / 2, canvas.height / 2);
   ctx.scale(pixels, pixels);
@@ -49,9 +55,11 @@ function forestFloor(scene, time) {
   shade(.38, -5.5, 3.28, 2.21, .79);
   const material = new MeshStandardMaterial({ map: new CanvasTexture(canvas), roughness: .94 });
   material.onBeforeCompile = shader => {
-    shader.vertexShader = 'varying vec2 floorPoint;\n' + shader.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\nfloorPoint = position.xz;');
-    shader.fragmentShader = 'varying vec2 floorPoint;\n' + noise + '\n' + shader.fragmentShader.replace('#include <color_fragment>', `
+    shader.uniforms.trailWidth = { value: WOOD.trail.width };
+    shader.uniforms.trailTint = { value: WOOD.trail.strength };
+    shader.vertexShader = 'attribute float pathDistance; varying float trailGap; varying vec2 floorPoint;\n' + shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nfloorPoint = position.xz; trailGap = pathDistance;');
+    shader.fragmentShader = 'uniform float trailWidth, trailTint; varying float trailGap; varying vec2 floorPoint;\n' + noise + '\n' + shader.fragmentShader.replace('#include <color_fragment>', `
       #include <color_fragment>
       vec2 p = floorPoint;
       float moss = .56*noise2(p*.45)+.29*noise2(p*1.7)+.15*noise2(p*6.);
@@ -62,7 +70,9 @@ function forestFloor(scene, time) {
       float bank = smoothstep(-.36,.75,clearing+(moss-.5)*1.9);
       vec3 grass = mix(vec3(.012,.079,.063),vec3(.096,.27,.102),smoothstep(.20,.78,moss));
       vec3 trail = mix(vec3(.134,.096,.067),vec3(.35,.30,.169),moss);
-      vec3 col = mix(trail,grass,bank);
+      float outerTrail = (1.-smoothstep(trailWidth*.4,max(.001,trailWidth),trailGap+(moss-.5)*1.2))
+        * smoothstep(6.,10.,length(p));
+      vec3 col = mix(trail,grass,bank*(1.-outerTrail*trailTint));
       float sun = smoothstep(.46,.74,.53*noise2(p*.72)+.29*noise2(p*1.8)+.18*noise2(p*4.3));
       col *= .77+.32*moss;
       col += sun * vec3(.14,.14,.052);
@@ -79,7 +89,15 @@ function forestFloor(scene, time) {
       col *= .71+.29*smoothstep(.25,.81,length(p-vec2(1.18,-1.65)));
       diffuseColor.rgb *= col;`);
   };
-  scene.add(new Mesh(new PlaneGeometry(width, width).rotateX(-Math.PI / 2).translate(0, -0.018, 0), material));
+  const segments = Math.ceil(width / 1.25);
+  const floor = new PlaneGeometry(width, width, segments, segments).rotateX(-Math.PI/2).translate(0,-.018,0);
+  const verticesOnFloor = floor.attributes.position;
+  const distances = new Float32Array(verticesOnFloor.count);
+  for (let i = 0; i < distances.length; i++) {
+    distances[i] = trailDistance(verticesOnFloor.getX(i), verticesOnFloor.getZ(i));
+  }
+  floor.setAttribute('pathDistance', new Float32BufferAttribute(distances, 1));
+  scene.add(new Mesh(floor, material));
 
   const random = forestRandom(301);
   const vertices = [], colors = [], indices = [];
@@ -117,6 +135,7 @@ function forestFloor(scene, time) {
     const path = Math.abs(x - 0.46 * Math.sin(z * .84) - .32 * Math.sin(z * 1.44));
     const isTrail = (z > -3 && z < 8 && path < 0.92) || Math.hypot(x, -1.38 - z) < 2.1;
     if (Math.abs(x) < 1.16 && z < -3 && z > -6.7) continue;
+    if (z > 7 && trailDistance(x,z) < WOOD.trail.width) continue;
     if (isTrail) {
       if (i % 4 === 0) {
         const s = 0.024 + random() * 0.048;
@@ -139,7 +158,8 @@ function forestFloor(scene, time) {
 }
 
 function daylight(scene) {
-  scene.fog = new FogExp2(0x447d74, 0.052);
+  const light = WOOD.light;
+  scene.fog = new FogExp2(light.fogColor, light.fogDensity);
   scene.background = scene.fog.color;
   const sky = new Mesh(new SphereGeometry(76, 24, 12), new ShaderMaterial({
     side: BackSide, depthWrite: false,
@@ -155,11 +175,11 @@ function daylight(scene) {
     }`,
   }));
   sky.renderOrder = -2;
-  scene.add(sky, new HemisphereLight(0xcde9ef, 0x8a8464, 1.16));
-  const sun = new DirectionalLight(0xffddac, 2.27);
-  sun.position.set(-5, 9, 4);
+  scene.add(sky, new HemisphereLight(light.sky, light.bounce, light.ambient));
+  const sun = new DirectionalLight(light.sun, light.sunlight);
+  sun.position.set(...light.direction);
   scene.add(sun);
-  const hollowLight = new PointLight(0xffad68, 1.55, 3.0);
+  const hollowLight = new PointLight(light.hollow, light.hollowIntensity, light.hollowReach);
   hollowLight.position.set(-0.14, 0.86, -4.63);
   scene.add(hollowLight);
 
@@ -181,14 +201,15 @@ function daylight(scene) {
     beam.scale.set(w, h, 1);
     scene.add(beam);
   }
+  return sky;
 }
 
 function forestLights(scene, glints, time) {
   const random = forestRandom(955);
   const positions = [], seeds = [];
-  for (let i = 0; i < 100; i++) {
-    const a = random() * TAU, r = 0.8 + random() * (i % 3 ? 12 : 6.5);
-    positions.push(Math.sin(a) * r, 0.31 + random() ** 1.85 * 4.3, Math.cos(a) * r - 2.1);
+  const particles = WOOD.particles;
+  for (let i = 0; i < particles.count; i++) {
+    positions.push(random()*2*particles.reach, .3+random()**1.6*particles.height, random()*2*particles.reach);
     seeds.push(random() * 109);
   }
   const g = new BufferGeometry();
@@ -196,12 +217,15 @@ function forestLights(scene, glints, time) {
   g.setAttribute('seed', new Float32BufferAttribute(seeds, 1));
   const height = { value: 720 };
   const dust = new Points(g, new ShaderMaterial({
-    transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { time, height },
-    vertexShader: `attribute float seed;uniform float time,height;varying float pulse;varying float hue;
+    transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { time, height, reach: { value: particles.reach }, speed: { value: particles.speed } },
+    vertexShader: `attribute float seed;uniform float time,height,reach,speed;varying float pulse;varying float hue;
       void main(){
-        vec3 p=position+vec3(sin(time*.39+seed)*.39,sin(time*.73+seed*1.7)*.23,cos(time*.28+seed)*.32);
+        float t=time*speed;
+        vec3 p=position+vec3(sin(t*.39+seed)*.39,sin(t*.73+seed*1.7)*.23,cos(t*.28+seed)*.32);
+        vec2 offset=mod(p.xz-cameraPosition.xz+reach,2.*reach)-reach;
+        p.xz=cameraPosition.xz+offset;
         vec4 mv=modelViewMatrix*vec4(p,1.);
-        hue=fract(seed);pulse=.35+.65*pow(.5+.5*sin(seed+time*1.75),2.);
+        hue=fract(seed);pulse=(.35+.65*pow(.5+.5*sin(seed+t*1.75),2.))*(1.-smoothstep(.7,1.,length(offset)/reach));
         gl_Position=projectionMatrix*mv;
         gl_PointSize=clamp(height*(.108+.08*hue)/max(.2,-mv.z),2.,39.);
       }`,
@@ -218,6 +242,7 @@ function forestLights(scene, glints, time) {
   }));
   const viewport = new Vector2();
   dust.onBeforeRender = renderer => { height.value = renderer.getDrawingBufferSize(viewport).y; };
+  dust.frustumCulled = false;
   scene.add(dust);
 
   // A soft halo sits around each bright seed and selected mint-coloured caps.
@@ -242,34 +267,6 @@ function forestLights(scene, glints, time) {
   lights.onBeforeRender = dust.onBeforeRender;
   scene.add(lights);
 
-  // Broken ribbons of mist drift through the understory beyond the playable clearing.
-  const veil = new PlaneGeometry();
-  for (const [x, y, z, yaw, tint] of [
-    [-7, 1.15, -9, .28, 0x84e9da], [6, 1.45, -13, -.22, 0xd0b3eb],
-    [-12, .95, 3, 1.48, 0x94dac6], [13, 1.1, 3, -1.45, 0x91c8df], [0, 1.4, 16, 0, 0xb7cbe8],
-  ]) {
-    const mist = new Mesh(veil, new ShaderMaterial({
-      transparent: true, depthWrite: false, side: DoubleSide, forceSinglePass: true,
-      uniforms: { time, tint: { value: new Color(tint) } },
-      vertexShader: `varying vec2 st; void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: noise + `
-        varying vec2 st; uniform float time; uniform vec3 tint;
-        void main(){
-          vec2 p=vec2(st.x*5.-time*.047,st.y*2.);
-          float cloud=.69*noise2(p)+.31*noise2(p*2.7+.8);
-          float ridge=.42+.21*sin(st.x*6.+time*.095)+.25*(cloud-.5);
-          float edge=sin(3.14159*st.x)*sin(3.14159*st.y);
-          float alpha=exp(-19.*pow(st.y-ridge,2.))*edge*smoothstep(.25,.76,cloud);
-          gl_FragColor=vec4(tint,alpha*.43);
-          #include <colorspace_fragment>
-        }`,
-    }));
-    mist.position.set(x,y,z);
-    mist.rotation.y=yaw;
-    mist.scale.set(17,3.8,1);
-    scene.add(mist);
-  }
-
   const wing = new BufferGeometry();
   wing.setAttribute('position', new Float32BufferAttribute([
     0, 0, 0, .12, .10, -.08, .16, .12, -.01, .14, .08, .045, .09, .05, .054,
@@ -288,35 +285,54 @@ function forestLights(scene, glints, time) {
     shader.fragmentShader = 'varying float wingDepth;\n' + shader.fragmentShader.replace('#include <color_fragment>',
       '#include <color_fragment>\ndiffuseColor.a *= smoothstep(.76, 1.45, wingDepth);');
   };
-  const butterflies = [[-2.9, 1.2, 0.6], [2.75, 1.04, -0.2], [-3, 1.8, -3.8], [4.6, 1.2, 4.7]].map((p, i) => {
-    const body = new Group();
-    const wings = [-1, 1].map(side => {
-      const mesh = new Mesh(wing, pigment);
-      mesh.scale.x = side;
-      body.add(mesh);
-      return mesh;
+  const homes = [[-2.9,1.2,.6], [2.75,1.04,-.2], [-3,1.8,-3.8], [4.6,1.2,4.7]];
+  for (const [x,z] of groveCentres()) {
+    for (let i = 0; i < WOOD.butterflies.perGrove; i++) {
+      homes.push([x + (random()-.5)*7, .65+random()*1.2, z + (random()-.5)*7]);
+    }
+  }
+  const routes = homes.map(([x,,z], i) => createRoamer(createRandom(WOOD.seed+401+i),x,z));
+  const wings = new InstancedMesh(wing, pigment, homes.length * 2);
+  wings.name = 'Forest butterflies';
+  wings.frustumCulled = false;
+  scene.add(wings);
+  const body = new Object3D(), joint = new Object3D();
+  return (t, player) => {
+    time.value = t;
+    wings.count = 0;
+    homes.forEach(([,y], i) => {
+      const {x,z,yaw} = routes[i](t*WOOD.butterflies.pace);
+      if (Math.hypot(x-player.x,z-player.z) > WOOD.wildlifeViewDistance) return;
+      const a = t * WOOD.butterflies.flutterSpeed + i * 2;
+      body.position.set(x + .64*Math.sin(a), y + .22*Math.sin(a*2.31), z + .52*Math.cos(a));
+      body.rotation.set(.26*Math.sin(a), yaw, 0, 'YXZ');
+      body.updateMatrix();
+      const fold = .65 + .60*Math.sin(t*WOOD.butterflies.flapSpeed+i);
+      for (const side of [-1,1]) {
+        // Rotate the opposite wing around Y to mirror its span without a negative instance scale.
+        joint.rotation.set(0, side < 0 ? Math.PI : 0, fold, 'YZX');
+        joint.updateMatrix();
+        wings.setMatrixAt(wings.count++, joint.matrix.premultiply(body.matrix));
+      }
     });
-    scene.add(body);
-    return t => {
-      const a = t * .65 + i * 2;
-      body.position.set(p[0] + .44 * Math.sin(a), p[1] + .16 * Math.sin(a * 2.31), p[2] + .36 * Math.cos(a));
-      body.rotation.y = a + Math.PI / 2;
-      body.rotation.x = .26 * Math.sin(a);
-      const fold = .65 + .60 * Math.sin(t * 14 + i);
-      wings[0].rotation.z = -fold;
-      wings[1].rotation.z = fold;
-    };
-  });
-  return t => { time.value = t; butterflies.forEach(fly => fly(t)); };
+    wings.instanceMatrix.needsUpdate = true;
+  };
 }
 
 export function dressForest(scene) {
-  daylight(scene);
+  const sky = daylight(scene);
   const time = { value: 0 };
   const shade = forestFloor(scene, time);
   const glints = [];
   const forest = plantForest(scene, glints, shade);
   growAncientTree(scene, forest);
   forest.finish();
-  return forestLights(scene, glints, time);
+  addMist(scene, time);
+  const animateLights = forestLights(scene, glints, time);
+  const animateWildlife = addWildlife(scene);
+  return (elapsed, playerPosition) => {
+    sky.position.copy(playerPosition);
+    animateLights(elapsed, playerPosition);
+    animateWildlife(elapsed, playerPosition);
+  };
 }

@@ -7,8 +7,10 @@ import { createFirePit } from './hearth.js';
 import { createMallow } from './mallow.js';
 import { dressForest } from './scenery.js';
 
+import { WOOD } from './settings.js';
+
 const ARRIVAL = new Vector3(0, 0, 4.7);
-const WALK_BOUNDS = { minX: -20, maxX: 20, minZ: -20, maxZ: 20 };
+const WALK_BOUNDS = { minX: -WOOD.radius, maxX: WOOD.radius, minZ: -WOOD.radius, maxZ: WOOD.radius };
 
 export function createWorld({ player, camera, controls, interactions, ui, signal, progress, travel }) {
   const scene = new Scene();
@@ -184,7 +186,7 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
         clearing.gift.rotation.y = -.3;
       }
       clearing.animate(elapsed, burn);
-      animateForest(elapsed);
+      animateForest(elapsed, player.position);
     },
     exit() {
       for (const remove of unregister) remove();
