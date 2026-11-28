@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createRandom } from '../../shared/helpers/random.js';
 import { PLACES, heightAt } from './terrain.js';
+import { WATER } from './settings.js';
 
-const random = createRandom(4242);
+const random = createRandom(WATER.wildlife.seed);
 
 function createJellyfish(scene) {
   const bell = new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.55);
@@ -20,12 +21,13 @@ function createJellyfish(scene) {
 
   const trail = mergeGeometries(strands);
 
-  const materials = ['#9fd8ff', '#aff9fe', '#b6a1ff', '#8dffe0'].map((color) => ({
+  const { colors, opacity, bellGlow, trailGlow, size, hollowCount, outerCount, witnessCount } = WATER.wildlife.jellyfish;
+  const materials = colors.map((color) => ({
     bell: new THREE.MeshStandardMaterial({
-      color, emissive: color, emissiveIntensity: 1.5, transparent: true, opacity: 0.72,
+      color, emissive: color, emissiveIntensity: bellGlow, transparent: true, opacity,
       roughness: 0.3, side: THREE.DoubleSide, depthWrite: false
     }),
-    trail: new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 2.4 })
+    trail: new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: trailGlow })
   }));
 
   const [hollowX, hollowZ] = PLACES.hollow;
@@ -33,11 +35,12 @@ function createJellyfish(scene) {
   const witnessBed = heightAt(witnessX, witnessZ);
   const jellies = [];
 
-  for (let i = 0; i < 34; i++) {
-    const nearWitness = i >= 26;
-    const spread = nearWitness ? 14 : i < 16 ? 22 : 75;
+  const reefCount = hollowCount + outerCount;
+  for (let i = 0; i < reefCount + witnessCount; i++) {
+    const nearWitness = i >= reefCount;
+    const spread = nearWitness ? 14 : i < hollowCount ? 22 : 75;
     const x = (nearWitness ? witnessX : hollowX) + random(-spread, spread);
-    const z = (nearWitness ? witnessZ : hollowZ) + random(-spread, spread) - (i >= 16 && !nearWitness ? 20 : 0);
+    const z = (nearWitness ? witnessZ : hollowZ) + random(-spread, spread) - (i >= hollowCount && !nearWitness ? 20 : 0);
     const bed = heightAt(x, z);
 
     if (bed > -6 || Math.hypot(x - witnessX, z - witnessZ) < 8) continue;
@@ -47,7 +50,7 @@ function createJellyfish(scene) {
     const dome = new THREE.Mesh(bell, material.bell);
 
     jelly.add(dome, new THREE.Mesh(trail, material.trail));
-    jelly.scale.setScalar(random(0.7, 1.7));
+    jelly.scale.setScalar(random(...size));
     scene.add(jelly);
 
     const y = nearWitness ? Math.min(-2.5, Math.max(witnessBed, bed) + random(6, 10)) : random(bed * 0.75, -2.5);
@@ -88,7 +91,7 @@ const SCHOOLS = [
   { center: [PLACES.pierEnd[0], PLACES.pierEnd[1] - 6], radius: 7, color: '#ff9e7a' }
 ];
 
-const FISH_PER_SCHOOL = 34;
+const FISH_PER_SCHOOL = WATER.wildlife.fishPerSchool;
 
 function createFish(scene) {
   const count = SCHOOLS.length * FISH_PER_SCHOOL;
@@ -161,7 +164,7 @@ function createGulls(scene) {
 
   const gulls = [];
 
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < WATER.wildlife.gulls; i++) {
     const gull = new THREE.Group();
 
     const wings = [1, -1].map((side) => {

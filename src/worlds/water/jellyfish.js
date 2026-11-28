@@ -1,5 +1,6 @@
 import { Color, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial,
   PlaneGeometry, ShaderMaterial, SphereGeometry } from 'three';
+import { WATER } from './settings.js';
 
 // A scalloped glass bell over a luminous stomach and a crown of trailing ribbons.
 export function createJellyfish(hue, phase = 0) {
@@ -24,7 +25,8 @@ export function createJellyfish(hue, phase = 0) {
   });
   const bell = new Mesh(new SphereGeometry(.76,60,20,0,Math.PI*2,0,1.83),shell);
   root.add(bell);
-  const heart = new Mesh(new SphereGeometry(.27,24,16),new MeshStandardMaterial({color:0xffa0c9,emissive:0xfa578b,emissiveIntensity:.38,roughness:.26}));
+  const { heartColor, heartEmission, heartGlow } = WATER.wildlife.witness;
+  const heart = new Mesh(new SphereGeometry(.27,24,16),new MeshStandardMaterial({color:heartColor,emissive:heartEmission,emissiveIntensity:heartGlow,roughness:.26}));
   heart.position.y=.12;
   heart.scale.set(1,.67,1);
   const body=heart.geometry.attributes.position;

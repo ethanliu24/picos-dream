@@ -2,18 +2,18 @@ import * as THREE from 'three';
 import { getGlowTexture } from '../../shared/helpers/assets.js';
 import { SEA_LEVEL } from './terrain.js';
 import { SKY_COLORS } from './sky.js';
-import { WATER_LIGHTING } from './lighting.js';
+import { WATER } from './settings.js';
 
 const { lerp, smoothstep, clamp } = THREE.MathUtils;
 
-const AIR = { fog: SKY_COLORS.horizon, density: 0.0011, ...WATER_LIGHTING.daylight };
-const SHALLOWS = { fog: new THREE.Color('#1790c8'), density: 0.02, ...WATER_LIGHTING.shallows };
-const DEEP = { fog: new THREE.Color('#05204d'), density: 0.03, ...WATER_LIGHTING.deep };
+const AIR = { ...WATER.lighting.daylight, fog: SKY_COLORS.horizon };
+const SHALLOWS = { ...WATER.lighting.shallows, fog: new THREE.Color(WATER.lighting.shallows.fog) };
+const DEEP = { ...WATER.lighting.deep, fog: new THREE.Color(WATER.lighting.deep.fog) };
 const SHADOW_RANGE = 70;
 
 function createLights(scene, sunDirection) {
-  const ambient = new THREE.HemisphereLight('#d6efff', '#f3dfb6', AIR.ambient);
-  const sun = new THREE.DirectionalLight('#fff1d6', AIR.sun);
+  const ambient = new THREE.HemisphereLight(WATER.lighting.ambientSky, WATER.lighting.ambientGround, AIR.ambient);
+  const sun = new THREE.DirectionalLight(WATER.lighting.sunColor, AIR.sun);
 
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -40,8 +40,7 @@ function createLights(scene, sunDirection) {
 }
 
 function createMotes(scene, time) {
-  const count = 1400;
-  const box = 90;
+  const { count, box } = WATER.lighting.motes;
   const positions = new Float32Array(count * 3);
   const seeds = new Float32Array(count);
 
@@ -95,11 +94,9 @@ function createMotes(scene, time) {
 }
 
 function createLightShafts(scene, time, sunDirection) {
-  const spacing = 13;
-  const cellsPerSide = 5;
-  const length = 46;
+  const { spacing, cellsPerSide, length, width, strength: intensity } = WATER.lighting.lightShafts;
 
-  const geometry = new THREE.PlaneGeometry(3.2, length);
+  const geometry = new THREE.PlaneGeometry(width, length);
   geometry.translate(0, -length / 2, 0);
 
   const material = new THREE.ShaderMaterial({
@@ -180,7 +177,7 @@ function createLightShafts(scene, time, sunDirection) {
         const fade = 1.0 - smoothstep(reach, spacing * 1.5, spacing * 2.4);
 
         for (const blade of shaft.children) {
-          blade.material.uniforms.uStrength.value = strength * fade * 0.3;
+          blade.material.uniforms.uStrength.value = strength * fade * intensity;
           blade.material.uniforms.uPhase.value = hash(cellX + 3, cellZ + 7) * 20.0;
         }
       });

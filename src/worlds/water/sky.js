@@ -1,11 +1,11 @@
 import { BackSide, Color, Mesh, ShaderMaterial, SphereGeometry } from 'three';
 import { NOISE_GLSL } from './shaders.js';
-import { WATER_LIGHTING } from './lighting.js';
+import { WATER } from './settings.js';
 
 export const SKY_COLORS = {
-  zenith: new Color('#0b56cf'),
-  middle: new Color('#2f93f2'),
-  horizon: new Color('#bfe6fb'),
+  zenith: new Color(WATER.sky.zenith),
+  middle: new Color(WATER.sky.middle),
+  horizon: new Color(WATER.sky.horizon),
 };
 
 const vertexShader = /* glsl */ `
@@ -63,7 +63,7 @@ export function createSky(scene, { time, sunDirection }) {
     uniforms: {
       uTime: time,
       uSun: { value: sunDirection },
-      uBrightness: { value: WATER_LIGHTING.skyBrightness },
+      uBrightness: { value: WATER.lighting.skyBrightness },
       uZenith: { value: SKY_COLORS.zenith },
       uMiddle: { value: SKY_COLORS.middle },
       uHorizon: { value: SKY_COLORS.horizon },

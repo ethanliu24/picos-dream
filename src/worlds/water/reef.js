@@ -4,13 +4,11 @@ import { addMesh, latheGeometry, standardMaterial } from '../../shared/helpers/a
 import { createRandom, valueNoise } from '../../shared/helpers/random.js';
 import { addCrystals, glowMaterial } from './glow.js';
 import { exposeWorldPosition } from './shaders.js';
-import { WATER_LIGHTING } from './lighting.js';
+import { WATER } from './settings.js';
 import { PLACES, SEA_LEVEL, heightAt, nearEvidence } from './terrain.js';
 
-const random = createRandom(909);
+const random = createRandom(WATER.reef.seed);
 const scratch = new THREE.Object3D();
-
-const CORAL_COLORS = ['#f6b8b8', '#f9e5e5', '#ffd166', '#b085ff', '#5ee6d0', '#ff7ad9', '#a6fb4f'];
 
 /** Random seabed points at suitable depths. */
 function scatterSeabed(count, accept) {
@@ -40,7 +38,7 @@ function createLivingMaterial(time, options = {}) {
 
   material.onBeforeCompile = (shader) => {
     exposeWorldPosition(shader, time);
-    shader.uniforms.uReefGlow = { value: WATER_LIGHTING.reefGlow };
+    shader.uniforms.uReefGlow = { value: WATER.lighting.reefGlow };
 
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <common>',
@@ -170,11 +168,11 @@ function createCorals(scene, time) {
   });
 
   const kinds = [
-    { geometry: createBranchCoral(), material: solid, count: 260, size: [1.2, 3], accents: [[-7, -2], [8, -3], [-9, -40]] },
-    { geometry: createTubeCoral(), material: hollow, count: 200, size: [0.9, 2.2], accents: [[-8, 1], [8, -20]] },
-    { geometry: createBrainCoral(), material: solid, count: 150, size: [0.8, 2.6], accents: [[-5, -5], [9, -16], [-11, -43]] },
-    { geometry: createTableCoral(), material: solid, count: 130, size: [1, 2.4], accents: [[-9, -12], [5, -10], [0, -37]] },
-    { geometry: new THREE.PlaneGeometry(2, 2).translate(0, 1, 0), material: lace, count: 220, size: [1, 2.6], accents: [[-6, -2], [7, -19]] },
+    { geometry: createBranchCoral(), material: solid, ...WATER.reef.corals.branch, accents: [[-7, -2], [8, -3], [-9, -40]] },
+    { geometry: createTubeCoral(), material: hollow, ...WATER.reef.corals.tube, accents: [[-8, 1], [8, -20]] },
+    { geometry: createBrainCoral(), material: solid, ...WATER.reef.corals.brain, accents: [[-5, -5], [9, -16], [-11, -43]] },
+    { geometry: createTableCoral(), material: solid, ...WATER.reef.corals.table, accents: [[-9, -12], [5, -10], [0, -37]] },
+    { geometry: new THREE.PlaneGeometry(2, 2).translate(0, 1, 0), material: lace, ...WATER.reef.corals.fan, accents: [[-6, -2], [7, -19]] },
   ];
 
   const color = new THREE.Color();
@@ -193,7 +191,7 @@ function createCorals(scene, time) {
 
       mesh.setMatrixAt(i, scratch.matrix);
 
-      color.set(CORAL_COLORS[Math.floor(random(0, CORAL_COLORS.length))]);
+      color.set(WATER.reef.coralColors[Math.floor(random(0, WATER.reef.coralColors.length))]);
       mesh.setColorAt(i, color.offsetHSL(random(-0.03, 0.03), 0, random(-0.05, 0.06)));
     });
 
@@ -207,7 +205,7 @@ function createCorals(scene, time) {
 
 function createKelp(scene, time) {
   const geometry = new THREE.PlaneGeometry(1, 1, 2, 14).translate(0, 0.5, 0);
-  const material = createLivingMaterial(time, { side: THREE.DoubleSide, color: '#9fd97a' });
+  const material = createLivingMaterial(time, { side: THREE.DoubleSide, color: WATER.reef.kelp.color });
   const baseCompile = material.onBeforeCompile;
 
   // Each strand sways from a fixed root; the tip moves the most.
@@ -262,7 +260,7 @@ function createKelp(scene, time) {
     scratch.updateMatrix();
 
     kelp.setMatrixAt(i, scratch.matrix);
-    kelp.setColorAt(i, color.setHSL(random(0.2, 0.36), 0.6, random(0.5, 0.68)));
+    kelp.setColorAt(i, color.setHSL(random(...WATER.reef.kelp.hue), WATER.reef.kelp.saturation, random(...WATER.reef.kelp.lightness)));
   });
 
   kelp.instanceMatrix.needsUpdate = true;
@@ -286,14 +284,15 @@ function createAnemones(scene) {
 
   const geometry = mergeGeometries(tentacles);
 
-  for (const color of ['#7afcff', '#aff8fd', '#c4ff7a']) {
-    const spots = scatterSeabed(70, (x, z, height) => height > -32 && height < -6);
-    const mesh = new THREE.InstancedMesh(geometry, glowMaterial(color, 2.2), spots.length);
+  const { colors, perColor, glow, size } = WATER.reef.anemones;
+  for (const color of colors) {
+    const spots = scatterSeabed(perColor, (x, z, height) => height > -32 && height < -6);
+    const mesh = new THREE.InstancedMesh(geometry, glowMaterial(color, glow), spots.length);
 
     spots.forEach(([x, y, z], i) => {
       scratch.position.set(x, y, z);
       scratch.rotation.set(0, random(0, Math.PI * 2), 0);
-      scratch.scale.setScalar(random(0.9, 2));
+      scratch.scale.setScalar(random(...size));
       scratch.updateMatrix();
       mesh.setMatrixAt(i, scratch.matrix);
     });
@@ -309,7 +308,7 @@ function createAnemones(scene) {
 function createHollow(scene) {
   const [x, z] = PLACES.hollow;
   const floor = heightAt(x, z);
-  const colors = ['#7afeff', '#b79bff', '#aff8fd'];
+  const colors = WATER.reef.hollowCrystals;
 
   for (let i = 0; i < 14; i++) {
     const angle = (i / 14) * Math.PI * 2 + random(-0.15, 0.15);
@@ -317,7 +316,7 @@ function createHollow(scene) {
     const spireX = x + Math.cos(angle) * reach;
     const spireZ = z + Math.sin(angle) * reach;
 
-    addCrystals(scene, [spireX, heightAt(spireX, spireZ) - 0.3, spireZ], colors[i % 3], {
+    addCrystals(scene, [spireX, heightAt(spireX, spireZ) - 0.3, spireZ], colors[i % colors.length], {
       scale: random(1.6, 3.6), count: 6, random
     });
   }

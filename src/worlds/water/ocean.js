@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { MAP, SEA_LEVEL } from './terrain.js';
 import { NOISE_GLSL } from './shaders.js';
-import { WATER_LIGHTING } from './lighting.js';
+import { WATER } from './settings.js';
 
 const RADIUS = 2600;
 const RINGS = 200;
@@ -168,13 +168,13 @@ export function createOcean(scene, { time, heightMap, sunDirection, sky }) {
       uHeightMap: { value: heightMap },
       uMapRect: { value: new THREE.Vector3(MAP.minX, MAP.minZ, MAP.size) },
       uSun: { value: sunDirection },
-      uBrightness: { value: WATER_LIGHTING.ocean.brightness },
-      uReflection: { value: WATER_LIGHTING.ocean.reflection },
-      uFoam: { value: WATER_LIGHTING.ocean.foam },
-      uGlare: { value: WATER_LIGHTING.ocean.glare },
-      uShallow: { value: new THREE.Color('#5ff2e0') },
-      uMid: { value: new THREE.Color('#12b4dc') },
-      uDeep: { value: new THREE.Color('#0a55b0') },
+      uBrightness: { value: WATER.lighting.ocean.brightness },
+      uReflection: { value: WATER.lighting.ocean.reflection },
+      uFoam: { value: WATER.lighting.ocean.foam },
+      uGlare: { value: WATER.lighting.ocean.glare },
+      uShallow: { value: new THREE.Color(WATER.lighting.ocean.shallow) },
+      uMid: { value: new THREE.Color(WATER.lighting.ocean.mid) },
+      uDeep: { value: new THREE.Color(WATER.lighting.ocean.deep) },
       uSkyHorizon: { value: sky.horizon },
       uSkyZenith: { value: sky.zenith }
     },

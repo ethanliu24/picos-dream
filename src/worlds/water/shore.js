@@ -5,16 +5,17 @@ import {
   Group, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry,
   ShaderMaterial, SphereGeometry, SRGBColorSpace, TorusGeometry, Vector3,
 } from 'three';
+import { WATER } from './settings.js';
 
 export const LOCKDOWN_HALF_WIDTH = 1.85;
 
 export function buildShore(scene) {
-  const blue = new MeshStandardMaterial({ color: 0x3880a2 });
-  const brass = new MeshStandardMaterial({ color: 0xdca747, metalness: 0.28, roughness: 0.38 });
-  const red = new MeshStandardMaterial({ color: 0xbb413b });
-  const ivory = new MeshStandardMaterial({ color: 0xf2e4cb });
-  const dark = new MeshStandardMaterial({ color: 0x203541 });
-  const peach = new MeshStandardMaterial({ color: 0xe5a17b });
+  const blue = new MeshStandardMaterial({ color: WATER.shore.palette.blue });
+  const brass = new MeshStandardMaterial({ color: WATER.shore.palette.brass, metalness: 0.28, roughness: 0.38 });
+  const red = new MeshStandardMaterial({ color: WATER.shore.palette.red });
+  const ivory = new MeshStandardMaterial({ color: WATER.shore.palette.ivory });
+  const dark = new MeshStandardMaterial({ color: WATER.shore.palette.dark });
+  const peach = new MeshStandardMaterial({ color: WATER.shore.palette.peach });
   const sphere = new SphereGeometry(1, 24, 16);
   const box = new BoxGeometry();
   const pipe = new CylinderGeometry(1, 1, 1, 12);

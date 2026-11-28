@@ -4,8 +4,9 @@ import { createRandom, valueNoise } from '../../shared/helpers/random.js';
 import { glowMaterial } from './glow.js';
 import { exposeWorldPosition } from './shaders.js';
 import { PLACES, SEA_LEVEL, coastDistance, heightAt, nearEvidence } from './terrain.js';
+import { WATER } from './settings.js';
 
-const random = createRandom(2024);
+const random = createRandom(WATER.flora.seed);
 const scratch = new THREE.Object3D();
 
 function scatter(count, accept, { range = 230, attempts = 40 } = {}) {
@@ -180,7 +181,7 @@ function createPalms(scene, time) {
 
   const crownGeometry = createCrownGeometry();
 
-  const spots = scatter(150, (x, z, height, coast) => {
+  const spots = scatter(WATER.flora.palms, (x, z, height, coast) => {
     if (coast < 9 || coast > 80 || height < 1.2 || isClearing(x, z)) return false;
     return random() < (coast < 30 ? 0.9 : 0.35) && valueNoise(x * 0.05, z * 0.05) > 0.3;
   });
@@ -261,7 +262,7 @@ function createGrass(scene, time) {
       );
   };
 
-  const spots = scatter(7000, (x, z, height, coast) =>
+  const spots = scatter(WATER.flora.grass.count, (x, z, height, coast) =>
     coast > 19 && coast < 75 && height > 2 && !isClearing(x, z)
   );
 
@@ -277,7 +278,7 @@ function createGrass(scene, time) {
     scratch.updateMatrix();
 
     grass.setMatrixAt(i, scratch.matrix);
-    grass.setColorAt(i, color.setHSL(random(0.24, 0.34), random(0.5, 0.7), random(0.36, 0.5)));
+    grass.setColorAt(i, color.setHSL(random(...WATER.flora.grass.hue), random(...WATER.flora.grass.saturation), random(...WATER.flora.grass.lightness)));
   });
 
   grass.instanceMatrix.needsUpdate = true;
@@ -286,17 +287,18 @@ function createGrass(scene, time) {
 }
 
 function createLumenBlooms(scene) {
+  const { perColor, stem: stemColor, colors, glow } = WATER.flora.lumenBlooms;
   const stem = new THREE.CylinderGeometry(0.035, 0.05, 0.9, 5).translate(0, 0.45, 0);
   const bulb = new THREE.SphereGeometry(0.2, 10, 8).scale(1, 1.25, 1).translate(0, 1, 0);
-  const stemMaterial = new THREE.MeshStandardMaterial({ color: '#a3f8f5' });
+  const stemMaterial = new THREE.MeshStandardMaterial({ color: stemColor });
 
-  for (const color of ['#aff8fd', '#ffd66b', '#a1f0ff']) {
-    const spots = scatter(110, (x, z, height, coast) =>
+  for (const color of colors) {
+    const spots = scatter(perColor, (x, z, height, coast) =>
       coast > 14 && coast < 60 && height > 1.6 && !isClearing(x, z)
     );
 
     const stems = new THREE.InstancedMesh(stem, stemMaterial, spots.length);
-    const bulbs = new THREE.InstancedMesh(bulb, glowMaterial(color, 2.4), spots.length);
+    const bulbs = new THREE.InstancedMesh(bulb, glowMaterial(color, glow), spots.length);
 
     spots.forEach(([x, y, z], i) => {
       scratch.position.set(x, y, z);
@@ -336,7 +338,7 @@ export function roughen(geometry, amount, frequency = 1.3) {
 
 export function createRockMaterial(time) {
   const material = new THREE.MeshStandardMaterial({
-    color: '#b8b8a0',
+    color: WATER.flora.rocks.color,
     roughness: 1,
     flatShading: true
   });
@@ -361,9 +363,9 @@ function createRocks(scene, time) {
   const geometry = roughen(new THREE.DodecahedronGeometry(1, 1), 0.55);
 
   const spots = [
-    ...scatter(110, (x, z, height, coast) => Math.abs(coast) < 5 && Math.abs(x) > 42),
-    ...scatter(60, (x, z, height) => height > 7 && Math.abs(x) > 70 && z < 5),
-    ...scatter(120, (x, z, height) => height < -3.5 && height > -24 && !nearEvidence(x, z, 7))
+    ...scatter(WATER.flora.rocks.shoreline, (x, z, height, coast) => Math.abs(coast) < 5 && Math.abs(x) > 42),
+    ...scatter(WATER.flora.rocks.inland, (x, z, height) => height > 7 && Math.abs(x) > 70 && z < 5),
+    ...scatter(WATER.flora.rocks.underwater, (x, z, height) => height < -3.5 && height > -24 && !nearEvidence(x, z, 7))
   ];
 
   const rocks = new THREE.InstancedMesh(geometry, createRockMaterial(time), spots.length);

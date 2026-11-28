@@ -1,9 +1,10 @@
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, SphereGeometry, TorusGeometry } from 'three';
+import { WATER } from './settings.js';
 
 export function createTeal() {
-  const ivory = new MeshStandardMaterial({ color: 0xf2e4cb });
-  const dark = new MeshStandardMaterial({ color: 0x203541 });
-  const red = new MeshStandardMaterial({ color: 0xbb413b });
+  const ivory = new MeshStandardMaterial({ color: WATER.shore.palette.ivory });
+  const dark = new MeshStandardMaterial({ color: WATER.shore.palette.dark });
+  const red = new MeshStandardMaterial({ color: WATER.shore.palette.red });
   const sphere = new SphereGeometry(1, 24, 16);
   const box = new BoxGeometry();
 
@@ -27,8 +28,8 @@ export function createTeal() {
   for (const x of [-0.17, 0.17]) prop(root, sphere, dark, [x, 0.59, 0.279], [0.18, 0.11, 0.065]);
   prop(root, box, dark, [0, 0.61, 0.31], [0.15, 0.025, 0.03]);
   prop(root, sphere, ivory, [0, 0.44, 0.3], [0.15, 0.075, 0.08]);
-  const trim=new MeshStandardMaterial({color:0xe5b95e,metalness:.32,roughness:.3});
-  const reflection=new MeshStandardMaterial({color:0x8ddadd,emissive:0x214557});
+  const trim=new MeshStandardMaterial({color:WATER.shore.palette.glassesTrim,metalness:.32,roughness:.3});
+  const reflection=new MeshStandardMaterial({color:WATER.shore.palette.glassesReflection,emissive:WATER.shore.palette.glassesEmission});
   for(const side of [-1,1]){
     const rim=prop(root,new TorusGeometry(1,.076,8,32),trim,[side*.17,.59,.306],[.18,.113,.11]);
     rim.rotation.z=side*.065;

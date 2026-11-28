@@ -5,20 +5,15 @@ import {
 import { createPaintTexture } from '../../shared/helpers/assets.js';
 import { createRandom, valueNoise } from '../../shared/helpers/random.js';
 import { CAUSTICS_GLSL, exposeWorldPosition } from './shaders.js';
+import { WATER } from './settings.js';
 
 export const SEA_LEVEL = 0;
 
 const ISLAND = { x: 0, z: 60, radius: 150 };
 const BAY = { x: 0, z: -70, radius: 95 };
-const COLORS = {
-  wetSand: new Color('#e3c79a'),
-  sand: new Color('#fff3d6'),
-  grass: new Color('#79c76a'),
-  meadow: new Color('#4fa85c'),
-  rock: new Color('#9a8f86'),
-  seabed: new Color('#efe2bd'),
-  abyss: new Color('#3f6f94'),
-};
+const COLORS = Object.fromEntries(
+  Object.entries(WATER.terrain.palette).map(([name, color]) => [name, new Color(color)]),
+);
 
 export const MAP = { minX: -320, minZ: -360, size: 640 };
 
@@ -159,11 +154,11 @@ export function createTerrain(scene, time, anisotropy) {
     vertexColors: true,
     roughness: 0.95,
     map: createPaintTexture({
-      base: '#f4efe6',
-      fleck: '#c9b89c',
-      repeat: 150,
+      base: WATER.terrain.paint.base,
+      fleck: WATER.terrain.paint.fleck,
+      repeat: WATER.terrain.paint.repeat,
       anisotropy,
-      random: createRandom(7),
+      random: createRandom(WATER.terrain.paint.seed),
     }),
   });
 

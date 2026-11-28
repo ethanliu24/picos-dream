@@ -3,15 +3,12 @@ import { addHalo, addMesh, standardMaterial } from '../../shared/helpers/assets.
 import { createRandom } from '../../shared/helpers/random.js';
 import { addCrystals, addLantern, addLanternPost, glowMaterial } from './glow.js';
 import { PLACES, beachPoint, heightAt } from './terrain.js';
+import { WATER } from './settings.js';
 
 const random = createRandom(77);
 
-const WOOD = '#8a6442'
-const DARK_WOOD = '#5d4330';
-const BAMBOO = '#d9b872';
-const THATCH = '#c9a35a';
-const CREAM = '#fff4dc';
-const FABRICS = ['#ff6f61', '#22b8cf', '#ffb703', '#f783ac', '#51cf66'];
+const { wood: WOOD, darkWood: DARK_WOOD, bamboo: BAMBOO, thatch: THATCH, cream: CREAM,
+  fabrics: FABRICS } = WATER.coast.palette;
 
 const box = new THREE.BoxGeometry(1, 1, 1);
 const cylinder = new THREE.CylinderGeometry(1, 1, 1, 12);
@@ -291,7 +288,7 @@ function createStringLights(scene, from, to, colors) {
 }
 
 function createFestoons(scene) {
-  const colors = ['#ffd66b', '#ff8fd0', '#7afcff'];
+  const colors = WATER.coast.palette.festoonLights;
   const [hutX, hutZ] = PLACES.hut;
 
   const poles = [

@@ -4,11 +4,11 @@ import { createRandom } from '../../shared/helpers/random.js';
 import { createRockMaterial, roughen } from './flora.js';
 import { addCrystals, addLantern, addLanternPost, getFadeTexture, glowMaterial } from './glow.js';
 import { PLACES, SEA_LEVEL, heightAt } from './terrain.js';
+import { WATER } from './settings.js';
 
 const random = createRandom(311);
 
-const WOOD = '#8a6442', DARK_WOOD = '#5d4330';
-const THATCH = '#c9a35a', CREAM = '#fff4dc', CORAL = '#ff6f61';
+const { wood: WOOD, darkWood: DARK_WOOD, thatch: THATCH, cream: CREAM, coral: CORAL } = WATER.coast.palette;
 
 const box = new THREE.BoxGeometry(1, 1, 1);
 const cylinder = new THREE.CylinderGeometry(1, 1, 1, 12);

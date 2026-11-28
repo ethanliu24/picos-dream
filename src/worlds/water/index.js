@@ -16,11 +16,11 @@ import { createFlora } from './flora.js';
 import { createBeach } from './beach.js';
 import { createCreatures } from './creatures.js';
 import { createReef } from './reef.js';
-import { WATER_LIGHTING } from './lighting.js';
+import { WATER } from './settings.js';
 
 const CLAM_SECONDS = 1.6;
 const SHORE_BUFFER = 0.45;
-const SUN_DIRECTION = new Vector3(-0.38, 0.58, -0.72).normalize();
+const SUN_DIRECTION = new Vector3(...WATER.lighting.direction).normalize();
 
 function onPier({ x, y, z }) {
   return PIER_PLATFORMS.some(deck =>
@@ -49,7 +49,7 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
 
   const animated = [createBeach(scene), createLandmarks(scene, time), createCreatures(scene)];
   const shore = buildShore(scene);
-  const finish = WATER_LIGHTING.finish.enabled ? createFinishPass(WATER_LIGHTING.finish) : null;
+  const finish = WATER.lighting.finish.enabled ? createFinishPass(WATER.lighting.finish) : null;
 
   const [spawnX, spawnZ] = PLACES.spawn;
   const [exitX, exitZ] = PLACES.exit;

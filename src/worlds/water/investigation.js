@@ -4,6 +4,7 @@ import {
 } from 'three';
 import { CONFESSION, CRAB, EVIDENCE, JELLYFISH, WHISTLE_DENIAL } from './lines.js';
 import { heightAt, PLACES } from './terrain.js';
+import { WATER } from './settings.js';
 
 function buildClues(scene) {
   const sphere = new SphereGeometry(1, 16, 12);
@@ -67,7 +68,7 @@ function buildClues(scene) {
   barrel.position.z=.07;
   add(whistle,dark,[.238,.015,0],[.008,.036,.072],new BoxGeometry());
   const jellyfish = place(PLACES.jellyfish);
-  const witness=createJellyfish(0xefadff);
+  const witness=createJellyfish(WATER.wildlife.witness.tint);
   witness.root.position.y=1.37;
   jellyfish.add(witness.root);
 
