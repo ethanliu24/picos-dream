@@ -71,3 +71,7 @@
 .dream-dialogue [data-choices] button:hover {
   color: var(--hud-gold);
 }
+
+.dream-dialogue [data-choices] button:focus {
+  outline: none;
+}

@@ -69,17 +69,19 @@ export function createDialogue({ mount, controls, onVisibility }) {
           return;
         }
 
+        if (!next && event.code === 'Space') {
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
         if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
         const isInteract = event.code === 'KeyE';
         const isActivation = event.key === 'Enter' || event.code === 'Space';
         const isAdvance = next && (isInteract || isActivation);
-        const choice = isInteract && choices.contains(event.target) ? event.target : null;
-        if (!isAdvance && !choice && !(event.repeat && isActivation)) return;
+        if (!isAdvance && !(event.repeat && isActivation)) return;
         event.preventDefault();
         event.stopPropagation();
-        if (event.repeat) return;
-        if (isAdvance) next();
-        else choice?.click();
+        if (isAdvance && !event.repeat) next();
       }, options);
 
       panel.hidden = false;
