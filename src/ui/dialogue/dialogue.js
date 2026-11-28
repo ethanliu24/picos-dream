@@ -22,7 +22,7 @@ export function createDialogue({ mount, controls, onVisibility }) {
   let active;
 
   function focus() {
-    (choices.firstElementChild ?? advance).focus({ preventScroll: true });
+    (choices.firstElementChild ?? panel).focus({ preventScroll: true });
   }
 
   function run(signal, setup) {
@@ -56,7 +56,11 @@ export function createDialogue({ mount, controls, onVisibility }) {
 
       panel.addEventListener('keydown', event => {
         if (event.key === 'Tab') {
-          const buttons = advance.hidden ? [...choices.children] : [advance];
+          if (next) {
+            event.preventDefault();
+            return;
+          }
+          const buttons = [...choices.children];
           const edge = event.shiftKey ? buttons[0] : buttons.at(-1);
           if (event.target === edge) {
             event.preventDefault();
@@ -66,12 +70,16 @@ export function createDialogue({ mount, controls, onVisibility }) {
         }
 
         if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
-        const isAdvance = next && ['KeyE', 'Enter', 'NumpadEnter'].includes(event.code);
+        const isInteract = event.code === 'KeyE';
         const isActivation = event.key === 'Enter' || event.code === 'Space';
-        if (!isAdvance && !(event.repeat && isActivation)) return;
+        const isAdvance = next && (isInteract || isActivation);
+        const choice = isInteract && choices.contains(event.target) ? event.target : null;
+        if (!isAdvance && !choice && !(event.repeat && isActivation)) return;
         event.preventDefault();
         event.stopPropagation();
-        if (isAdvance && !event.repeat) next();
+        if (event.repeat) return;
+        if (isAdvance) next();
+        else choice?.click();
       }, options);
 
       panel.hidden = false;
@@ -168,7 +176,11 @@ export function createDialogue({ mount, controls, onVisibility }) {
           announcement.textContent = '';
         }, { once: true });
         showLine();
-        advance.addEventListener('click', next, options);
+        advance.addEventListener('mousedown', event => event.preventDefault(), options);
+        advance.addEventListener('click', () => {
+          focus();
+          next();
+        }, options);
         return next;
       });
     },
