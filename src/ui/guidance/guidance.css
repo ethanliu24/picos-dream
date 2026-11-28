@@ -17,6 +17,7 @@
     min-height: 40px;
     box-sizing: border-box;
     padding: 0 0.65rem;
+    font-size: 0.8rem;
 
     display: flex;
     justify-content: center;

@@ -13,7 +13,7 @@ function reminder(snapshot) {
   }
 }
 
-export function createOverworldStory({ ui, controls, progress, signal }) {
+export function createOverworldStory({ ui, controls, progress, signal, showBanner }) {
   let openingPending = false;
   let busy = false;
   let endingStarted = false;
@@ -33,6 +33,9 @@ export function createOverworldStory({ ui, controls, progress, signal }) {
     enter(spawn) {
       openingPending = spawn === 'arrival' && progress.read().completed.length === 0;
     },
+    reveal() {
+      if (!openingPending) showBanner();
+    },
     update() {
       if (busy || endingStarted) return;
       const snapshot = progress.read();
@@ -50,6 +53,8 @@ export function createOverworldStory({ ui, controls, progress, signal }) {
           await ui.fadePlate(openingPlate(), 'Six elemental dreams curve around a white arena. An empty place marks the missing Moon.', signal);
           await ui.say(intro, signal);
           await ui.fadePlate(null, '', signal);
+          signal.throwIfAborted();
+          showBanner();
         });
       } else {
         const id = reminder(snapshot);

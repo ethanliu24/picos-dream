@@ -140,6 +140,7 @@ export function createWorldHost({
       active = instance;
       attempt = null;
       unlock();
+      instance.world.reveal?.();
     } catch (error) {
       // Every attempt has its own signal. Teardown invalidates continuations that finish late.
       if (signal.aborted) return;

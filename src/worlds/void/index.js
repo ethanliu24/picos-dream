@@ -24,6 +24,12 @@ function keepInside(position) {
   position.z *= WALK_RADIUS / radius;
 }
 
+const WORLD_INFO = {
+  world: 'Void',
+  name: 'Umbra Gap',
+  objective: 'Obtain essences and defeat grand wizard',
+};
+
 export function createWorld(ctx) {
   const { camera, viewCamera, renderer, player, progress, signal, ui, startAtBoss = false, startAtFinisher = false } = ctx;
   const scene = new Scene();
@@ -122,6 +128,9 @@ export function createWorld(ctx) {
         ui.bossHealth(boss.health, { max: boss.maxHealth, finisherReady: true });
       } else if (skipWave) startBoss();
     },
+    reveal() {
+      if (phase !== 'arrival') ui.banner.activate(WORLD_INFO);
+    },
     update(dt, { mode, actions }) {
       keepInside(player.position);
       boss.updateFeedback(dt);
@@ -133,6 +142,7 @@ export function createWorld(ctx) {
         say(VOID_INTRO, () => {
           phase = 'wave';
           ui.objective('Defeat the cubes with the Sword');
+          ui.banner.activate(WORLD_INFO);
         });
       } else if (phase === 'wave' && minions.update(dt, player)) {
         phase = 'settling';

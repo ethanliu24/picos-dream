@@ -13,7 +13,7 @@ const RISE_DISTANCE = 4.5;
 
 export function createFireStory({
   scene, summit, summitLantern, safeSpawn, walkBounds,
-  camera, player, ui, controls, interactions, progress, travel, audio, signal,
+  camera, player, ui, controls, interactions, progress, travel, audio, signal, showBanner,
 }) {
   const perch = new Vector3((summit.minX + summit.maxX) / 2, summit.y, (summit.minZ + summit.maxZ) / 2);
   const wickCloseup = perch.clone().add(new Vector3(0, 0.75, 0.35));
@@ -138,6 +138,9 @@ export function createFireStory({
         summitLantern.position.set(0, -RISE_DISTANCE, -3.5);
       }
     },
+    reveal() {
+      if (phase === 'complete') showBanner();
+    },
     update(dt) {
       time += dt;
       switch (phase) {
@@ -178,8 +181,10 @@ export function createFireStory({
           phase = 'fright';
           void play(async () => {
             await say(fright);
+            signal.throwIfAborted();
             beginClimb();
             releaseOpening();
+            showBanner();
           });
           break;
         }

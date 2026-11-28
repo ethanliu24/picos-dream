@@ -44,9 +44,18 @@ function keepOutsideHearth(position, center) {
   position.y += floorHeight(position.x, position.z) - previousFloor;
 }
 
+const WORLD_INFO = {
+  world: 'Overworld',
+  name: 'Home',
+  objective: 'Fix the calendar',
+};
+
 export function createWorld({ audio, camera, controls, interactions, player, progress, signal, travel, ui }) {
   const { scene, cottageBounds, hammock, hearth, wake, animate } = createScenery();
-  const story = createOverworldStory({ ui, controls, progress, signal });
+  const story = createOverworldStory({
+    ui, controls, progress, signal,
+    showBanner: () => ui.banner.activate(WORLD_INFO),
+  });
   const station = createHearthStation({ scene, hearth, progress, interactions, controls, floorHeight });
   const cottageFootprint = cottageBounds.clone().expandByScalar(0.22);
   const bed = hammock.point.clone().add(new Vector3(0.33, 0.87, 0));
@@ -108,6 +117,7 @@ export function createWorld({ audio, camera, controls, interactions, player, pro
         },
       });
     },
+    reveal: story.reveal,
     update(dt) {
       station.update(dt);
       story.update();

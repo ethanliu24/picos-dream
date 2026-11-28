@@ -11,7 +11,11 @@ import { EARTH } from './settings.js';
 import { heightAt } from './terrain.js';
 
 const ARRIVAL = new Vector3(0, 0, 4.8);
-
+const WORLD_INFO = {
+  world: 'Earth',
+  name: 'Quartz Loam',
+  objective: 'Obtain a pot for brewing',
+};
 
 export function createWorld({ canvas, player, camera, controls, interactions, ui, signal, progress, travel }) {
   const scene = new Scene();
@@ -19,7 +23,8 @@ export function createWorld({ canvas, player, camera, controls, interactions, ui
   const basin = dressBasin(scene);
   const { radius } = EARTH.terrain;
   const bob = createBob();
-  bob.root.position.set(-2.6, 0, 2.65);
+  const { x, z } = EARTH.bobStart;
+  bob.root.position.set(x, heightAt(x, z), z);
   const reaction = createReaction();
   const ring = createReturnRing(ARRIVAL);
   let phase = 'meet';
@@ -96,6 +101,9 @@ export function createWorld({ canvas, player, camera, controls, interactions, ui
           wheel.start(bob.root);
         },
       }));
+    },
+    reveal() {
+      ui.banner.activate(WORLD_INFO);
     },
     update(dt, { actions }) {
       wheel.keepOutside(player.position);

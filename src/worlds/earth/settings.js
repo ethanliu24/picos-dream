@@ -1,11 +1,12 @@
 // Distances are in world units. Outer scenery positions use fractions of the walk radius.
 export const EARTH = {
   seed: 44173,
+  bobStart: { x: -2.5, z: -11.4 },
   terrain: { radius: 56, apron: 36, segments: 160, clearing: 8, relief: 4.2, wavelength: 22 },
   light: {
     sun: 2.4, sunColor: 0xffdec0, direction: [-4, 6, 3], ambient: 1.9,
     skyColor: 0xe0e9ff, bounceColor: 0xc78c81, fogColor: 0xe4aab5,
-    haze: 0.016, sandstoneKey: [-.55,.7,-.46], sandstoneBrightness: 1, skyBrightness: 1,
+    haze: 0.016, sandstoneKey: [-.55,.7,-.46], sandstoneBrightness: 1, skyBrightness: 0.75,
   },
   rocks: {
     mesas: 26, hoodoos: 21, widths: [2, 5], heights: [3.5, 10], skyline: 22,

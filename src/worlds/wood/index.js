@@ -12,6 +12,12 @@ import { WOOD } from './settings.js';
 const ARRIVAL = new Vector3(0, 0, 4.7);
 const WALK_BOUNDS = { minX: -WOOD.radius, maxX: WOOD.radius, minZ: -WOOD.radius, maxZ: WOOD.radius };
 
+const WORLD_INFO = {
+  world: 'Wood',
+  name: 'Yew Weald',
+  objective: 'Obtain ignition source for brewing',
+};
+
 export function createWorld({ player, camera, controls, interactions, ui, signal, progress, travel }) {
   const scene = new Scene();
   scene.name = 'Wood';
@@ -150,6 +156,9 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
         }),
       );
     },
+    reveal() {
+      if (!releaseOpening) ui.banner.activate(WORLD_INFO);
+    },
     update(dt, { mode }) {
       if (releaseOpening) {
         openingTime += dt;
@@ -157,6 +166,7 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
           camera.releaseShot();
           releaseOpening();
           releaseOpening = undefined;
+          ui.banner.activate(WORLD_INFO);
         }
       }
       if (burn > 0) burn = Math.min(1, burn + dt);

@@ -27,6 +27,12 @@ function onPier({ x, y, z }) {
     y >= deck.y && x >= deck.minX && x <= deck.maxX && z >= deck.minZ && z <= deck.maxZ);
 }
 
+const WORLD_INFO = {
+  world: 'Water',
+  name: 'Lux Cove',
+  objective: 'Fill the pot up with water',
+};
+
 export function createWorld({ player, camera, controls, interactions, ui, signal, progress, travel, audio, renderer, viewCamera }) {
   const scene = new Scene();
   scene.name = 'Water';
@@ -211,6 +217,9 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
         }),
       }));
       unregister.push(...investigation.register(interactions, () => shore.barrier.visible, () => bubbleTime === 1));
+    },
+    reveal() {
+      ui.banner.activate(WORLD_INFO);
     },
     update(dt, { mode, actions }) {
       const blocked = shoreBlocked;

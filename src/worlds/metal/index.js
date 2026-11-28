@@ -43,6 +43,12 @@ function keepOutside(position) {
   }
 }
 
+const WORLD_INFO = {
+  world: 'Metal',
+  name: 'Tin Court',
+  objective: 'Obtain object to stir soup',
+};
+
 export function createWorld({ canvas, viewCamera, camera, controls, interactions, player, progress, signal, travel, ui }) {
   const scene = new Scene();
   scene.name = 'Metal';
@@ -200,6 +206,9 @@ export function createWorld({ canvas, viewCamera, camera, controls, interactions
         }),
       );
     },
+    reveal() {
+      if (phase === 'complete') ui.banner.activate(WORLD_INFO);
+    },
     update(dt) {
       keepOutside(player.position);
       elapsed += dt;
@@ -207,8 +216,10 @@ export function createWorld({ canvas, viewCamera, camera, controls, interactions
         phase = 'calling';
         clinkShot();
         void say(INTRO).then(() => {
+          signal.throwIfAborted();
           phase = 'meet';
           ui.objective('Talk to Clink', CLINK_POINT);
+          ui.banner.activate(WORLD_INFO);
         }).catch(error => {
           if (!signal.aborted) console.error('Clink introduction failed', error);
         }).finally(() => {

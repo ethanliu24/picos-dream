@@ -10,12 +10,19 @@ const AUDIO = {
   cues: ['shared.obtain', 'seagull.fly', 'seagull.drop', 'latern.move'],
 };
 
+const WORLD_INFO = {
+  world: 'Fire',
+  name: 'Ash Aerie',
+  objective: 'Obtain a fire source',
+};
+
 export function createWorld(context) {
-  const { audio, camera, player } = context;
+  const { audio, camera, player, ui } = context;
   const scenery = createScenery();
   const { scene, platforms, advancePlatforms, walkBounds } = scenery;
   const safeSpawn = new Vector3(0, 0, 3.6);
-  const story = createFireStory({ ...context, ...scenery, summit: platforms.at(-1), safeSpawn });
+  const showBanner = () => ui.banner.activate(WORLD_INFO);
+  const story = createFireStory({ ...context, ...scenery, summit: platforms.at(-1), safeSpawn, showBanner });
 
   return {
     scene,
@@ -30,6 +37,7 @@ export function createWorld(context) {
       audio.enter(AUDIO);
       story.enter();
     },
+    reveal: story.reveal,
     update: story.update,
     present: scenery.animate,
     exit() {

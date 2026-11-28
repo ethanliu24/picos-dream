@@ -15,10 +15,6 @@
   opacity: 0;
 }
 
-.banner-overlay .world-banner.hidden {
-  transition: opacity 600ms ease-out;
-}
-
 .world-title {
   display: flex;
   width: fit-content;
@@ -45,6 +41,12 @@
   gap: 0rem;
   text-align: center;
   pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .world-banner {
+    transition: opacity 1000ms ease-out;
+  }
 }
 
 .world-banner [data-world-name] {
