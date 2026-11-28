@@ -26,8 +26,8 @@ export function createControls(input) {
         if (locks.delete(token)) updateMode();
       };
     },
-    sample() {
-      const raw = input.sample();
+    sample(dt) {
+      const raw = input.sample(dt);
       const exploring = mode === 'explore';
       const puzzle = mode === 'puzzle';
       const canAdvance = mode === 'dialogue' || mode === 'story' || mode === 'ending';

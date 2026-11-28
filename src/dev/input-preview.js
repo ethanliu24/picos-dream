@@ -51,8 +51,8 @@ export function createInputPreview({ mount }) {
   uiButton.addEventListener('click', onUiClick);
 
   const loop = createLoop({
-    update() {
-      const actions = controls.sample();
+    update(dt) {
+      const actions = controls.sample(dt);
       for (const action of Object.keys(counts)) {
         if (actions[action]) counts[action]++;
       }

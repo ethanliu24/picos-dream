@@ -1,4 +1,6 @@
 const MOVEMENT_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD']);
+const ORBIT_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+const KEYBOARD_ORBIT_PIXELS_PER_SECOND = 650;
 const KEY_ACTIONS = new Map([
   ['Space', 'jump'],
   ['KeyE', 'interact'],
@@ -56,7 +58,7 @@ export function createInput(canvas) {
       return;
     }
     const action = KEY_ACTIONS.get(code);
-    if ((!action && !MOVEMENT_KEYS.has(code)) || event.isComposing ||
+    if ((!action && !MOVEMENT_KEYS.has(code) && !ORBIT_KEYS.has(code)) || event.isComposing ||
         event.altKey || event.ctrlKey || event.metaKey) return;
 
     event.preventDefault();
@@ -227,14 +229,17 @@ export function createInput(canvas) {
   document.addEventListener('visibilitychange', clear, options);
 
   return {
-    sample() {
+    sample(dt = 0) {
+      const orbitStep = KEYBOARD_ORBIT_PIXELS_PER_SECOND * dt;
       const actions = {
         moveX: Number(keys.has('KeyD')) - Number(keys.has('KeyA')),
         moveZ: Number(keys.has('KeyS')) - Number(keys.has('KeyW')),
         primaryHeld: Boolean(buttons & PRIMARY),
         secondaryHeld: Boolean(buttons & SECONDARY),
         primaryPressed: pressed.has('primary'),
-        dragX, dragY, orbitX, orbitY,
+        dragX, dragY,
+        orbitX: orbitX + (Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))) * orbitStep,
+        orbitY: orbitY + (Number(keys.has('ArrowDown')) - Number(keys.has('ArrowUp'))) * orbitStep,
         jump: pressed.has('jump'),
         interact: pressed.has('interact'),
         attack: pressed.has('attack'),

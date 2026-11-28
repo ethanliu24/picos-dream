@@ -10,6 +10,7 @@ One unit is the spirit's standing height. Keep the movement root at floor level,
 | E | Contextual interaction on press only. Dialogue mode advances the current line on a fresh press, click or focused Continue. |
 | Primary click or Z | Sword swing while holding the sword in explore. Window 0.12–0.25 s within a 0.45 s swing. World filters candidates in a forward arc (reach 1.5 units, half-angle 55°). Each target records last swingId. |
 | Q | Activate manually when Void exposes the 5% finisher prompt. |
+| Arrow keys | Hold to orbit in explore using the same directions, sensitivity and pitch limits as the mouse. |
 | Mouse movement | In explore, move the mouse over the focused game to orbit without holding a button. The cursor hides over the canvas. The first movement key or a click requests browser pointer lock so orbit can continue past the canvas edges. Escape releases the cursor and clears input. For touch, a primary drag of 5 CSS pixels starts orbit and its release does not swing the sword. Puzzle mode uses primary press and drag for clay and pipes. Release pointer on blur or mode change. |
 
 Fire must permit walking back after any fall. Use a continuous floor beneath the full lantern path. Elsewhere constrain the island/arena edge to a defined playable inset, and teleport to safeSpawn if an invalid y slips through. Keep movement state and temporary held meshes separate from session progression. Clear vertical speed and reset camera smoothing on teleport.

@@ -200,7 +200,7 @@ export function createWorldHost({
     get postProcess() { return visibleWorld()?.postProcess; },
     update(dt) {
       if (active && !attempt) {
-        const frame = { mode: controls.mode, actions: controls.sample(), playerPosition: services.player?.position };
+        const frame = { mode: controls.mode, actions: controls.sample(dt), playerPosition: services.player?.position };
         if (stepWorld) stepWorld(active.world, dt, frame, active.interactions);
         else active.world.update(dt, frame);
       }
