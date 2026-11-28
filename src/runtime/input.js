@@ -3,6 +3,7 @@ const KEY_ACTIONS = new Map([
   ['Space', 'jump'],
   ['KeyE', 'interact'],
   ['KeyQ', 'ultimate'],
+  ['KeyF', 'attack'],
   ['Enter', 'advance'],
   ['NumpadEnter', 'advance'],
 ]);

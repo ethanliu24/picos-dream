@@ -67,6 +67,7 @@ The protagonist can:
 | Space | Jump |
 | E | Interact |
 | Left click | Capture the mouse while exploring, then attack with subsequent clicks when holding the blade |
+| Z | Attack while exploring and holding the sword |
 | Mouse movement | Orbit the camera while the game is focused in explore |
 | Escape | Release the cursor |
 
