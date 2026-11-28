@@ -6,7 +6,7 @@ export function createInputPreview({ mount }) {
   const fixture = document.createElement('section');
   fixture.innerHTML = `
     <h1>Input</h1>
-    <p id="qa-input-help">Focus the input surface, then use WASD, Space, E, Q, Enter or the mouse.</p>
+    <p id="qa-input-help">Focus the input surface and move the mouse to orbit. Click to capture the cursor or press Escape to release it. Use WASD, Space, E, Q or Enter to check keyboard input.</p>
     <canvas tabindex="0" aria-label="Input surface" aria-describedby="qa-input-help" width="480" height="160"
       style="display:block;max-width:100%;background:#17243b;touch-action:none"></canvas>
     <p data-readout></p>
@@ -22,7 +22,8 @@ export function createInputPreview({ mount }) {
   `;
   mount.replaceChildren(fixture);
 
-  const input = createInput(fixture.querySelector('canvas'));
+  const canvas = fixture.querySelector('canvas');
+  const input = createInput(canvas);
   const controls = createControls(input);
   const readout = fixture.querySelector('[data-readout]');
   const uiButton = fixture.querySelector('button');
@@ -57,9 +58,13 @@ export function createInputPreview({ mount }) {
       }
       if (actions.dragX || actions.dragY) lastDrag = `${actions.dragX}, ${actions.dragY}`;
       if (actions.orbitX || actions.orbitY) lastOrbit = `${actions.orbitX}, ${actions.orbitY}`;
+      let cursor = 'free';
+      if (document.pointerLockElement === canvas) cursor = 'captured';
+      else if (canvas.hasAttribute('data-mouse-look-fallback')) cursor = 'hidden over canvas';
 
       const text = [
         `Mode ${controls.mode}`,
+        `Cursor ${cursor}`,
         `Move X ${actions.moveX}, Z ${actions.moveZ}`,
         `Primary ${actions.primaryHeld ? 'held' : 'released'}`,
         `Secondary ${actions.secondaryHeld ? 'held' : 'released'}`,

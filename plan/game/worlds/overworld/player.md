@@ -66,8 +66,9 @@ The protagonist can:
 | D | Move right |
 | Space | Jump |
 | E | Interact |
-| Left click | Attack (when holding blade only) |
-| Left drag | Orbit the camera while exploring |
+| Left click | Capture the mouse while exploring, then attack with subsequent clicks when holding the blade |
+| Mouse movement | Orbit the camera while the game is focused in explore |
+| Escape | Release the cursor |
 
 ## Character Direction
 

@@ -3,6 +3,7 @@ import { MathUtils, Ray, Spherical, Vector3 } from 'three';
 const DEFAULT_PITCH = Math.atan2(2.5 - 0.65, 4.8);
 const FOLLOW_DISTANCE = Math.hypot(4.8, 2.5 - 0.65);
 const FOLLOW_HEIGHT = 0.65;
+const LOOK_SENSITIVITY = 0.6;
 const YAW_PER_PIXEL = 0.003;
 const MAX_LOOK_UP = MathUtils.degToRad(55);
 const PITCH_PER_PIXEL = 0.0022;
@@ -78,7 +79,7 @@ export function createCameraRig(camera, { obstructions = [] } = {}) {
     followTarget.y += FOLLOW_HEIGHT;
     focus.lerp(followTarget, targetBlend);
     eyeAnchor.lerp(followTarget, eyeBlend);
-    orbitYaw += angleDelta(orbitYaw, yaw) * eyeBlend;
+    orbitYaw = MathUtils.lerp(orbitYaw, yaw, eyeBlend);
     orbitPitch = MathUtils.lerp(orbitPitch, pitch, eyeBlend);
 
     followTarget.copy(focus);
@@ -125,7 +126,12 @@ export function createCameraRig(camera, { obstructions = [] } = {}) {
   }
 
   return {
-    get yaw() { return orbitYaw; },
+    get yaw() {
+      // Movement uses the horizontal heading of the view the player sees.
+      const x = camera.position.x - viewTarget.x;
+      const z = camera.position.z - viewTarget.z;
+      return Math.hypot(x, z) > 1e-6 ? Math.atan2(x, z) : orbitYaw;
+    },
     setObstructions,
     setFloorHeight(sample) { floorHeight = sample; },
     resetOrbit({ pitch: entryPitch = DEFAULT_PITCH, distance: entryDistance = FOLLOW_DISTANCE } = {}) {
@@ -142,8 +148,8 @@ export function createCameraRig(camera, { obstructions = [] } = {}) {
     },
     orbit(dx, dy) {
       if (scriptedShot) return;
-      yaw -= dx * YAW_PER_PIXEL;
-      pitch = MathUtils.clamp(pitch + dy * PITCH_PER_PIXEL, -MAX_LOOK_UP, 1.05);
+      yaw -= dx * YAW_PER_PIXEL * LOOK_SENSITIVITY;
+      pitch = MathUtils.clamp(pitch + dy * PITCH_PER_PIXEL * LOOK_SENSITIVITY, -MAX_LOOK_UP, 1.05);
     },
     shot({ eye, lookAt, seconds = RETURN_SECONDS }) {
       beginTransition(seconds);

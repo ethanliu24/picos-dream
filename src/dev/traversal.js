@@ -80,7 +80,7 @@ export function createTraversalPreview({ mount }) {
   const fixture = document.createElement('section');
   fixture.innerHTML = `
     <h1>Traversal</h1>
-    <p id="qa-traversal-help">WASD to glide, Space to jump. Climb the steps and drop from the side. Left-drag to orbit. Left-click to swing when equipped.</p>
+    <p id="qa-traversal-help">WASD to glide relative to the camera, Space to jump. Move the mouse to orbit. Press WASD or click to capture the cursor, and press Escape to release it. Left-click while engaged to swing when equipped.</p>
     <button type="button" data-sword aria-pressed="false">Equip sword</button>
     <button type="button" data-shot aria-pressed="false">Front shot</button>
     <button type="button" data-spawn>Return to start</button>

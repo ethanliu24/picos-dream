@@ -9,6 +9,7 @@ const KEY_ACTIONS = new Map([
 const PRIMARY = 1;
 const SECONDARY = 2;
 const DRAG_THRESHOLD = 5;
+const MOUSE_LOOK_FALLBACK = 'data-mouse-look-fallback';
 
 export function createInput(canvas) {
   const listeners = new AbortController();
@@ -26,9 +27,33 @@ export function createInput(canvas) {
   let primaryStartX = 0;
   let primaryStartY = 0;
   let orbiting = false;
+  let mouseLookEnabled = true;
+  let mouseLookEngaged = false;
+  let mouseLookRequested = false;
+  let lastMouseX;
+  let lastMouseY;
+
+  function isMouseLocked() {
+    return document.pointerLockElement === canvas;
+  }
+
+  function isMouseLooking() {
+    return (mouseLookRequested && isMouseLocked()) || canvas.hasAttribute(MOUSE_LOOK_FALLBACK);
+  }
+
+  function followMouseOnFocus() {
+    if (!mouseLookEnabled || isMouseLocked()) return;
+    lastMouseX = undefined;
+    lastMouseY = undefined;
+    canvas.setAttribute(MOUSE_LOOK_FALLBACK, '');
+  }
 
   function onKeyDown(event) {
     const { code } = event;
+    if (code === 'Escape') {
+      canvas.blur();
+      return;
+    }
     const action = KEY_ACTIONS.get(code);
     if ((!action && !MOVEMENT_KEYS.has(code)) || event.isComposing ||
         event.altKey || event.ctrlKey || event.metaKey) return;
@@ -37,6 +62,9 @@ export function createInput(canvas) {
     if (event.repeat || keys.has(code)) return;
     keys.add(code);
     if (action) pressed.add(action);
+    if (MOVEMENT_KEYS.has(code) && !mouseLookEngaged && canvas.requestPointerLock) {
+      engageMouseLook();
+    }
   }
 
   function updateButtons(event) {
@@ -51,6 +79,8 @@ export function createInput(canvas) {
   }
 
   function onPointerDown(event) {
+    if (isMouseLocked()) return;
+    if (mouseLookEnabled && event.pointerType === 'mouse') return;
     if (pointerId !== null || !(event.buttons & (PRIMARY | SECONDARY))) return;
 
     canvas.focus({ preventScroll: true });
@@ -108,10 +138,73 @@ export function createInput(canvas) {
     pressed.clear();
     resetDeltas();
     releasePointer();
+    mouseLookEngaged = false;
+    mouseLookRequested = false;
+    canvas.removeAttribute(MOUSE_LOOK_FALLBACK);
+    if (isMouseLocked()) document.exitPointerLock();
+  }
+
+  function engageMouseLook() {
+    if (!mouseLookEnabled || mouseLookRequested || isMouseLocked()) return;
+
+    if (!mouseLookEngaged) {
+      releasePointer();
+      if (!isMouseLooking()) followMouseOnFocus();
+    }
+    mouseLookEngaged = true;
+    if (canvas.requestPointerLock) {
+      mouseLookRequested = true;
+      canvas.requestPointerLock()?.catch(onPointerLockError);
+    }
+  }
+
+  function onMouseClick(event) {
+    if (!mouseLookEnabled || !event.detail || (event.pointerType && event.pointerType !== 'mouse')) return;
+
+    canvas.focus({ preventScroll: true });
+    engageMouseLook();
+  }
+
+  function onPointerLockError() {
+    mouseLookRequested = false;
+  }
+
+  function onPointerLockChange() {
+    if (isMouseLocked()) {
+      if (!mouseLookRequested) document.exitPointerLock();
+      else canvas.removeAttribute(MOUSE_LOOK_FALLBACK);
+    } else if (mouseLookRequested) {
+      clear();
+      canvas.blur();
+    }
   }
 
   canvas.addEventListener('keydown', onKeyDown, options);
   window.addEventListener('keyup', event => keys.delete(event.code), options);
+  canvas.addEventListener('focus', followMouseOnFocus, options);
+  canvas.addEventListener('click', onMouseClick, options);
+  document.addEventListener('pointerlockchange', onPointerLockChange, options);
+  document.addEventListener('pointerlockerror', onPointerLockError, options);
+  canvas.addEventListener('mouseenter', event => {
+    if (!canvas.hasAttribute(MOUSE_LOOK_FALLBACK)) return;
+    lastMouseX = event.clientX;
+    lastMouseY = event.clientY;
+  }, options);
+  canvas.addEventListener('mousemove', event => {
+    if (!isMouseLooking()) return;
+    const locked = isMouseLocked();
+    orbitX += locked ? event.movementX : event.clientX - (lastMouseX ?? event.clientX);
+    orbitY += locked ? event.movementY : event.clientY - (lastMouseY ?? event.clientY);
+    lastMouseX = event.clientX;
+    lastMouseY = event.clientY;
+  }, options);
+  function onMouseLookButton(event) {
+    if (!mouseLookEngaged || !isMouseLooking()) return;
+    if ((buttons & PRIMARY) && !(event.buttons & PRIMARY) && event.target === canvas) pressed.add('attack');
+    buttons = event.buttons;
+  }
+  canvas.addEventListener('mousedown', onMouseLookButton, options);
+  window.addEventListener('mouseup', onMouseLookButton, options);
   canvas.addEventListener('pointerdown', onPointerDown, options);
   canvas.addEventListener('pointermove', onPointerMove, options);
   canvas.addEventListener('pointerup', event => {
@@ -152,6 +245,11 @@ export function createInput(canvas) {
       return actions;
     },
     clear,
+    setMouseLookEnabled(enabled) {
+      mouseLookEnabled = enabled;
+      clear();
+      if (document.activeElement === canvas) followMouseOnFocus();
+    },
     dispose() {
       listeners.abort();
       clear();

@@ -10,7 +10,7 @@ export function createControls(input) {
     if (mode === PRIORITY[next]) return;
 
     mode = PRIORITY[next];
-    input.clear();
+    input.setMouseLookEnabled(mode === 'explore');
   }
 
   return {
