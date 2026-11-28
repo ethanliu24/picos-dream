@@ -42,7 +42,7 @@ export function createOverworldStory({ ui, controls, progress, signal, showBanne
       if (snapshot.ended) {
         endingStarted = true;
         play(async () => {
-          ui.plate(endingPlate(), 'The restored Moon lights the cottage, the overstuffed Frog Wizard and the spirit beside an empty bowl.');
+          ui.plate(endingPlate(), 'The restored Moon lights the cottage, the overstuffed Grand Wizard and the spirit beside an empty bowl.');
           for (const exchange of ending) await ui.say(exchange, signal);
           signal.throwIfAborted();
           ui.showEnding();

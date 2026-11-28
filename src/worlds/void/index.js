@@ -77,7 +77,7 @@ export function createWorld(ctx) {
   let disposeSky;
 
   function say(lines, done) {
-    void ui.say({ speaker: 'Frog Wizard', lines }, signal).then(() => {
+    void ui.say({ speaker: 'Grand Wizard', lines }, signal).then(() => {
       if (!signal.aborted) done();
     }).catch(error => {
       if (!signal.aborted) console.error('Void dialogue failed', error);

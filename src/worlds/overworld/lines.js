@@ -28,6 +28,9 @@ export const wakeThoughts = {
 };
 
 export const ending = [
-  { speaker: 'Frog Wizard', lines: ["NOOO! MONDAY'S BACK!"] },
-  { speaker: 'Protagonist', lines: ['Well... at least the week is whole again.'] },
+  { speaker: 'Grand Wizard', lines: ["NOOO! MONDAY'S BACK!"] },
+  { speaker: 'Grand Wizard', lines: ["NOW I HAVE TO GO BACK TO WORK!"] },
+  { speaker: 'Grand Wizard', lines: ["I HAVE CHRONIC KNEE PAIN!"] },
+  { speaker: 'Narrator', lines: ['Surely, nobody cares about the wizard\'s knee.'] },
+  { speaker: 'Narrator', lines: ['Well... at least the week is whole again.'] },
 ];
