@@ -1,150 +1,414 @@
-import {
-  BufferGeometry, CatmullRomCurve3, Color, DoubleSide, Float32BufferAttribute,
-  InstancedMesh, LatheGeometry, MeshStandardMaterial, Object3D, TubeGeometry, Vector2, Vector3,
-} from 'three';
+import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { addMesh, latheGeometry, standardMaterial } from '../../shared/helpers/assets.js';
+import { createRandom, valueNoise } from '../../shared/helpers/random.js';
+import { addCrystals, glowMaterial } from './glow.js';
+import { exposeWorldPosition } from './shaders.js';
+import { WATER_LIGHTING } from './lighting.js';
+import { PLACES, SEA_LEVEL, heightAt, nearEvidence } from './terrain.js';
 
-const TAU = Math.PI * 2;
+const random = createRandom(909);
+const scratch = new THREE.Object3D();
 
-// Fold the rim and tint successive growth rings directly on the coral surface.
-function colony(profile, lobes, folds, segments = 32) {
-  const geometry = new LatheGeometry(profile.map(([r, y]) => new Vector2(r, y)), segments);
-  const positions = geometry.attributes.position;
-  const colors = [];
-  for (let i = 0; i < positions.count; i++) {
-    const angle = Math.floor(i / profile.length) * TAU / segments;
-    const row = i % profile.length;
-    const [r, y, light] = profile[row];
-    const ripple = Math.cos(lobes * angle + r) + 0.48 * Math.sin(3 * angle);
-    const radius = r * (1 + ripple * 0.085);
-    positions.setXYZ(i, Math.sin(angle) * radius, y + folds * ripple * r, Math.cos(angle) * radius);
-    colors.push(light, light * (0.83 + 0.17 * light), 0.23 + light * 0.77);
+const CORAL_COLORS = ['#f6b8b8', '#f9e5e5', '#ffd166', '#b085ff', '#5ee6d0', '#ff7ad9', '#a6fb4f'];
+
+/** Random seabed points at suitable depths. */
+function scatterSeabed(count, accept) {
+  const spots = [];
+
+  for (let i = 0; i < count * 60 && spots.length < count; i++) {
+    const x = random(-190, 190);
+    const z = random(-215, 30);
+    const height = heightAt(x, z);
+
+    if (height < -2.5 && !nearEvidence(x, z, 6) && accept(x, z, height)) spots.push([x, height, z]);
   }
-  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
-  geometry.computeVertexNormals();
-  return geometry;
+
+  return spots;
 }
 
-function seaFan() {
+/** Coral grows in patches rather than evenly. */
+function inReefPatch(x, z, height) {
+  return height > -20 && valueNoise(x * 0.045 + 40, z * 0.045) > 0.48;
+}
+
+// Corals
+
+/** A material that glows more strongly in darker water. */
+function createLivingMaterial(time, options = {}) {
+  const material = new THREE.MeshStandardMaterial({ roughness: 0.75, ...options });
+
+  material.onBeforeCompile = (shader) => {
+    exposeWorldPosition(shader, time);
+    shader.uniforms.uReefGlow = { value: WATER_LIGHTING.reefGlow };
+
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <common>',
+      '#include <common>\nuniform float uReefGlow;',
+    ).replace(
+      '#include <emissivemap_fragment>',
+      `
+        #include <emissivemap_fragment>
+
+        float gloom = 1.0 - smoothstep(-20.0, -3.0, vWorld.y);
+        float pulse = 0.85 + 0.15 * sin(uTime * 1.3 + vWorld.x * 0.4 + vWorld.z * 0.3);
+        totalEmissiveRadiance += diffuseColor.rgb * (0.12 + 1.7 * gloom) * pulse * uReefGlow;
+      `
+    );
+  };
+
+  return material;
+}
+
+/** Antler coral: a trunk that forks recursively. */
+function createBranchCoral() {
   const pieces = [];
-  function sprout(start, angle, length, radius, depth) {
-    const direction = new Vector3(Math.sin(angle), Math.cos(angle), 0.13 * Math.sin(angle * 4));
-    const end = start.clone().addScaledVector(direction, length);
-    const mid = start.clone().lerp(end, 0.5);
-    mid.x -= length * 0.065;
-    const tube = new TubeGeometry(new CatmullRomCurve3([start, mid, end]), 4, radius, 6);
-    pieces.push(tube);
-    if (depth) {
-      sprout(end, angle * 0.73 - 0.53, length * 0.74, radius * 0.69, depth - 1);
-      sprout(end, angle * 0.84 + 0.57, length * 0.81, radius * 0.72, depth - 1);
+
+  const grow = (matrix, length, radius, depth) => {
+    const segment = new THREE.CylinderGeometry(radius * 0.7, radius, length, 6).translate(0, length / 2, 0);
+    pieces.push(segment.applyMatrix4(matrix));
+
+    if (depth === 0) return;
+
+    for (let i = 0; i < 3; i++) {
+      const fork = new THREE.Matrix4()
+        .makeTranslation(0, length * random(0.7, 1), 0)
+        .multiply(new THREE.Matrix4().makeRotationY((i / 3) * Math.PI * 2 + random(-0.5, 0.5)))
+        .multiply(new THREE.Matrix4().makeRotationZ(random(0.45, 0.85)));
+
+      grow(matrix.clone().multiply(fork), length * 0.68, radius * 0.68, depth - 1);
     }
-  }
-  sprout(new Vector3(), 0, 0.64, 0.115, 4);
+  };
+
+  grow(new THREE.Matrix4(), 1.1, 0.16, 2);
   return mergeGeometries(pieces);
 }
 
-export function buildReef(scene, floorHeight) {
-  const plate = colony([[0,0,.38],[.27,.09,.43],[.62,.2,.64],[.94,.32,.95],[1,.38,1],
-    [.93,.4,.96],[.78,.35,.64],[.68,.32,.83],[.55,.29,.59],[.43,.26,.74],[0,.19,.52]], 7, .105);
-  const sponge = colony([[0,0,.38],[.29,.05,.47],[.23,.58,.65],[.33,.94,.94],[.28,1,1],
-    [.21,.93,.9],[.16,.68,.33],[0,.61,.17]], 6, .07, 14);
-  const fan = seaFan();
-  const batches = new Map();
-  const transform = new Object3D();
-  let seed = 7143;
-  function random() {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  }
-  function place(shape, x, y, z, width, height, turn, tint, tilt = 0) {
-    transform.position.set(x, y, z);
-    transform.scale.set(width, height, width);
-    transform.rotation.set(tilt, turn, 0, 'YXZ');
-    transform.updateMatrix();
-    if (!batches.has(shape)) batches.set(shape, []);
-    batches.get(shape).push([transform.matrix.clone(), new Color(tint)]);
+/** Tube sponges: a clump of open-topped pipes. */
+function createTubeCoral() {
+  const tubes = [];
+
+  for (let i = 0; i < 6; i++) {
+    const height = random(0.7, 1.8);
+    const radius = random(0.16, 0.3);
+    const tube = new THREE.CylinderGeometry(radius * 1.15, radius * 0.75, height, 9, 1, true);
+    tube.translate(random(-0.5, 0.5), height / 2, random(-0.5, 0.5));
+    tubes.push(tube);
   }
 
-  const shelves = [0x31c5b8, 0x528cc3, 0x7f75bc, 0xc475aa];
-  const tips = [0xff9a83, 0xff7899, 0xe6a2ff, 0x70eee1];
-  // Banks overlap down the ramp; the broad central lane holds the clues.
-  for (let i = 0; i < 40; i++) {
-    const z = -11 - random() * 40;
-    const x = (i % 2 ? 1 : -1) * (8 + random() * 16);
-    const y = floorHeight(x, z) - .4;
-    const width = 1.1 + random() * 2;
-    const layers = 2 + Math.floor(random() * 3);
-    const tone = shelves[Math.floor(random() * shelves.length)];
-    for (let j = 0; j < layers; j++) {
-      place(plate, x + j * .21, y + j * .48, z, width * (1 - .1 * j), 2, random() * TAU, tone);
+  return mergeGeometries(tubes);
+}
+
+/** Brain coral: a knobbly dome. */
+function createBrainCoral() {
+  const dome = new THREE.SphereGeometry(1, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2);
+  const positions = dome.attributes.position;
+  const point = new THREE.Vector3();
+
+  for (let i = 0; i < positions.count; i++) {
+    point.fromBufferAttribute(positions, i);
+
+    const groove = Math.sin(point.x * 9 + Math.sin(point.z * 7) * 2) * Math.sin(point.z * 8);
+    point.multiplyScalar(1 + groove * 0.06);
+
+    positions.setXYZ(i, point.x, point.y * 0.75, point.z);
+  }
+
+  dome.computeVertexNormals();
+  return dome;
+}
+
+/** Table coral: a wide plate on a short stalk. */
+function createTableCoral() {
+  return latheGeometry([
+    [0.22, 0],
+    [0.16, 0.7],
+    [0.5, 0.95],
+    [2.5, 1.2],
+    [1.55, 1.18],
+    [0.01, 1.12]
+  ], 14);
+}
+
+function createFanTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 256;
+
+  const ctx = canvas.getContext('2d');
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineCap = 'round';
+
+  // Veins branch upward from the bottom centre.
+  const vein = (x, y, angle, length, width) => {
+    if (length < 9) return;
+
+    const endX = x + Math.cos(angle) * length;
+    const endY = y - Math.sin(angle) * length;
+
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(endX, endY);
+    ctx.stroke();
+
+    for (const turn of [-0.42, 0.05, 0.45]) {
+      vein(endX, endY, angle + turn + random(-0.1, 0.1), length * 0.72, Math.max(width * 0.75, 2.2));
     }
-    const top = y + (layers - 1) * .48 + .4;
-    const accent = tips[Math.floor(random() * tips.length)];
-    if (i % 3 === 0) place(fan, x, top, z, width * .63, width, random() * Math.PI, accent);
-    else for (let j = 0; j < 4; j++) {
-      place(sponge, x + Math.cos(j * 2) * .55, top, z + Math.sin(j * 2) * .48,
-        .63 + random(), .58 + random() * 1.35, j, accent, .22);
-    }
-  }
-  // Shallow rosettes break up the sand; give each evidence point a clear apron.
-  for (let i = 0; i < 44; i++) {
-    const z = -10 - random() * 30;
-    const x = (i % 2 ? -1 : 1) * (3.2 + random() * 5.3);
-    if ([[-3.4,-12.2],[4.7,-19.4],[-3.4,-31.5]].some(([cx, cz]) => Math.hypot(x-cx,z-cz) < 2.4)) continue;
-    const y = floorHeight(x, z);
-    const size = .28 + random() * .72;
-    place(plate, x, y - .04, z, size, size, random() * TAU, tips[i % tips.length]);
-    for (let j = 0; j < 3; j++) {
-      place(sponge, x + Math.cos(j*2)*size*.45, y + .12, z + Math.sin(j*2)*size*.45,
-        size*.64, size*(.55+random()), j, tips[i % tips.length], .28);
-    }
-  }
-  for (let i = 0; i < 12; i++) {
-    const x = -22 + i * 4;
-    const z = -44 + Math.cos(i * .7) * 1.4;
-    for (let h = 0; h < 3; h++) {
-      place(plate, x + h*.42, -12.4 + h*.76, z, 3.5 - h*.48, 2.6, i+h, shelves[i%4]);
-    }
-    place(fan, x, -10.4, z, 1.4, 2.1, i*.58, tips[i%4]);
-  }
-  // Giant coiled tube-worm colonies form a sequence of curled silhouettes.
-  const coils=[];
-  for(let j=0;j<=64;j++){
-    const angle=j/64*Math.PI*3.1, r=.14+1.55*j/64;
-    coils.push(new Vector3(Math.cos(angle)*r,1.57+Math.sin(angle)*r,j*.006));
-  }
-  const coil=new TubeGeometry(new CatmullRomCurve3(coils),90,.18,12);
-  const glow=new Color(0xffe7b3),violet=new Color(0xb679da),bands=[];
-  for(let j=0;j<coil.attributes.position.count;j++){
-    const t=Math.floor(j/13)/90;
-    const c=violet.clone().lerp(glow,Math.pow(.5+.5*Math.cos(t*170),3));
-    bands.push(c.r,c.g,c.b);
-  }
-  coil.setAttribute('color',new Float32BufferAttribute(bands,3));
-  for(const [x,z,size,turn] of [[-6,-17,1.25,.3],[8,-26,1.7,-.7],[-8,-34,1.65,.5],[4,-39,1.4,.2]]){
-    place(coil,x,floorHeight(x,z),z,size,size,turn,0xffc9e5);
-    place(plate,x,floorHeight(x,z),z,2,1.8,turn,0xba84cb);
-  }
-  place(fan, -4.7, floorHeight(-4.7, -13.6), -13.6, 1.7, 1.6, .35, 0xffaa79);
-  place(plate, 4.7, -12.06, -19.4, 1.3, .72, .5, 0xff86ab);
-  for (const [shape, placements] of batches) {
-    const material = new MeshStandardMaterial({ vertexColors: shape !== fan, side: DoubleSide,
-      roughness: .34, metalness: .08, emissive: 0x13273a, emissiveIntensity: .42 });
-    // Calcareous growth lines and tiny contrasting polyp mouths follow each colony.
-    material.onBeforeCompile = shader => {
-      shader.vertexShader = 'varying vec3 tissue;\n' + shader.vertexShader.replace(
-        '#include <begin_vertex>', '#include <begin_vertex>\n tissue=position;');
-      shader.fragmentShader = 'varying vec3 tissue;\n' + shader.fragmentShader.replace(
-        '#include <color_fragment>', `#include <color_fragment>
-        vec2 shell=vec2(atan(tissue.x,tissue.z)*3.82,length(tissue.xz)*11.+tissue.y*6.);
-        float ridges=.5+.5*cos(shell.y*5.+sin(shell.x*2.));
-        vec2 cell=fract(shell+vec2(.5*mod(floor(shell.y),2.),0.))-.5;
-        float polyp=1.-smoothstep(.09,.18,length(cell));
-        diffuseColor.rgb*=.80+.29*ridges;
-        diffuseColor.rgb+=vec3(.27,.18,.14)*polyp;`);
-    };
-    const mesh = new InstancedMesh(shape, material, placements.length);
-    placements.forEach(([matrix, color], i) => { mesh.setMatrixAt(i, matrix); mesh.setColorAt(i, color); });
+  };
+
+  vein(128, 256, Math.PI / 2, 62, 9);
+  return new THREE.CanvasTexture(canvas);
+}
+
+function createCorals(scene, time) {
+  const solid = createLivingMaterial(time);
+  const hollow = createLivingMaterial(time, { side: THREE.DoubleSide });
+  const lace = createLivingMaterial(time, {
+    alphaMap: createFanTexture(),
+    alphaTest: 0.4,
+    side: THREE.DoubleSide
+  });
+
+  const kinds = [
+    { geometry: createBranchCoral(), material: solid, count: 260, size: [1.2, 3], accents: [[-7, -2], [8, -3], [-9, -40]] },
+    { geometry: createTubeCoral(), material: hollow, count: 200, size: [0.9, 2.2], accents: [[-8, 1], [8, -20]] },
+    { geometry: createBrainCoral(), material: solid, count: 150, size: [0.8, 2.6], accents: [[-5, -5], [9, -16], [-11, -43]] },
+    { geometry: createTableCoral(), material: solid, count: 130, size: [1, 2.4], accents: [[-9, -12], [5, -10], [0, -37]] },
+    { geometry: new THREE.PlaneGeometry(2, 2).translate(0, 1, 0), material: lace, count: 220, size: [1, 2.6], accents: [[-6, -2], [7, -19]] },
+  ];
+
+  const color = new THREE.Color();
+
+  for (const { geometry, material, count, size, accents } of kinds) {
+    const spots = scatterSeabed(count, inReefPatch);
+    spots.push(...accents.map(([x, z]) => [x, heightAt(x, z), z]));
+    const mesh = new THREE.InstancedMesh(geometry, material, spots.length);
+    mesh.castShadow = true;
+
+    spots.forEach(([x, y, z], i) => {
+      scratch.position.set(x, y - 0.1, z);
+      scratch.rotation.set(random(-0.12, 0.12), random(0, Math.PI * 2), random(-0.12, 0.12));
+      scratch.scale.setScalar(random(...size));
+      scratch.updateMatrix();
+
+      mesh.setMatrixAt(i, scratch.matrix);
+
+      color.set(CORAL_COLORS[Math.floor(random(0, CORAL_COLORS.length))]);
+      mesh.setColorAt(i, color.offsetHSL(random(-0.03, 0.03), 0, random(-0.05, 0.06)));
+    });
+
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     scene.add(mesh);
   }
+}
+
+// Kelp
+
+function createKelp(scene, time) {
+  const geometry = new THREE.PlaneGeometry(1, 1, 2, 14).translate(0, 0.5, 0);
+  const material = createLivingMaterial(time, { side: THREE.DoubleSide, color: '#9fd97a' });
+  const baseCompile = material.onBeforeCompile;
+
+  // Each strand sways from a fixed root; the tip moves the most.
+  material.onBeforeCompile = (shader) => {
+    baseCompile(shader);
+
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `
+        #include <begin_vertex>
+
+        float root = instanceMatrix[3].x * 0.31 + instanceMatrix[3].z * 0.47;
+        float reach = uv.y * uv.y;
+
+        transformed.x *= 1.0 - 0.6 * uv.y;
+        transformed.x += (sin(uTime * 0.9 + root + uv.y * 5.0) * 1.3 + sin(uTime * 0.5 + root) * 0.9) * reach;
+        transformed.z += cos(uTime * 0.7 + root + uv.y * 4.0) * 1.1 * reach;
+      `
+    );
+  };
+
+  const groves = [
+    [-52, -66, 22],
+    [58, -52, 18],
+    [64, -128, 26],
+    [-70, -130, 24]
+  ];
+
+  const spots = [];
+
+  for (const [centerX, centerZ, radius] of groves) {
+    for (let i = 0; i < 190; i++) {
+      const angle = random(0, Math.PI * 2);
+      const reach = Math.sqrt(random()) * radius;
+      const x = centerX + Math.cos(angle) * reach;
+      const z = centerZ + Math.sin(angle) * reach;
+      const bed = heightAt(x, z);
+
+      if (bed < -5) spots.push([x, bed, z]);
+    }
+  }
+
+  const kelp = new THREE.InstancedMesh(geometry, material, spots.length);
+  const color = new THREE.Color();
+
+  spots.forEach(([x, y, z], i) => {
+    const waterAbove = SEA_LEVEL - y;
+
+    scratch.position.set(x, y - 0.2, z);
+    scratch.rotation.set(0, random(0, Math.PI), 0);
+    scratch.scale.set(random(0.4, 0.75), waterAbove * random(0.55, 0.93), 1);
+    scratch.updateMatrix();
+
+    kelp.setMatrixAt(i, scratch.matrix);
+    kelp.setColorAt(i, color.setHSL(random(0.2, 0.36), 0.6, random(0.5, 0.68)));
+  });
+
+  kelp.instanceMatrix.needsUpdate = true;
+  if (kelp.instanceColor) kelp.instanceColor.needsUpdate = true;
+  scene.add(kelp);
+}
+
+// Anemones
+
+function createAnemones(scene) {
+  const tentacles = [];
+
+  for (let i = 0; i < 16; i++) {
+    const angle = (i / 16) * Math.PI * 2;
+    const tentacle = new THREE.CylinderGeometry(0.035, 0.07, 0.9, 5).translate(0, 0.45, 0);
+
+    tentacle.rotateZ(0.25 + (i % 3) * 0.22).rotateY(angle);
+    tentacle.translate(Math.cos(angle) * 0.2, 0.2, Math.sin(angle) * 0.2);
+    tentacles.push(tentacle);
+  }
+
+  const geometry = mergeGeometries(tentacles);
+
+  for (const color of ['#7afcff', '#aff8fd', '#c4ff7a']) {
+    const spots = scatterSeabed(70, (x, z, height) => height > -32 && height < -6);
+    const mesh = new THREE.InstancedMesh(geometry, glowMaterial(color, 2.2), spots.length);
+
+    spots.forEach(([x, y, z], i) => {
+      scratch.position.set(x, y, z);
+      scratch.rotation.set(0, random(0, Math.PI * 2), 0);
+      scratch.scale.setScalar(random(0.9, 2));
+      scratch.updateMatrix();
+      mesh.setMatrixAt(i, scratch.matrix);
+    });
+
+    mesh.instanceMatrix.needsUpdate = true;
+    scene.add(mesh);
+  }
+}
+
+// Destinations
+
+/** The Glow Hollow: crystal spires surrounding a giant open clam. */
+function createHollow(scene) {
+  const [x, z] = PLACES.hollow;
+  const floor = heightAt(x, z);
+  const colors = ['#7afeff', '#b79bff', '#aff8fd'];
+
+  for (let i = 0; i < 14; i++) {
+    const angle = (i / 14) * Math.PI * 2 + random(-0.15, 0.15);
+    const reach = random(9, 19);
+    const spireX = x + Math.cos(angle) * reach;
+    const spireZ = z + Math.sin(angle) * reach;
+
+    addCrystals(scene, [spireX, heightAt(spireX, spireZ) - 0.3, spireZ], colors[i % 3], {
+      scale: random(1.6, 3.6), count: 6, random
+    });
+  }
+
+  const shell = new THREE.SphereGeometry(1, 30, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+  const positions = shell.attributes.position;
+
+  for (let i = 0; i < positions.count; i++) {
+    const angle = Math.atan2(positions.getZ(i), positions.getX(i));
+    const ridge = 1 + 0.07 * Math.cos(angle * 14);
+
+    positions.setXYZ(
+      i,
+      positions.getX(i) * ridge,
+      positions.getY(i) * 0.42,
+      positions.getZ(i) * ridge
+    );
+  }
+
+  shell.computeVertexNormals();
+
+  const nacre = new THREE.MeshStandardMaterial({
+    color: '#ffe3f7',
+    roughness: 0.25,
+    metalness: 0.3,
+    emissive: '#b79bff',
+    emissiveIntensity: 0.5,
+    side: THREE.DoubleSide
+  });
+
+  const clam = new THREE.Group();
+  clam.position.set(x, floor + 0.4, z);
+  scene.add(clam);
+
+  const lower = addMesh(clam, shell, nacre, [0, 0.4, 0]);
+  lower.scale.setScalar(3.4);
+  lower.rotation.x = Math.PI;
+
+  const lid = new THREE.Group();
+  lid.position.set(0, 0.5, 3.2);
+  clam.add(lid);
+
+  const upper = addMesh(lid, shell, nacre, [0, 0, -3.2]);
+  upper.scale.setScalar(3.4);
+  lid.rotation.x = 0.95;
+
+  const light = new THREE.PointLight('#6fdcff', 22, 40, 1.6);
+  light.position.set(x, floor + 5, z);
+  scene.add(light);
+}
+
+/** The Drowned Gate: broken columns with glowing bands. */
+function createGate(scene) {
+  const [x, z] = PLACES.gate;
+  const stone = standardMaterial('#c9c2b2');
+  const columnGeometry = new THREE.CylinderGeometry(0.85, 1, 1, 12);
+  const band = new THREE.TorusGeometry(0.98, 0.09, 6, 20).rotateX(Math.PI / 2);
+
+  for (let i = 0; i < 8; i++) {
+    const angle = (i / 8) * Math.PI * 2;
+    const columnX = x + Math.cos(angle) * 8.5;
+    const columnZ = z + Math.sin(angle) * 8.5;
+    const bed = heightAt(columnX, columnZ);
+    const height = i % 3 === 1 ? random(2.5, 4) : random(6.5, 9);
+
+    const shaft = addMesh(scene, columnGeometry, stone, [columnX, bed + height / 2 - 0.3, columnZ]);
+    shaft.scale.y = height;
+    shaft.rotation.z = random(-0.06, 0.06);
+
+    addMesh(scene, new THREE.BoxGeometry(2.4, 0.5, 2.4), stone, [columnX, bed + height - 0.1, columnZ]);
+    addMesh(scene, band, glowMaterial('#b79bff', 2.6), [columnX, bed + height * 0.55, columnZ]);
+  }
+
+  // A lintel still spans two of the columns.
+  const lintel = addMesh(scene, new THREE.BoxGeometry(8.2, 0.9, 1.9), stone, [
+    x + 8.1,
+    heightAt(x + 8, z) + 8.6,
+    z + 3.4
+  ]);
+
+  lintel.rotation.y = Math.PI / 2 - 0.48;
+
+  addCrystals(scene, [x, heightAt(x, z) - 0.2, z], '#b79bff', {
+    scale: 2.2, count: 7, random
+  });
+}
+
+export function createReef(scene, time) {
+  createCorals(scene, time);
+  createKelp(scene, time);
+  createAnemones(scene);
+  createHollow(scene);
+  createGate(scene);
 }

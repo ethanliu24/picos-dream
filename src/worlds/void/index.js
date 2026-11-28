@@ -99,7 +99,7 @@ export function createWorld(ctx) {
 
   return {
     scene,
-    postProcess,
+    postProcess: { pass: postProcess, encodesOutput: true },
     surfaces: {
       floorHeight: () => 0,
       safeSpawn: ARRIVAL,

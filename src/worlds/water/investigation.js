@@ -3,7 +3,7 @@ import {
   BoxGeometry, Group, Mesh, MeshStandardMaterial, SphereGeometry, TorusGeometry, Vector3,
 } from 'three';
 import { CONFESSION, CRAB, EVIDENCE, JELLYFISH, WHISTLE_DENIAL } from './lines.js';
-import { floorHeight } from './shore.js';
+import { heightAt, PLACES } from './terrain.js';
 
 function buildClues(scene) {
   const sphere = new SphereGeometry(1, 16, 12);
@@ -14,9 +14,9 @@ function buildClues(scene) {
     color: 0xffcd6a, roughness: 0.32, metalness: 0.36, emissive: 0x84531d,
   });
 
-  function place(x, z) {
+  function place([x, z]) {
     const root = new Group();
-    root.position.set(x, floorHeight(x, z), z);
+    root.position.set(x, heightAt(x, z), z);
     scene.add(root);
     return root;
   }
@@ -29,7 +29,7 @@ function buildClues(scene) {
     return mesh;
   }
 
-  const crab = place(-3.4, -12.2);
+  const crab = place(PLACES.crab);
   add(crab, orange, [0, 0.25, 0], [0.45, 0.23, 0.32]);
   for (const x of [-0.17, 0.17]) {
     add(crab, orange, [x, 0.45, 0.12], [0.06, 0.19, 0.065]);
@@ -50,7 +50,7 @@ function buildClues(scene) {
   }
   for(const sign of [-1,1])add(claw,ivory,[.8,sign*.55,.18],[.53,.35,.55]).rotation.z=sign*.32;
 
-  const cup = place(4.7, -19.4);
+  const cup = place(PLACES.whistle);
   add(cup, pink, [0, 0.09, 0], [0.65, 0.14, 0.55]);
   for (const x of [-0.45, 0.45]) {
     add(cup, pink, [x, 0.27, 0], [0.2, 0.32, 0.37]).rotation.z = -x * 0.7;
@@ -66,7 +66,7 @@ function buildClues(scene) {
   const barrel=add(whistle,gold,[-.12,0,0],[.108,.108,.13],new TorusGeometry(1,.14,8,32));
   barrel.position.z=.07;
   add(whistle,dark,[.238,.015,0],[.008,.036,.072],new BoxGeometry());
-  const jellyfish = place(-3.4, -31.5);
+  const jellyfish = place(PLACES.jellyfish);
   const witness=createJellyfish(0xefadff);
   witness.root.position.y=1.37;
   jellyfish.add(witness.root);
@@ -121,6 +121,7 @@ export function createInvestigation({ scene, shore, player, camera, ui, signal, 
   async function showWhistle(lines) {
     displayingWhistle = true;
     scene.add(whistle);
+    whistle.visible = true;
     whistle.position.copy(station).add(new Vector3(0.45, 1.43, 0.55));
     try {
       await speak(lines);

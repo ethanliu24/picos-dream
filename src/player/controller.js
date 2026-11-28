@@ -77,7 +77,8 @@ export function createPlayer() {
   // Platforms are one-way tops { y, minX, maxX, minZ, maxZ }.
   // Moving surfaces advance once per step and record previousY for landing checks.
   // walkBounds uses the same X/Z extents; floorHeight describes a continuous floor.
-  function step(dt, actions, { floorHeight, platforms = [], advancePlatforms, walkBounds, safeSpawn }) {
+  // constrainMovement can clip the horizontal step before the floor and platform checks.
+  function step(dt, actions, { floorHeight, platforms = [], advancePlatforms, walkBounds, safeSpawn, constrainMovement }) {
     if (!Number.isFinite(position.x) || !Number.isFinite(position.y) || !Number.isFinite(position.z)) {
       teleport(safeSpawn);
     }
@@ -138,8 +139,11 @@ export function createPlayer() {
 
     const pushDecay = Math.exp(-KNOCKBACK_DAMPING * dt);
     const pushStep = (1 - pushDecay) / KNOCKBACK_DAMPING;
+    const previousX = position.x;
+    const previousZ = position.z;
     position.x = MathUtils.clamp(position.x + velocity.x * dt + pushVelocity.x * pushStep, walkBounds.minX, walkBounds.maxX);
     position.z = MathUtils.clamp(position.z + velocity.z * dt + pushVelocity.z * pushStep, walkBounds.minZ, walkBounds.maxZ);
+    constrainMovement?.(position, previousX, previousZ);
     pushVelocity.multiplyScalar(pushDecay);
     velocity.y -= GRAVITY * dt;
     const nextY = previousY + velocity.y * dt;

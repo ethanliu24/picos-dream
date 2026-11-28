@@ -11,6 +11,7 @@ import { createWorldHost } from '../runtime/world-host.js';
 import { canReturn, createProgress, nextDream } from '../state/progress.js';
 import { createHud } from '../ui/hud/hud.js';
 import { createWorldRegistry } from '../worlds/registry.js';
+import { WATER_LIGHTING } from '../worlds/water/lighting.js';
 import { createSword } from '../shared/props/sword.js';
 import markup from './game.html?raw';
 import './game.css';
@@ -23,7 +24,7 @@ const WORLD_GLOW = {
   'Overworld': { strength: 0.22, radius: 0.75, threshold: 0.97 },
   'Fire': { strength: 0.05, radius: 0.1, threshold: 0.97 },
   'Earth': { strength: 0.22, radius: 0.75, threshold: 0.97 },
-  'Water': { strength: 0.22, radius: 0.75, threshold: 0.97 },
+  'Water': WATER_LIGHTING.bloom,
   'Wood': { strength: 0.12, radius: 0.78, threshold: 0.94 },
   'Metal': { strength: 0.22, radius: 0.78, threshold: 0.94 },
   'Void': { strength: 0.45, radius: 0.6, threshold: 1 },

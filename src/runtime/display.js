@@ -1,15 +1,14 @@
-import { ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera, Vector2, WebGLRenderer } from 'three';
+import { NeutralToneMapping, PerspectiveCamera, Vector2, WebGLRenderer } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
 export function createDisplay(canvas) {
-  const renderer = new WebGLRenderer({ canvas, antialias: true });
+  const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.toneMapping = NeutralToneMapping;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFShadowMap;
-  renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1;
 
   const camera = new PerspectiveCamera(45, 1, 0.08, 180);
   let effects;
@@ -85,13 +84,14 @@ export function createDisplay(canvas) {
         effects.bloom.radius = glow.radius;
         effects.bloom.threshold = glow.threshold;
       }
-      // World shaders that perform output conversion draw directly to the canvas.
-      effects.output.enabled = !postProcess;
-      if (postProcess) effects.composer.insertPass(postProcess, 2);
+      const pass = postProcess?.pass;
+      // A pass like Void’s can handle its own tone mapping and output color conversion.
+      effects.output.enabled = !postProcess?.encodesOutput;
+      if (pass) effects.composer.insertPass(pass, 2);
       try {
         effects.composer.render();
       } finally {
-        if (postProcess) effects.composer.removePass(postProcess);
+        if (pass) effects.composer.removePass(pass);
       }
     },
     dispose() {

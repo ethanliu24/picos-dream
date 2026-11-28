@@ -1,32 +1,79 @@
-import { Scene, Vector3 } from 'three';
+import { MathUtils, Scene, Vector3 } from 'three';
 import { disposeScene } from '../../runtime/assets.js';
+import { createFinishPass } from '../../runtime/finish-pass.js';
 import { createCookingPot } from '../../shared/props/cooking.js';
-import { createDreamSky } from './sky.js';
+import { createSky, SKY_COLORS } from './sky.js';
 import { createReturnRing } from '../../shared/props/return-ring.js';
 import { canReturn } from '../../state/progress.js';
 import { createInvestigation } from './investigation.js';
 import { LOCKDOWN, LOCKDOWN_THOUGHT, NO_BUBBLE, PRE_LOCKDOWN_SHORE } from './lines.js';
-import { BEACH_END, REEF_END, buildShore, floorHeight } from './shore.js';
+import { buildShore, LOCKDOWN_HALF_WIDTH } from './shore.js';
+import { coastDistance, createTerrain, heightAt, MAP, PLACES } from './terrain.js';
+import { createLandmarks, PIER_PLATFORMS } from './landmark.js';
+import { createAtmosphere } from './atmosphere.js';
+import { createOcean } from './ocean.js';
+import { createFlora } from './flora.js';
+import { createBeach } from './beach.js';
+import { createCreatures } from './creatures.js';
+import { createReef } from './reef.js';
+import { WATER_LIGHTING } from './lighting.js';
 
-const ARRIVAL = new Vector3(0, 0, 8.65);
 const CLAM_SECONDS = 1.6;
+const SHORE_BUFFER = 0.45;
+const SUN_DIRECTION = new Vector3(-0.38, 0.58, -0.72).normalize();
 
-export function createWorld({ player, camera, controls, interactions, ui, signal, progress, travel, audio }) {
+function onPier({ x, y, z }) {
+  return PIER_PLATFORMS.some(deck =>
+    y >= deck.y && x >= deck.minX && x <= deck.maxX && z >= deck.minZ && z <= deck.maxZ);
+}
+
+export function createWorld({ player, camera, controls, interactions, ui, signal, progress, travel, audio, renderer, viewCamera }) {
   const scene = new Scene();
   scene.name = 'Water';
-  const sky = createDreamSky(scene);
+  const time = { value: 0 };
+  const shared = { time, sunDirection: SUN_DIRECTION };
+
+  const sky = createSky(scene, shared);
+  const atmosphere = createAtmosphere(scene, shared);
+  const { heightMap } = createTerrain(scene, time, renderer.capabilities.getMaxAnisotropy());
+  const ocean = createOcean(scene, { ...shared, heightMap, sky: SKY_COLORS });
+
+  createFlora(scene, time);
+  createReef(scene, time);
+
+  const animated = [createBeach(scene), createLandmarks(scene, time), createCreatures(scene)];
   const shore = buildShore(scene);
-  const ring = createReturnRing(ARRIVAL);
-  const safeSpawn = ARRIVAL.clone();
-  const walkBounds = { minX: -19.7, maxX: 19.7, minZ: 0, maxZ: BEACH_END - 0.3 };
-  const surfaces = { floorHeight, walkBounds, safeSpawn };
+  const finish = WATER_LIGHTING.finish.enabled ? createFinishPass(WATER_LIGHTING.finish) : null;
+
+  const [spawnX, spawnZ] = PLACES.spawn;
+  const [exitX, exitZ] = PLACES.exit;
+  const safeSpawn = new Vector3(spawnX, heightAt(spawnX, spawnZ), spawnZ);
+  const ring = createReturnRing(new Vector3(exitX, heightAt(exitX, exitZ) + 0.04, exitZ));
+  const exitNormal = new Vector3(
+    heightAt(exitX - 0.5, exitZ) - heightAt(exitX + 0.5, exitZ),
+    1,
+    heightAt(exitX, exitZ - 0.5) - heightAt(exitX, exitZ + 0.5),
+  ).normalize();
+  ring.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), exitNormal);
+  const surfaces = {
+    floorHeight: heightAt,
+    walkBounds: {
+      minX: MAP.minX + 4, maxX: MAP.minX + MAP.size - 4,
+      minZ: MAP.minZ + 4, maxZ: MAP.minZ + MAP.size - 4,
+    },
+    platforms: PIER_PLATFORMS,
+    safeSpawn,
+    constrainMovement,
+  };
   const complete = () => canReturn('water', progress.read());
   const unregister = [];
+  const entryClipDistance = viewCamera.far;
   let pot;
   let bubbleTime = 0;
   let releaseClam;
   let announcing = false;
   let warned = false;
+  let shoreBlocked = false;
   scene.add(ring);
   const investigation = createInvestigation({
     scene, shore, player, camera, ui, signal, progress,
@@ -36,13 +83,35 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
     },
   });
 
+  function constrainMovement(position, previousX, previousZ) {
+    const barrier = shore.barrier;
+    const barrierZ = barrier.position.z;
+    if (barrier.visible && Math.abs(position.x - barrier.position.x) <= LOCKDOWN_HALF_WIDTH &&
+        (previousZ < barrierZ) !== (position.z < barrierZ)) {
+      position.z = previousZ;
+    }
+    if (bubbleTime === 1 || coastDistance(position.x, position.z) >= SHORE_BUFFER || onPier(position)) return;
+
+    shoreBlocked = true;
+    // Keep the dry portion of this movement step along the curved waterline.
+    let dry = 0;
+    let wet = 1;
+    for (let i = 0; i < 5; i++) {
+      const midway = (dry + wet) / 2;
+      const x = MathUtils.lerp(previousX, position.x, midway);
+      const z = MathUtils.lerp(previousZ, position.z, midway);
+      if (coastDistance(x, z) >= SHORE_BUFFER) dry = midway;
+      else wet = midway;
+    }
+    position.x = MathUtils.lerp(previousX, position.x, dry);
+    position.z = MathUtils.lerp(previousZ, position.z, dry);
+  }
+
   function refreshBeach() {
     const filled = progress.read().pot.phase === 'filled';
     const open = complete();
     if (pot) pot.liquid.visible = filled;
     shore.barrier.visible = filled && !open;
-    walkBounds.maxZ = shore.barrier.visible ? 7.72 : BEACH_END - 0.3;
-    safeSpawn.z = shore.barrier.visible ? 7.5 : ARRIVAL.z;
     ring.material.color.setHex(open ? 0xffdf61 : 0xb99c58);
   }
 
@@ -78,7 +147,10 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
     announcing = true;
     try {
       audio?.play('water.shell-siren');
-      camera.shot({ eye: new Vector3(2.9, 2.5, 7.7), lookAt: new Vector3(0.6, 1.35, 3.2) });
+      camera.shot({
+        eye: shore.station.clone().add(new Vector3(2.3, 2.5, 4.5)),
+        lookAt: shore.station.clone().add(new Vector3(0, 1.35, 0)),
+      });
       await ui.say(LOCKDOWN, signal);
       await sayThought(LOCKDOWN_THOUGHT);
     } finally {
@@ -93,6 +165,7 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
 
   return {
     scene,
+    postProcess: finish ? { pass: finish.pass } : undefined,
     surfaces,
     prepare() {},
     enter() {
@@ -104,10 +177,12 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
       }
       refreshBeach();
       player.teleport(safeSpawn);
-      sky.update(0, player.position);
+      viewCamera.far = 1600;
+      viewCamera.updateProjectionMatrix();
       player.root.rotation.set(0, Math.PI, 0);
       player.setPose('idle');
       scene.add(player.root);
+      camera.setFloorHeight(heightAt);
       camera.resetOrbit();
       shore.animate(0, player.position, bubbleTime, announcing);
       guide();
@@ -122,7 +197,7 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
         run() {
           releaseClam = controls.acquire('story');
           camera.shot({
-            eye: new Vector3(shore.clam.x + 2.8, 1.75, shore.clam.z + 3.6),
+            eye: shore.clam.clone().add(new Vector3(2.8, 1.75, 3.6)),
             lookAt: new Vector3().lerpVectors(shore.clam, player.position, 0.5).add(new Vector3(0, 0.52, 0)),
           });
         },
@@ -138,10 +213,11 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
       unregister.push(...investigation.register(interactions, () => shore.barrier.visible, () => bubbleTime === 1));
     },
     update(dt, { mode, actions }) {
+      const blocked = shoreBlocked;
+      shoreBlocked = false;
       if (releaseClam) {
         bubbleTime = Math.min(1, bubbleTime + dt / CLAM_SECONDS);
         if (bubbleTime === 1) {
-          walkBounds.minZ = REEF_END + 0.3;
           camera.releaseShot();
           releaseClam();
           releaseClam = undefined;
@@ -150,10 +226,8 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
       }
 
       if (bubbleTime === 1 || mode !== 'explore') return;
-      if (player.position.z > 0.8) warned = false;
-      const towardWater = (actions.moveZ ?? 0) * Math.cos(camera.yaw) -
-        (actions.moveX ?? 0) * Math.sin(camera.yaw) < -0.01;
-      if (warned || player.position.z > 0 || !towardWater) return;
+      if (coastDistance(player.position.x, player.position.z) > 1.2) warned = false;
+      if (warned || !blocked || (!actions.moveX && !actions.moveZ)) return;
       warned = true;
       const thought = shore.barrier.visible ? NO_BUBBLE : PRE_LOCKDOWN_SHORE;
       void sayThought(thought).catch(error => {
@@ -161,7 +235,12 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
       });
     },
     present(elapsed) {
-      sky.update(elapsed, player.position);
+      time.value = elapsed;
+      for (const part of animated) part.animate(elapsed);
+      const submerged = atmosphere.update(viewCamera.position, player.position);
+      finish?.update(viewCamera, elapsed, submerged, SUN_DIRECTION);
+      sky.update(viewCamera.position, submerged);
+      ocean.update(viewCamera.position, submerged);
       shore.animate(elapsed, player.position, bubbleTime, announcing);
       investigation.animate(elapsed);
     },
@@ -169,12 +248,18 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
       for (const remove of unregister) remove();
       releaseClam?.();
       camera.releaseShot();
+      camera.setFloorHeight();
+      viewCamera.far = entryClipDistance;
+      viewCamera.updateProjectionMatrix();
       if (pot) {
         player.setHeld(null);
         scene.add(pot.root);
       }
       player.root.removeFromParent();
     },
-    dispose() { sky.dispose(); disposeScene(scene); },
+    dispose() {
+      finish?.pass.dispose();
+      disposeScene(scene);
+    },
   };
 }

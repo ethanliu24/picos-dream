@@ -8,6 +8,7 @@ const PITCH_PER_PIXEL = 0.0022;
 const EYE_DAMPING = 7;
 const TARGET_DAMPING = 12;
 const RETURN_SECONDS = 0.45;
+const TERRAIN_CLEARANCE = 0.5;
 
 function angleDelta(from, to) {
   return Math.atan2(Math.sin(to - from), Math.cos(to - from));
@@ -15,6 +16,7 @@ function angleDelta(from, to) {
 
 export function createCameraRig(camera, { obstructions = [] } = {}) {
   let bounds;
+  let floorHeight;
   function setObstructions(boxes) {
     bounds = boxes.map(box => box.clone().expandByScalar(0.15));
   }
@@ -111,12 +113,17 @@ export function createCameraRig(camera, { obstructions = [] } = {}) {
     }
 
     camera.position.copy(viewTarget).add(offset.setFromSpherical(view));
+    if (floorHeight) {
+      const ground = floorHeight(camera.position.x, camera.position.z);
+      camera.position.y = Math.max(camera.position.y, ground + TERRAIN_CLEARANCE);
+    }
     camera.lookAt(viewTarget);
   }
 
   return {
     get yaw() { return orbitYaw; },
     setObstructions,
+    setFloorHeight(sample) { floorHeight = sample; },
     resetOrbit({ pitch: entryPitch = DEFAULT_PITCH, distance: entryDistance = FOLLOW_DISTANCE } = {}) {
       yaw = 0;
       pitch = entryPitch;
