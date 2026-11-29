@@ -8,6 +8,7 @@ import { dressCavern } from './scenery.js';
 import { canReturn } from '../../state/progress.js';
 import { createPipeBoard } from './board.js';
 import { createClink } from './clink.js';
+import { createBatSwarm } from './bats.js';
 import { EXPLANATION, INTRO, REWARD } from './lines.js';
 
 const ARRIVAL = new Vector3(CAVE.arrival.x, 0, CAVE.arrival.z);
@@ -17,13 +18,14 @@ const FORGE_POINT = new Vector3(3.7, 0, -4.28);
 const SWORD_PEDESTAL = { x: 4.25, z: -2.28, halfX: 0.38, halfZ: 0.36, height: 0.62 };
 const extent = CAVE.radius * 1.2;
 const WALK_BOUNDS = { minX: -extent, maxX: extent, minZ: -extent, maxZ: extent };
+const MASONRY = { x: -1, z: -6.03, halfX: 8.5, halfZ: 0.375, height: 8.45 };
 const OBSTACLES = [
   { x: CLINK_POINT.x, z: CLINK_POINT.z, halfX: 0.61, halfZ: 0.38, height: 0.8 },
   { x: FORGE_POINT.x, z: FORGE_POINT.z, halfX: 1.625, halfZ: 1.075, height: 2.7 },
   SWORD_PEDESTAL,
   { x: CAVE.statue.x, z: CAVE.statue.z, halfX: CAVE.statue.height * 0.34,
     halfZ: CAVE.statue.height * 0.25, height: floorHeight(CAVE.statue.x, CAVE.statue.z) + CAVE.statue.yOffset + CAVE.statue.height },
-  { x: -1, z: -6.03, halfX: 8.5, halfZ: 0.375, height: 8.45 },
+  MASONRY,
   { x: BOARD_POINT.x - 0.06, z: -5.64, halfX: 3.65, halfZ: 0.78, height: 6.25 },
 ];
 const CELL_TIME = 0.065;
@@ -57,6 +59,7 @@ export function createWorld({ canvas, viewCamera, camera, controls, interactions
   const roaming = new Set(['meet', 'ready', 'repaired', 'complete']);
   const board = createPipeBoard();
   const cavern = dressCavern(scene, board, FORGE_POINT, CLINK_POINT, SWORD_PEDESTAL, BOARD_POINT);
+  const updateBats = createBatSwarm(scene, MASONRY);
   const clink = createClink();
   clink.root.position.copy(CLINK_POINT).setY(0.21);
   const ring = createReturnRing(ARRIVAL);
@@ -237,11 +240,13 @@ export function createWorld({ canvas, viewCamera, camera, controls, interactions
         ui.objective('Return to Clink', CLINK_POINT);
       }
     },
-    present(time) {
+    present(time, dt) {
       if (sway) sway.pass.uniforms.phase.value = time * CAVE.sway.speed;
       clink.animate(time, phase);
       board.animateFlow(time);
       cavern.animate(time, lit);
+      updateBats(dt, player.position, camera.yaw,
+        roaming.has(phase) && controls.mode === 'explore' && !reducedMotion?.matches);
     },
     exit() {
       for (const remove of unregister) remove();

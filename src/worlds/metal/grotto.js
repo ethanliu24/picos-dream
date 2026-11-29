@@ -261,6 +261,29 @@ export function buildGrotto(scene, forge) {
   }
   pipe([[-16,7,5],[-13,7.5,-3],[-9,7.34,-5.45],[-7.32,6.66,-5],[-7.15,4.18,-4.71],[-6.19,3.78,-4.69]],.14);
   pipe([[15,6.7,5],[13,7,-5],[8,6.42,-5.50],[6.73,5.4,-5.54],[6.52,2.65,-5.41],[5.07,1.07,-5.02]],.21);
+
+  // Broken slabs collect in small pockets off the forge aisle, with chips scattered around them.
+  const rubbleRand = createRandom(CAVE.seed + 43);
+  const rockfalls = [
+    [-6.6, 5.3, 0.9], [11.6, 5.6, 1.15], [-13.5, -9.2, 1.35],
+    [3.2, -18, 0.9], [9.3, 26.5, 1.2],
+  ];
+  for (const [cx, cz, scale] of rockfalls) {
+    for (let i = 0; i < 13; i++) {
+      const slab = i < 3;
+      const angle = i * 2.4 + rubbleRand(-0.4, 0.4);
+      const radius = scale * (slab ? rubbleRand(0.25, 0.7) : rubbleRand(0.65, 2.15));
+      const x = cx + radius * Math.cos(angle);
+      const z = cz + radius * Math.sin(angle) * 0.75;
+      if (insidePond(x, z)) continue;
+      const size = scale * (slab ? rubbleRand(0.43, 0.86) : rubbleRand(0.075, 0.23));
+      const height = size * rubbleRand(0.26, 0.45);
+      const color = shale[Math.floor(rubbleRand(0, shale.length))];
+      place(rock, stone, color, x, floorHeight(x, z) + height * 0.48, z,
+        size, height, size * rubbleRand(0.46, 0.75), rubbleRand(-0.18, 0.18), angle, rubbleRand(-0.24, 0.24));
+    }
+  }
+
   for (const {geo,mat,items} of batches.values()) {
     const group = new InstancedMesh(geo,mat,items.length);
     items.forEach(([matrix,color],i)=>{group.setMatrixAt(i,matrix);group.setColorAt(i,color);});
