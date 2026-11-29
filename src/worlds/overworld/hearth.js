@@ -126,6 +126,7 @@ export function createHearthStation({ scene, hearth, progress, interactions, con
 
   return {
     target, label,
+    isLit: () => fire.visible,
     enter() {
       sync(progress.read());
       return interactions.register({

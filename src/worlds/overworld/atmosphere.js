@@ -1,5 +1,5 @@
 import {
-  BackSide, CanvasTexture, Color, EquirectangularReflectionMapping, FogExp2, Mesh,
+  BackSide, CanvasTexture, Color, EquirectangularReflectionMapping, Mesh,
   PlaneGeometry, ShaderMaterial, SphereGeometry, SRGBColorSpace,
 } from 'three';
 
@@ -47,7 +47,6 @@ export function createAtmosphere(scene) {
   const uniforms = { time, haze: { value: new Color(0xf0d8e8) } };
   scene.environment = reflectedSky();
   scene.environmentIntensity = 0.38;
-  scene.fog = new FogExp2(0xe2d4e9, 0.025);
   const sky = new Mesh(new SphereGeometry(115, 32, 20), new ShaderMaterial({
     side: BackSide, depthWrite: false, uniforms,
     vertexShader: `

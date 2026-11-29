@@ -3,16 +3,14 @@ import { disposeScene } from '../../runtime/assets.js';
 import { nextDream } from '../../state/progress.js';
 import { createHearthStation } from './hearth.js';
 import { createOverworldStory } from './story.js';
-import { createScenery, floorHeight, keepInsideIsland } from './scenery.js';
+import { createScenery } from './scenery.js';
+import { floorHeight, keepInsideIsland, walkBounds } from './terrain.js';
 
 const LOWER_SECONDS = 0.48;
 const SLEEP_SECONDS = 0.75;
 const WAKE_PITCH = 0.19;
-const AUDIO = {
-  music: 'overworld.music',
-  ambience: ['overworld.ambience.wind', 'overworld.ambience.grass'],
-  cues: ['hammock.sleep'],
-};
+const FOUNTAIN_LOOP = 'overworld.ambience.fountain';
+const CAMPFIRE_LOOP = 'shared.campfire';
 
 function keepOutsideCottage(position, bounds) {
   const { min, max } = bounds;
@@ -23,25 +21,20 @@ function keepOutsideCottage(position, bounds) {
   const nearest = Math.min(left, right, back, front);
   if (nearest <= 0) return;
 
-  const previousFloor = floorHeight(position.x, position.z);
   if (nearest === left) position.x = min.x;
   else if (nearest === right) position.x = max.x;
   else if (nearest === back) position.z = min.z;
   else position.z = max.z;
-  position.y += floorHeight(position.x, position.z) - previousFloor;
 }
 
-function keepOutsideHearth(position, center) {
+function keepOutsideCircle(position, center, radius) {
   const x = position.x - center.x;
   const z = position.z - center.z;
   const distance = Math.hypot(x, z);
-  const radius = 1.33;
   if (distance >= radius) return;
 
-  const previousFloor = floorHeight(position.x, position.z);
   position.x = center.x + (distance ? radius * x / distance : 0);
   position.z = center.z + (distance ? radius * z / distance : radius);
-  position.y += floorHeight(position.x, position.z) - previousFloor;
 }
 
 const WORLD_INFO = {
@@ -51,7 +44,7 @@ const WORLD_INFO = {
 };
 
 export function createWorld({ audio, camera, controls, interactions, player, progress, signal, travel, ui }) {
-  const { scene, bloom, cottageBounds, hammock, hearth, wake, animate } = createScenery();
+  const { scene, bloom, cottageBounds, hammock, hearth, wake, fountain, chimes, animate } = createScenery();
   const story = createOverworldStory({
     ui, controls, progress, signal,
     showBanner: () => ui.banner.activate(WORLD_INFO),
@@ -63,6 +56,23 @@ export function createWorld({ audio, camera, controls, interactions, player, pro
   let unregisterHearth;
   let sleep;
   let objective;
+  let fireWasLit;
+  const audioProfile = {
+    music: 'overworld.music',
+    ambience: ['overworld.ambience.wind', 'overworld.ambience.grass', FOUNTAIN_LOOP],
+    ambiencePositions: {
+      [FOUNTAIN_LOOP]: () => fountain.emitter,
+      [CAMPFIRE_LOOP]: () => hearth.position,
+    },
+    cues: ['hammock.sleep', CAMPFIRE_LOOP],
+  };
+
+  function syncSound() {
+    const lit = station.isLit();
+    if (lit === fireWasLit) return;
+    fireWasLit = lit;
+    audio.enter(lit ? { ...audioProfile, ambience: [...audioProfile.ambience, CAMPFIRE_LOOP] } : audioProfile);
+  }
 
   function refreshObjective() {
     const destination = nextDream(progress.read());
@@ -88,18 +98,26 @@ export function createWorld({ audio, camera, controls, interactions, player, pro
     surfaces: {
       floorHeight,
       safeSpawn: wake,
-      walkBounds: { minX: -10, maxX: 10, minZ: -8, maxZ: 8 },
+      walkBounds,
+      constrainMovement(position) {
+        keepOutsideCottage(position, cottageFootprint);
+        keepOutsideCircle(position, hearth.position, 1.33);
+        keepOutsideCircle(position, fountain.root.position, fountain.radius);
+        keepOutsideCircle(position, chimes.root.position, chimes.radius);
+        keepInsideIsland(position);
+      },
     },
-    prepare: signal => audio.prepare(AUDIO, signal),
+    prepare: signal => audio.prepare(audioProfile, signal),
     enter({ spawn }) {
       player.root.rotation.set(0, Math.PI, 0);
       player.setPose('idle');
       player.teleport(wake);
       camera.resetOrbit({ pitch: WAKE_PITCH });
       camera.setObstructions([cottageBounds]);
+      camera.setFloorHeight(floorHeight);
       scene.add(player.root);
-      audio.enter(AUDIO);
       unregisterHearth = station.enter();
+      syncSound();
       refreshObjective();
       story.enter(spawn);
       unregisterHammock = interactions.register({
@@ -121,6 +139,7 @@ export function createWorld({ audio, camera, controls, interactions, player, pro
     reveal: story.reveal,
     update(dt) {
       station.update(dt);
+      syncSound();
       story.update();
       if (sleep) {
         sleep.elapsed += dt;
@@ -138,9 +157,8 @@ export function createWorld({ audio, camera, controls, interactions, player, pro
         return;
       }
 
-      keepOutsideCottage(player.position, cottageFootprint);
-      keepOutsideHearth(player.position, hearth.position);
-      keepInsideIsland(player.position);
+      // A rising jump can meet an uphill slope before the controller's landing check.
+      player.position.y = Math.max(player.position.y, floorHeight(player.position.x, player.position.z));
       refreshObjective();
     },
     present(elapsed) {
@@ -154,6 +172,7 @@ export function createWorld({ audio, camera, controls, interactions, player, pro
       sleep?.release();
       sleep = null;
       camera.setObstructions([]);
+      camera.setFloorHeight();
       player.root.rotation.set(0, Math.PI, 0);
       player.root.removeFromParent();
     },

@@ -1,41 +1,21 @@
 import {
-  Box3, BoxGeometry, BufferGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide,
-  ExtrudeGeometry, Float32BufferAttribute, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial,
+  Box3, BoxGeometry, CylinderGeometry, DirectionalLight, DoubleSide, ExtrudeGeometry,
+  FogExp2, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial,
   PlaneGeometry, Scene, Shape, SphereGeometry, TorusGeometry, Vector3,
 } from 'three';
-import { OVERWORLD } from './settings.js';
-
+import { addButterflies, addMist } from './ambience.js';
 import { createAtmosphere } from './atmosphere.js';
+import { addDecorations } from './decorations.js';
 import { batch, dressCottage, plantGarden } from './garden.js';
+import { addLandmarks } from './landmarks.js';
+import { OVERWORLD } from './settings.js';
 import { contactTexture, wovenTexture } from './surfaces.js';
+import { createIsland, floorHeight, walkBounds } from './terrain.js';
 
-const ISLAND_X = 9;
-const ISLAND_Z = 7;
-const EDGE_INSET = 0.6;
 const COTTAGE = new Vector3(-3.7, 0, -3.7);
 const HAMMOCK = new Vector3(3.6, 0, -1.35);
 const HEARTH = new Vector3(-0.15, 0, 0.05);
 const WAKE = new Vector3(0.65, 0, 4.1);
-
-function outline(angle) {
-  return 1 + 0.055 * Math.sin(3 * angle + 0.4) + 0.035 * Math.cos(5 * angle);
-}
-
-export function floorHeight(x, z) {
-  const hill = Math.max(0, 1 - (x / 7) ** 2 - (z / 5.6) ** 2);
-  return 0.24 * hill ** 2;
-}
-
-export function keepInsideIsland(position) {
-  const angle = Math.atan2(position.z / ISLAND_Z, position.x / ISLAND_X);
-  const radius = Math.hypot(position.x / ISLAND_X, position.z / ISLAND_Z);
-  const edge = outline(angle) - EDGE_INSET / ISLAND_Z;
-  if (radius <= edge) return;
-  const previousFloor = floorHeight(position.x, position.z);
-  position.x *= edge / radius;
-  position.z *= edge / radius;
-  position.y += floorHeight(position.x, position.z) - previousFloor;
-}
 
 function material(color, options) {
   return new MeshStandardMaterial({ color, roughness: 0.85, ...options });
@@ -54,61 +34,6 @@ function anchor(parent, point) {
   group.position.y = floorHeight(point.x, point.z);
   parent.add(group);
   return group;
-}
-
-function createIsland(scene) {
-  const segments = 64;
-  const rings = [
-    ...Array.from({ length: 12 }, (_, i) => ({ radius: (i + 1) / 12, drop: 0 })),
-    { radius: 1.025, drop: 0.52 },
-    { radius: 0.54, drop: 3.05 },
-  ];
-  const positions = [0, floorHeight(0, 0), 0];
-  const indices = [];
-  for (const { radius, drop } of rings) {
-    for (let i = 0; i < segments; i++) {
-      const angle = i * Math.PI * 2 / segments;
-      const r = radius * outline(angle);
-      const x = Math.cos(angle) * r * ISLAND_X;
-      const z = Math.sin(angle) * r * ISLAND_Z;
-      positions.push(x, floorHeight(x, z) - drop * (1 + 0.15 * Math.cos(3 * angle)), z);
-    }
-  }
-
-  for (let i = 0; i < segments; i++) indices.push(0, 1 + (i + 1) % segments, 1 + i);
-  for (let ring = 0; ring < rings.length - 1; ring++) {
-    const inner = 1 + ring * segments;
-    const outer = inner + segments;
-    for (let i = 0; i < segments; i++) {
-      const next = (i + 1) % segments;
-      indices.push(inner + i, inner + next, outer + i, inner + next, outer + next, outer + i);
-    }
-  }
-  const bottom = positions.length / 3;
-  positions.push(-0.55, -4.45, 0.3);
-  const lastRing = bottom - segments;
-  for (let i = 0; i < segments; i++) indices.push(lastRing + i, lastRing + (i + 1) % segments, bottom);
-
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  const colors = [];
-  const seafoam = new Color(0x68ab99);
-  const mint = new Color(0x96c19c);
-  const tint = new Color();
-  for (let i = 0; i < positions.length; i += 3) {
-    const x = positions[i], z = positions[i + 2];
-    const pigment = 0.5 + 0.25 * Math.sin(x * 0.87 + z * 0.33) + 0.25 * Math.cos(z * 0.86 - x * 0.12);
-    tint.copy(seafoam).lerp(mint, pigment);
-    colors.push(tint.r, tint.g, tint.b);
-  }
-  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
-  const topCount = segments * (3 + (rings.length - 3) * 6);
-  geometry.addGroup(0, topCount, 0);
-  geometry.addGroup(topCount, segments * 6, 1);
-  geometry.addGroup(topCount + segments * 6, indices.length - topCount - segments * 6, 2);
-  mesh(scene, geometry, [material(0xffffff, { vertexColors: true }), material(0x7fa9a1), material(0x8587a1)]).receiveShadow = true;
 }
 
 function createCottage(scene) {
@@ -234,42 +159,65 @@ function createHearth(scene) {
   return hearth;
 }
 
-export function createScenery({ showContact = true } = {}) {
+export function createScenery({ showContact = true, islandPosition = [0, 0, 0] } = {}) {
   const scene = new Scene();
   scene.name = 'Overworld';
+  const island = new Group();
+  island.name = 'Island scenery';
+  island.position.fromArray(islandPosition);
+  scene.add(island);
   const key = new DirectionalLight(0xffe1c9, 2.0);
   key.position.set(8, 9, 5);
   key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
-  Object.assign(key.shadow.camera, { left: -12, right: 12, top: 10, bottom: -10, near: 0.5, far: 32 });
+  const { maxX, maxZ } = walkBounds;
+  Object.assign(key.shadow.camera, {
+    left: -maxX, right: maxX, top: maxZ + 2, bottom: -maxZ - 2, near: 0.5, far: 38,
+  });
   key.shadow.camera.updateProjectionMatrix();
   key.shadow.normalBias = 0.025;
   key.shadow.intensity = 0.4;
   // The large casters stay put. One bake per island visit keeps their shadows off the frame budget.
   key.shadow.autoUpdate = false;
   key.shadow.needsUpdate = true;
-  scene.add(new HemisphereLight(0xd3ddff, 0xe8c4d5, 1.65), key);
+  scene.add(new HemisphereLight(0xd3ddff, 0xe8c4d5, 1.65));
+  island.add(key, key.target);
   const driftSky = createAtmosphere(scene);
-  createIsland(scene);
-  const cottageBounds = createCottage(scene);
-  const hammock = createHammock(scene);
-  const hearth = createHearth(scene);
-  const driftMotes = plantGarden(scene, floorHeight, outline);
-  const contact = mesh(scene, new PlaneGeometry(1.1, 0.75), new MeshBasicMaterial({
+  scene.fog = new FogExp2(OVERWORLD.fog.color, OVERWORLD.fog.density);
+  createIsland(island);
+  const cottageBounds = createCottage(island);
+  const hammock = createHammock(island);
+  const hearth = createHearth(island);
+  const { fountain, chimes, animateLandmarks } = addLandmarks(island);
+  const driftMotes = plantGarden(island, { fountain, chimes });
+  addDecorations(island);
+  const driftMist = addMist(island);
+  const flutter = addButterflies(island, fountain, chimes);
+  const contact = mesh(island, new PlaneGeometry(1.1, 0.75), new MeshBasicMaterial({
     map: contactTexture(), transparent: true, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
   }));
   contact.visible = showContact;
-  contact.rotation.x = -Math.PI / 2;
+  const planeNormal = new Vector3(0, 0, 1);
+  const normal = new Vector3();
   const wake = WAKE.clone().setY(floorHeight(WAKE.x, WAKE.z));
   return {
-    scene, cottageBounds, hammock, hearth, wake,
+    scene, cottageBounds, hammock, hearth, wake, fountain, chimes,
     bloom: OVERWORLD.bloom,
     animate(elapsed, playerPosition) {
-      const ground = floorHeight(playerPosition.x, playerPosition.z);
-      contact.position.set(playerPosition.x, ground + 0.012, playerPosition.z);
-      contact.material.opacity = Math.max(0.14, 0.66 - (playerPosition.y - ground) * 0.45);
+      if (contact.visible) {
+        const { x, z } = playerPosition;
+        const ground = floorHeight(x, z);
+        normal.set(floorHeight(x - 0.25, z) - floorHeight(x + 0.25, z), 0.5,
+          floorHeight(x, z - 0.25) - floorHeight(x, z + 0.25)).normalize();
+        contact.quaternion.setFromUnitVectors(planeNormal, normal);
+        contact.position.set(x, ground + 0.022, z);
+        contact.material.opacity = Math.max(0.14, 0.66 - (playerPosition.y - ground) * 0.45);
+      }
       driftMotes(elapsed, playerPosition);
+      driftMist(elapsed);
+      flutter(elapsed);
+      animateLandmarks(elapsed);
       driftSky(elapsed);
     },
   };

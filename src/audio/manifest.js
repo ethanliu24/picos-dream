@@ -67,6 +67,7 @@ const overworldManifest = {
   'overworld.music': { category: 'music', volume: 1.4, file: overworldMusic },
   'overworld.ambience.wind': { category: 'ambience', volume: 2.2, file: overworldWind },
   'overworld.ambience.grass': { category: 'ambience', volume: 1.5, file: overworldGrass },
+  'overworld.ambience.fountain': { category: 'ambience', volume: 0.72, file: river },
   'hammock.sleep': { category: 'effects', file: overworldSleep },
 };
 

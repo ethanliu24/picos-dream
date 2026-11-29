@@ -11,6 +11,7 @@ import { createWorldHost } from '../runtime/world-host.js';
 import { canReturn, createProgress, nextDream } from '../state/progress.js';
 import { createHud } from '../ui/hud/hud.js';
 import { createWorldRegistry } from '../worlds/registry.js';
+import { OVERWORLD } from '../worlds/overworld/settings.js';
 import { createSword } from '../shared/props/sword.js';
 import markup from './game.html?raw';
 import './game.css';
@@ -80,7 +81,8 @@ export function createGame({ mount, registry = createWorldRegistry(), initialPro
     camera.follow(player);
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const titleCamera = liveTitle ? display.camera.clone() : null;
-    const titleTarget = new Vector3(0, -0.3, 0);
+    const title = OVERWORLD.title;
+    const titleTarget = new Vector3(...title.cameraTarget);
     let titleScenery;
     let atTitle = liveTitle;
 
@@ -154,12 +156,19 @@ export function createGame({ mount, registry = createWorldRegistry(), initialPro
         if (titleScenery) {
           const time = reducedMotion.matches ? 0 : elapsed;
           const angle = 2.6 + time * 0.07;
-          titleCamera.position.set(Math.sin(angle) * 19, 5.2 + Math.sin(time * 0.2) * 0.65, Math.cos(angle) * 19);
-          titleCamera.lookAt(titleTarget);
           if (titleCamera.aspect !== display.camera.aspect) {
             titleCamera.aspect = display.camera.aspect;
             titleCamera.updateProjectionMatrix();
           }
+          const framing = 1 / Math.min(1, Math.max(0.36, titleCamera.aspect));
+          const distance = title.cameraDistance * framing;
+          titleCamera.position.set(
+            Math.sin(angle) * distance,
+            title.cameraHeight * framing + Math.sin(time * 0.2) * 0.65,
+            Math.cos(angle) * distance,
+          );
+          titleCamera.lookAt(titleTarget);
+          titleScenery.scene.fog.density = title.fogDensity / framing;
           titleScenery.animate(time, titleTarget);
           display.render(titleScenery.scene, titleScenery.bloom, titleCamera);
           return;
@@ -223,7 +232,7 @@ export function createGame({ mount, registry = createWorldRegistry(), initialPro
       try {
         const { createScenery } = await import('../worlds/overworld/scenery.js');
         if (disposed) return;
-        titleScenery = createScenery({ showContact: false });
+        titleScenery = createScenery({ showContact: false, islandPosition: title.islandPosition });
       } catch (error) {
         console.error('Title scenery could not load', error);
       }
