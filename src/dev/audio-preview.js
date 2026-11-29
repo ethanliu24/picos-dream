@@ -34,6 +34,19 @@ export function createAudioPreview({ mount }) {
       <label><input type="radio" name="audio-profile" value="b"> B</label>
       <label><input type="radio" name="audio-profile" value="silent"> Silent</label>
     </fieldset>
+    <fieldset data-fx>
+      <legend>Effects</legend>
+      <label><input type="checkbox" name="lowpass"> Low-pass filter</label>
+      <label>Cutoff (Hz) <input type="number" name="frequency" min="10" max="22050" value="480"></label>
+      <label><input type="checkbox" name="reverb"> Reverb</label>
+      <label>Reverb duration (s) <input type="number" name="duration" min="0.05" max="5" step="0.05" value="1.5"></label>
+      <label>Reverb mix <input type="number" name="reverbMix" min="0" max="1" step="0.05" value="0.3"></label>
+      <label><input type="checkbox" name="delay"> Delay</label>
+      <label>Delay time (s) <input type="number" name="time" min="0.01" max="2" step="0.01" value="0.2"></label>
+      <label>Delay mix <input type="number" name="delayMix" min="0" max="1" step="0.05" value="0.2"></label>
+      <label>Delay feedback <input type="number" name="feedback" min="0" max="0.75" step="0.05" value="0.4"></label>
+      <button type="button" data-action="jump" disabled>Play jump recording</button>
+    </fieldset>
     <fieldset>
       <legend>Local sample</legend>
       <label>Choose audio file <input type="file" accept="audio/*" data-file></label>
@@ -72,6 +85,7 @@ export function createAudioPreview({ mount }) {
   const status = panel.querySelector('[data-status]');
   const counts = panel.querySelector('[data-counts]');
   const fileInput = panel.querySelector('[data-file]');
+  const fxControls = panel.querySelector('[data-fx]');
   const orbit = panel.querySelector('[data-orbit]');
   const marker = panel.querySelector('[data-listener]');
   const camera = new PerspectiveCamera();
@@ -105,8 +119,19 @@ export function createAudioPreview({ mount }) {
     buttons.emitter.disabled = !available;
     buttons.emitter.textContent = emitter ? 'Stop emitter' : 'Start emitter';
     buttons.missing.disabled = !available;
+    buttons.jump.disabled = !available;
     start.disabled = mixer.state === 'running';
     start.textContent = started ? 'Enable sound' : 'Start sound';
+  }
+
+  function fxSettings() {
+    const field = name => fxControls.querySelector(`[name="${name}"]`);
+    const value = name => field(name).valueAsNumber;
+    return {
+      lowpass: field('lowpass').checked ? { frequency: value('frequency') } : null,
+      reverb: field('reverb').checked ? { duration: value('duration'), mix: value('reverbMix') } : null,
+      delay: field('delay').checked ? { time: value('time'), mix: value('delayMix'), feedback: value('feedback') } : null,
+    };
   }
 
   async function changeProfile() {
@@ -120,7 +145,7 @@ export function createAudioPreview({ mount }) {
     pending = draft;
     const profile = {
       music: name === 'silent' ? undefined : `qa.music.${name}`,
-      cues: draft.sample ? ['qa.sample', 'qa.sample.loop', 'qa.missing'] : ['qa.missing'],
+      cues: ['shared.jump', 'qa.missing', ...(draft.sample ? ['qa.sample', 'qa.sample.loop'] : [])],
     };
     status.textContent = 'Preparing audio…';
     try {
@@ -131,6 +156,7 @@ export function createAudioPreview({ mount }) {
       emitter = undefined;
       draft.sample = playable.has('qa.sample');
       owner = draft;
+      profile.fx = fxSettings();
       scope.enter(profile);
       const profileStatus = name === 'silent' ? 'Silent profile active.' : `Profile ${name.toUpperCase()} active.`;
       status.textContent = url && !draft.sample ? `${profileStatus} This sample could not be decoded.` : profileStatus;
@@ -170,11 +196,13 @@ export function createAudioPreview({ mount }) {
   }, options);
   panel.addEventListener('change', event => {
     if (event.target.name === 'audio-profile') void changeProfile();
+    if (fxControls.contains(event.target)) owner?.scope.setFx(fxSettings());
   }, options);
   panel.addEventListener('click', event => {
     const action = event.target.closest('[data-action]')?.dataset.action;
     if (!action || !owner) return;
     switch (action) {
+      case 'jump': owner.scope.play('shared.jump'); break;
       case 'sample': owner.scope.play('qa.sample'); break;
       case 'loop': loop = owner.scope.play('qa.sample.loop'); break;
       case 'stop': loop?.stop(); loop = undefined; break;

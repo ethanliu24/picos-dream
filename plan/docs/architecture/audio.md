@@ -14,12 +14,13 @@ The original recordings are a core game deliverable. The author owns the phone t
 
 Use native Web Audio for decoded files, oscillators and position in the same AudioContext. Three supplies camera/world transforms each frame. A separate Three audio listener/context is unnecessary. audio.unlock() creates/resumes the context inside the Start button gesture. Suspended or denied audio leaves the game playable with a visible Enable sound control. On visibility loss suspend; resume only when allowed. Never replay a backlog of effects.
 
-Path: BufferSource or oscillator → optional filter → per-voice gain/envelope → optional PannerNode → category gain → master gain → destination. Categories music, ambience and effects; UI/combat are cue families in effects. Stereo music stays centred; use mono positional samples, modest distance rolloff and update listener position/forward/up from the camera. Ramp master and category controls over 30 ms. Stop releases envelopes before disconnecting nodes.
+Path: BufferSource or oscillator → optional filter → per-voice gain/envelope → optional PannerNode → category gain → optional world FX → master gain → destination. Categories music, ambience and effects; UI/combat are cue families in effects. App-owned effects bypass world FX and still follow the Effects volume. Stereo music stays centred; use mono positional samples, modest distance rolloff and update listener position/forward/up from the camera. Ramp master and category controls over 30 ms. Stop releases envelopes before disconnecting nodes.
 
 | Public call | Contract |
 |---|---|
 | prepare(profile, signal) | Profile lists reusable cue IDs and world music/ambience. Manifest maps each ID to a relative file key or a procedural recipe, category, gain, loop, optional loop points, optional fallback. Many IDs can use the same buffer. |
-| enter(profile) | Start its ambient loops and music. Crossfade old and new music with separate voice gains over ~0.8 s. Keep common music if the ID matches. Fade old ambience out. |
+| enter(profile) | Start its ambient loops and music and apply optional `profile.fx` settings. Crossfade old and new music with separate voice gains over ~0.8 s. Keep common music if the ID matches. Fade old ambience out. |
+| setFx(settings) | Replace the active world’s FX settings while its sounds keep playing. Use `null` to clear. The mixer crossfades to the new configuration and clears FX on world exit. |
 | play(id, {position?, loop?, gain?}) → handle | New one-shot source per play. handle.stop(fadeSeconds) and handle.setPosition(vec3). Resolve the cue from the manifest so changing a file never changes world logic. |
 | setVolume(categoryOrMaster, value) | Clamp 0–1. Keep settings for the session. |
 | leave(owner) / dispose() | Stop owner loops, positional emitters and unneeded one-shots. Mixer retains only a fading music tail until transition completes; stop/disconnect on ended or timeout of active audio clock. Dispose closes the context and releases all decoded buffers. |

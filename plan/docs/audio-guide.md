@@ -54,7 +54,8 @@ A profile supports one music cue and any number of ambience cues. Use a single a
 | API | Where to call it | Behaviour |
 | --- | --- | --- |
 | `audio.prepare(profile, signal)` | World `prepare(signal)` | Loads the union of `profile.music`, `profile.ambience`, and `profile.cues` for this world. Resolves to a Set of resolved IDs on a successful live scope. Use it for every file-backed sound the world can trigger. |
-| `audio.enter(profile)` | World `enter()`, or when switching beds within the world | Selects music and ambience. Can switch between already prepared cue IDs. Omit `music` for silence or use an empty `ambience` array to fade the old bed. |
+| `audio.enter(profile)` | World `enter()`, or when switching beds within the world | Selects music, ambience and optional `profile.fx` settings. Can switch between already prepared cue IDs. Omit `music` for silence or use an empty `ambience` array to fade the old bed. |
+| `audio.setFx(settings)` | Active world | Replaces the effect configuration for sounds already playing and new sounds. Pass `null` to clear it. |
 | `audio.play(id, { position, loop, gain })` | World action, update, or story code | Starts immediately and returns a handle. All options are optional. `position` is a Three.js world-space vector or an object with `x`, `y`, and `z`. `loop` overrides the cue’s default. `gain` multiplies the cue’s gain. |
 | `handle.stop(fadeSeconds)` | End of a manual loop or an interrupted sound | Fades out the voice. Default release is 0.15 s. |
 | `handle.setPosition(point)` | While a positional emitter is moving | Moves a voice that was started with `position`. Keep the handle and provide a fresh world-space point when the emitter moves. |
@@ -64,7 +65,25 @@ A profile supports one music cue and any number of ambience cues. Use a single a
 | `audio.scope(owner)`, `audio.leave(owner)`, `audio.dispose()` | Runtime ownership | The world host supplies each world its scoped `audio`, retires the scope on travel, and cleans up its voices. The app disposes the mixer at session end. |
 | `audio.ensureProfile(owner)`, `audio.fadeMusic()` | World host | The host supplies an empty profile if a world has no profile after entering. On a failed travel attempt it fades music out. |
 
-Use the world-scoped `audio` from `createWorld({ audio, ... })` or pass it to its local story module. The world’s scope exposes `prepare`, `enter`, and `play`. The app mixer exposes those same calls with app ownership. An effect attempted before playback is running or after the owning world leaves yields a silent handle, with the same `stop` and `setPosition` methods. One-shots are dropped while sound is unavailable. A selected background profile can start when sound becomes available, and the mixer suspends while the tab is hidden.
+Use the world-scoped `audio` from `createWorld({ audio, ... })` or pass it to its local story module. The world’s scope exposes `prepare`, `enter`, `play`, and `setFx`. The app mixer exposes those same calls with app ownership. An effect attempted before playback is running or after the owning world leaves yields a silent handle, with the same `stop` and `setPosition` methods. One-shots are dropped while sound is unavailable. A selected background profile can start when sound becomes available, and the mixer suspends while the tab is hidden.
+
+### Configure world effects
+
+Pass settings as `profile.fx` to apply them when a world enters, or pass them to `audio.setFx(settings)` while the world is active. Each effect is optional. Use only the keys for the effects you want.
+
+```js
+audio.setFx({
+  lowpass: { frequency: 1300, q: -3 },
+  reverb: { duration: 1.5, decay: 3, mix: 0.3 },
+  delay: { time: 0.2, feedback: 0.4, mix: 0.2 },
+});
+```
+
+- **Low-pass** takes a cutoff `frequency` in Hz and an optional resonance `q` in dB. It filters the entire signal before any reverb or delay.
+- **Reverb** takes an optional tail `duration` in seconds, a `decay` curve, and a wet `mix`. Higher decay values make the tail fall off faster.
+- **Delay** takes an optional echo `time` in seconds, `feedback` for repeats, and a wet `mix`. Feedback defaults to zero for a single echo and is capped at 0.75.
+
+Reverb and delay run in parallel. Each mix is a fraction from 0 to 1. Their combined mix reduces the level of the direct signal, and the mixer scales the wet levels proportionally if their sum exceeds 1. On configuration changes the graph crossfades and playing sources keep their position. Use configuration changes for events such as entering an area. In **Audio** QA, turn effects on and off independently while playing the jump recording or a local loop.
 
 ### Cue fields
 
@@ -128,7 +147,7 @@ if (previous < 0.32 && elapsed >= 0.32) {
 
 Create `soundPoint` once as a `Vector3` for that sequence. Use the same marker to drive the on-screen action when possible. The comparison catches skipped threshold values and fires once per run. Keep the cue in the same sequence rather than scheduling a separate timer. For reactive events such as a collision, use the accepted event branch directly. Story and control flow can continue immediately after `play`, even if playback is unavailable.
 
-Use mono exports for positional emitters. A one-shot samples its position when played. To follow a moving emitter, store the loop’s handle and call `setPosition(emitter.getWorldPosition(soundPoint))` in its update or presentation method. Start the loop once, stop it when the action ends, and clear the stored handle so the next action can start it again. World retirement also stops its remaining voices. Leave `position` unset for centered sounds such as music, menu clicks, and dialogue heard at a consistent level. A Water surface-to-underwater bed change can use two prepared files and a new `audio.enter` profile on the shoreline transition. The current mixer has no public per-voice filter control for a playing file.
+Use mono exports for positional emitters. A one-shot samples its position when played. To follow a moving emitter, store the loop’s handle and call `setPosition(emitter.getWorldPosition(soundPoint))` in its update or presentation method. Start the loop once, stop it when the action ends, and clear the stored handle so the next action can start it again. World retirement also stops its remaining voices. Leave `position` unset for centered sounds such as music, menu clicks, and dialogue heard at a consistent level.
 
 ### App-wide UI sounds
 
