@@ -1,5 +1,17 @@
 // Adjust these values to tune Water. A multiplier of 1 uses the full shader effect.
 export const WATER = {
+  audio: {
+    underwaterFx: {
+      lowpass: { frequency: 600 },
+      reverb: { duration: 1.5, decay: 1.2, mix: 0.8 },
+    },
+    // Gap between heartbeat repeats in milliseconds, by presented clue count.
+    nervousLevel: {
+      1: 850,
+      2: 350,
+      3: 100,
+    },
+  },
   lighting: {
     direction: [-0.38, 0.58, -0.72],
     sunColor: '#fff1d6',

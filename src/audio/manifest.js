@@ -20,10 +20,24 @@ import potIgnition from '../assets/earth/audio/ignition.mp3?url';
 import bobTouch from '../assets/earth/audio/bob-touch.mp3?url';
 import bobDrop from '../assets/earth/audio/bob-drop.mp3?url';
 
+// water
+import waterMusic from '../assets/water/audio/music.mp3?url';
+import waterWaves from '../assets/water/audio/waves.mp3?url';
+import waterSeagulls from '../assets/water/audio/seagulls.mp3?url';
+import seal from '../assets/water/audio/seal.mp3?url';
+import sailBoat from '../assets/water/audio/boat.mp3?url';
+import surfBoard from '../assets/water/audio/surf-board.mp3?url';
+import faucetFill from '../assets/water/audio/water-fill.mp3?url';
+import clamBubble from '../assets/water/audio/bubbles.mp3?url';
+import tealWhistle from '../assets/water/audio/whistle.mp3?url';
+import tealExposed from '../assets/water/audio/teal-exposed.mp3?url';
+import tealHeartbeat from '../assets/water/audio/heartbeat.mp3?url';
+
 // shared
 import selection from '../assets/shared/audio/selection.mp3?url';
 import jump from '../assets/shared/audio/jump.mp3?url';
 import obtain from '../assets/shared/audio/obtain.mp3?url';
+import campfire from '../assets/shared/audio/campfire.mp3?url';
 
 // File-backed cue volume uses 1 for the original level. Values above 1 boost it.
 const overworldManifest = {
@@ -51,16 +65,31 @@ const earthManifest = {
   'pot.ignite': { category: 'effects', file: potIgnition },
 }
 
+const waterManifest = {
+  'water.music': { category: 'music', file: waterMusic },
+  'water.ambience.waves': { category: 'ambience', file: waterWaves },
+  'water.ambience.seagulls': { category: 'ambience', file: waterSeagulls },
+  'water.ambience.seal': { category: 'ambience', file: seal },
+  'water.ambience.sail-boat': { category: 'ambience', file: sailBoat },
+  'water.ambience.surf-board': { category: 'ambience', file: surfBoard },
+  'faucet.fill': { category: 'effects', file: faucetFill },
+  'clam.bubble': { category: 'effects', file: clamBubble },
+  'teal.whistle': { category: 'effects', file: tealWhistle },
+  'teal.heartbeat': { category: 'effects', volume: 1.7, file: tealHeartbeat },
+  'teal.exposed': { category: 'effects', volume: 1.3, file: tealExposed },
+}
+
 const sharedManifest = {
   'shared.interaction': { category: 'effects', volume: 0.8, file: selection },
   'shared.jump': { category: 'effects', volume: 0.8, file: jump },
   'shared.obtain': { category: 'effects', file: obtain },
+  'shared.campfire': { category: 'effects', volume: 1.26, file: campfire },
 };
 
 export const audioManifest = {
-  'water.shell-siren': { category: 'effects', gain: 0.32, synth: { type: 'sawtooth', hz: 226, filterHz: 620, duration: 0.85 } },
   ...overworldManifest,
   ...fireManifest,
   ...earthManifest,
+  ...waterManifest,
   ...sharedManifest,
 };

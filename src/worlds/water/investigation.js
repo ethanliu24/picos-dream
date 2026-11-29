@@ -83,7 +83,7 @@ function buildClues(scene) {
   };
 }
 
-export function createInvestigation({ scene, shore, player, camera, ui, signal, progress, onResolve }) {
+export function createInvestigation({ scene, shore, player, camera, ui, signal, progress, audio, onResolve }) {
   const { teal, station } = shore;
   const { points, crab, claw, cup, whistle, gold, witness } = buildClues(scene);
   const found = new Set();
@@ -134,6 +134,16 @@ export function createInvestigation({ scene, shore, player, camera, ui, signal, 
   }
 
   async function confront() {
+    let heartbeat;
+    function setNervousLevel(level) {
+      heartbeat?.stop(0);
+      heartbeat = audio.play('teal.heartbeat', {
+        loop: true,
+        delay: WATER.audio.nervousLevel[level],
+      });
+      teal.react(level);
+    }
+
     camera.shot({
       eye: station.clone().add(new Vector3(1.8, 2.15, 3.1)),
       lookAt: station.clone().add(new Vector3(0, 1.6, 0)),
@@ -144,7 +154,7 @@ export function createInvestigation({ scene, shore, player, camera, ui, signal, 
         if (found.has('whistle') && !deniedWhistle) options.unshift({ id: 'whistle', label: 'Show Teal the whistle' });
         const choice = await ui.choose({ prompt: 'Talk to Teal', options }, signal);
         if (choice === 'whistle') {
-          teal.react(1);
+          setNervousLevel(1);
           await showWhistle([WHISTLE_DENIAL]);
           deniedWhistle = true;
         } else if (choice === 'accuse') {
@@ -153,6 +163,7 @@ export function createInvestigation({ scene, shore, player, camera, ui, signal, 
         return;
       }
 
+      if (presented.size > 0) setNervousLevel(presented.size);
       await speak(['Ah, back again! Find anything?']);
       while (presented.size < EVIDENCE.length) {
         const remaining = EVIDENCE.filter(({ id }) => !presented.has(id));
@@ -160,16 +171,18 @@ export function createInvestigation({ scene, shore, player, camera, ui, signal, 
         if (choice === leave.id) return;
         const evidence = remaining.find(({ id }) => id === choice);
         if (!evidence) return;
-        teal.react(presented.size + 1);
+        setNervousLevel(presented.size + 1);
         if (choice === 'whistle') await showWhistle([evidence.reply]);
         else await speak([evidence.reply]);
         presented.add(choice);
       }
 
+      audio.play('teal.exposed');
       teal.confess();
       await speak(CONFESSION);
       if (progress.apply('clearBeach').changed) onResolve();
     } finally {
+      heartbeat?.stop();
       teal.settle();
       if (!signal.aborted) camera.releaseShot();
     }

@@ -190,7 +190,7 @@ function createCampfire(scene) {
     bench.rotation.set(Math.PI / 2, 0, angle);
   }
 
-  return (elapsed) => {
+  function animate(elapsed) {
     flames.forEach((flame, i) => {
       const flicker = 1 + Math.sin(elapsed * (9 + i * 3.7) + i) * 0.14;
       flame.scale.set(flame.userData.size, flame.userData.size * flicker, flame.userData.size);
@@ -198,7 +198,9 @@ function createCampfire(scene) {
     });
 
     light.intensity = 14 + Math.sin(elapsed * 11) * 2.5;
-  };
+  }
+
+  return { animate, position: camp.localToWorld(new THREE.Vector3(0, 0.5, 0)) };
 }
 
 function createSurfboards(scene) {
@@ -336,7 +338,7 @@ export function createBeach(scene) {
     createParasolSet(scene, angle, FABRICS[(i + 1) % FABRICS.length], i);
   });
 
-  const animateFire = createCampfire(scene);
+  const campfire = createCampfire(scene);
 
   createSurfboards(scene);
   createSandcastle(scene);
@@ -344,5 +346,5 @@ export function createBeach(scene) {
   createFestoons(scene);
   createWaymarkers(scene);
 
-  return { animate: animateFire };
+  return { animate: campfire.animate, campfirePosition: campfire.position };
 }

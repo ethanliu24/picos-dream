@@ -28,6 +28,12 @@ function onPier({ x, y, z }) {
     y >= deck.y && x >= deck.minX && x <= deck.maxX && z >= deck.minZ && z <= deck.maxZ);
 }
 
+const AUDIO = {
+  music: 'water.music',
+  ambience: ['water.ambience.waves', 'water.ambience.seagulls', 'water.ambience.seal', 'water.ambience.sail-boat', 'water.ambience.surf-board'],
+  cues: ['faucet.fill', 'clam.bubble', 'teal.whistle', 'teal.exposed', 'teal.heartbeat', 'shared.campfire'],
+}
+
 const WORLD_INFO = {
   world: 'Water',
   name: 'Lux Cove',
@@ -48,7 +54,8 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
   createFlora(scene, time);
   createReef(scene, time);
 
-  const animated = [createBeach(scene), createLandmarks(scene, time), createCreatures(scene)];
+  const beach = createBeach(scene);
+  const animated = [beach, createLandmarks(scene, time), createCreatures(scene)];
   const shore = buildShore(scene);
   const faucetFill = createFaucetFill(scene, shore.faucetOutlet);
   const finish = WATER.lighting.finish.enabled ? createFinishPass(WATER.lighting.finish) : null;
@@ -79,6 +86,7 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
   const entryClipDistance = viewCamera.far;
   let pot;
   let filling;
+  let underwater = false;
   let bubbleTime = 0;
   let releaseClam;
   let announcing = false;
@@ -86,7 +94,7 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
   let shoreBlocked = false;
   scene.add(ring);
   const investigation = createInvestigation({
-    scene, shore, player, camera, ui, signal, progress,
+    scene, shore, player, camera, ui, signal, progress, audio,
     onResolve() {
       refreshBeach();
       guide();
@@ -170,9 +178,14 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
           seconds: Math.min(0.32, duration * 0.25),
         });
         faucetFill.update(pot, shape, 0, 0);
-        await new Promise(resolve => {
-          filling = { shape, duration, elapsed: 0, resolve };
-        });
+        const fillSound = audio.play('faucet.fill', { position: outlet });
+        try {
+          await new Promise(resolve => {
+            filling = { shape, duration, elapsed: 0, resolve };
+          });
+        } finally {
+          fillSound.stop(0.08);
+        }
         if (signal.aborted) return;
       }
       faucetFill.stop();
@@ -184,7 +197,7 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
       refreshBeach();
       if (!changed) return;
       announcing = true;
-      audio?.play('water.shell-siren');
+      audio.play('teal.whistle');
       camera.shot({
         eye: shore.station.clone().add(new Vector3(2.3, 2.5, 4.5)),
         lookAt: shore.station.clone().add(new Vector3(0, 1.35, 0)),
@@ -206,7 +219,7 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
     bloom: WATER.lighting.bloom,
     postProcess: finish ? { pass: finish.pass } : undefined,
     surfaces,
-    prepare() {},
+    prepare: (signal) => audio.prepare(AUDIO, signal),
     enter() {
       const { shape, phase } = progress.read().pot;
       if (shape && (phase === 'empty' || phase === 'filled')) {
@@ -235,6 +248,7 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
         enabled: () => progress.read().pot.phase === 'filled' && bubbleTime === 0,
         run() {
           releaseClam = controls.acquire('story');
+          audio.play('clam.bubble');
           camera.shot({
             eye: shore.clam.clone().add(new Vector3(2.8, 1.75, 3.6)),
             lookAt: new Vector3().lerpVectors(shore.clam, player.position, 0.5).add(new Vector3(0, 0.52, 0)),
@@ -250,6 +264,9 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
         }),
       }));
       unregister.push(...investigation.register(interactions, () => shore.barrier.visible, () => bubbleTime === 1));
+      audio.enter(AUDIO);
+      audio.play('teal.exposed');
+      audio.play('shared.campfire', { position: beach.campfirePosition, loop: true });
     },
     reveal() {
       ui.banner.activate(WORLD_INFO);
@@ -289,6 +306,11 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
       time.value = elapsed;
       for (const part of animated) part.animate(elapsed);
       const submerged = atmosphere.update(viewCamera.position, player.position);
+      const listenerUnderwater = submerged > 0.5;
+      if (listenerUnderwater !== underwater) {
+        underwater = listenerUnderwater;
+        audio.setFx(underwater ? WATER.audio.underwaterFx : null);
+      }
       finish?.update(viewCamera, elapsed, submerged, SUN_DIRECTION);
       sky.update(viewCamera.position, submerged);
       ocean.update(viewCamera.position, submerged);
