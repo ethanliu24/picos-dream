@@ -3,7 +3,7 @@ import { createRandom } from '../../shared/helpers/random.js';
 import { EARTH } from './settings.js';
 import { heightAt } from './terrain.js';
 
-export function addTumbleweed(scene) {
+export function addTumbleweed(scene, audio) {
   const cfg = EARTH.tumbleweed;
   const random = createRandom(EARTH.seed + 81);
   const twigs = [];
@@ -26,6 +26,7 @@ export function addTumbleweed(scene) {
     weed.visible = false;
     scene.add(weed);
     let next, start, lane, size, speed, startX;
+    let movementLoop;
     return time => {
       if (!weed.visible) {
         const first = start === undefined;
@@ -46,11 +47,18 @@ export function addTumbleweed(scene) {
       const x = startX + travel;
       if (x > edge) {
         weed.visible = false;
+        movementLoop?.stop();
+        movementLoop = undefined;
         next = time + cfg.pause[0] + Math.random()*(cfg.pause[1]-cfg.pause[0]);
         return;
       }
       const z = lane+.6*Math.sin(travel*.22);
       weed.position.set(x,heightAt(x,z)+size+.09*Math.abs(Math.sin(travel*2)),z);
+      if (movementLoop) {
+        movementLoop.setPosition(weed.position);
+      } else {
+        movementLoop = audio.play('tumbleweed.move', { position: weed.position, loop: true, delay: 5000 });
+      }
       weed.rotation.set(.16*Math.sin(travel),0,-travel/size);
     };
   }

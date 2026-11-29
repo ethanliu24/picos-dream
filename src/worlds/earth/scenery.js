@@ -118,7 +118,7 @@ function lightVeil() {
   });
 }
 
-export function dressBasin(scene) {
+export function dressBasin(scene, audio) {
   const clock={value:0};
   const { terrain, light, gems, dust: dustSettings } = EARTH;
   const sites = createSites();
@@ -168,7 +168,7 @@ export function dressBasin(scene) {
   arch.computeVertexNormals();
   const animateCaravan = addCaravan(scene, sites.reserve);
   const animateKites = addKites(scene);
-  const animateTumbleweed = addTumbleweed(scene);
+  const animateTumbleweed = addTumbleweed(scene, audio);
   addFormations(scene, sites, mesa, arch, rock, place);
 
   const quartz=new LatheGeometry([[0,-.53],[.21,-.19],[.24,.31],[.16,.48],[0,.83]].map(([x,y])=>new Vector2(x,y)),6).toNonIndexed();

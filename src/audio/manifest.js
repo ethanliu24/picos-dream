@@ -20,6 +20,8 @@ import vultures from '../assets/earth/audio/vultures.mp3?url';
 import potIgnition from '../assets/earth/audio/ignition.mp3?url';
 import bobTouch from '../assets/earth/audio/bob-touch.mp3?url';
 import bobDrop from '../assets/earth/audio/bob-drop.mp3?url';
+import spinner from '../assets/earth/audio/spinner.mp3?url';
+import tumbleweed from '../assets/earth/audio/tumbleweed.mp3?url';
 
 // water
 import waterMusic from '../assets/water/audio/music.mp3?url';
@@ -63,6 +65,8 @@ const earthManifest = {
   'earth.ambience.desert': { category: 'ambience', volume: 2, file: earthDesert },
   'earth.ambience.camels': { category: 'ambience', file: camels },
   'earth.ambience.vultures': { category: 'ambience', file: vultures },
+  'spinner.spin': { category: 'effects', file: spinner },
+  'tumbleweed.move': { category: 'effects', file: tumbleweed },
   'bob.touch': { category: 'effects', volume: 1.3, file: bobTouch },
   'bob.drop': { category: 'effects', volume: 0.85, file: bobDrop },
   'pot.ignite': { category: 'effects', volume: 1.3, file: potIgnition },

@@ -14,7 +14,7 @@ const ARRIVAL = new Vector3(0, 0, 4.8);
 const AUDIO = {
   music: 'earth.music',
   ambience: ['earth.ambience.desert', 'earth.ambience.camels', 'earth.ambience.vultures'],
-  cues: ['bob.touch', 'bob.drop', 'pot.ignite'],
+  cues: ['bob.touch', 'bob.drop', 'pot.ignite', 'spinner.spin', 'tumbleweed.move'],
 };
 
 const WORLD_INFO = {
@@ -26,7 +26,7 @@ const WORLD_INFO = {
 export function createWorld({ canvas, player, camera, controls, interactions, ui, signal, progress, travel, audio }) {
   const scene = new Scene();
   scene.name = 'Earth';
-  const basin = dressBasin(scene);
+  const basin = dressBasin(scene, audio);
   const { radius } = EARTH.terrain;
   const bob = createBob();
   const { x, z } = EARTH.bobStart;
@@ -34,10 +34,13 @@ export function createWorld({ canvas, player, camera, controls, interactions, ui
   const reaction = createReaction();
   const ring = createReturnRing(ARRIVAL);
   let phase = 'meet';
+  let spinnerLoop;
   const wheel = createWheel({
     canvas, controls, camera,
     onShape: reaction.pop,
     onFinish(shape) {
+      spinnerLoop?.stop();
+      spinnerLoop = undefined;
       phase = 'wet';
       player.root.visible = true;
       potStory.shaped(shape);
@@ -108,6 +111,7 @@ export function createWorld({ canvas, player, camera, controls, interactions, ui
           player.root.visible = false;
           ui.objective('');
           wheel.start(bob.root);
+          spinnerLoop = audio.play('spinner.spin', { loop: true });
         },
       }));
       audio.enter(AUDIO);
@@ -134,6 +138,8 @@ export function createWorld({ canvas, player, camera, controls, interactions, ui
       if (phase !== 'shape' && phase !== 'wet') bob.animate(elapsed, phase === 'carry');
     },
     exit() {
+      spinnerLoop?.stop();
+      spinnerLoop = undefined;
       for (const remove of unregister) remove();
       wheel.exit();
       potStory.exit();
