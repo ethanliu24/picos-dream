@@ -2,6 +2,10 @@
 export const CAVE = {
   bloom: { strength: 0.22, radius: 0.78, threshold: 0.94 },
   arrival: { x: 0, z: 10 },
+  audioFx: {
+    reverb: { duration: 3.8, decay: 2.15, mix: 0.48 },
+    delay: { time: 0.34, feedback: 0.51, mix: 0.29 },
+  },
   radius: 52, vaultHeight: 20, relief: 4.8, seed: 19231,
   slate: 0x566371, seam: 0xb6c6d0,
   gems: {

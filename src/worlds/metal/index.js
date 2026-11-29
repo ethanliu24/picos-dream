@@ -30,6 +30,14 @@ const OBSTACLES = [
 ];
 const CELL_TIME = 0.065;
 const CONDUIT_TIME = 0.8;
+const STATUE_VOICE = new Vector3(CAVE.statue.x, 4, CAVE.statue.z);
+const SWORD_POINT = new Vector3(SWORD_PEDESTAL.x, SWORD_PEDESTAL.height, SWORD_PEDESTAL.z);
+const AUDIO = {
+  music: 'metal.music',
+  ambience: ['shared.river', 'metal.ambience.waterdrops', 'metal.ambience.rockfall', 'metal.ambience.growl'],
+  cues: ['shared.obtain', 'bat.swarm', 'pipe.move', 'gold.flow', 'statue.glow'],
+  fx: CAVE.audioFx,
+};
 
 function keepOutside(position) {
   const playerRadius = 0.26;
@@ -51,7 +59,7 @@ const WORLD_INFO = {
   objective: 'Obtain object to stir soup',
 };
 
-export function createWorld({ canvas, viewCamera, camera, controls, interactions, player, progress, signal, travel, ui }) {
+export function createWorld({ canvas, viewCamera, camera, controls, interactions, player, progress, signal, travel, ui, audio }) {
   const scene = new Scene();
   scene.name = 'Metal';
   const sway = CAVE.sway.strength > 0 ? { pass: createSwayPass() } : null;
@@ -75,6 +83,10 @@ export function createWorld({ canvas, viewCamera, camera, controls, interactions
   let route;
   let shown = 0;
   let lit = false;
+  let exploring = false;
+  let swarmVoice;
+
+  const playPipe = position => audio.play('pipe.move', { position });
 
   function clinkShot() {
     camera.shot({
@@ -112,6 +124,7 @@ export function createWorld({ canvas, viewCamera, camera, controls, interactions
           return;
         }
         cavern.sword.visible = false;
+        audio.play('shared.obtain', { position: SWORD_POINT });
         showReturn();
       } else {
         await say(EXPLANATION);
@@ -142,7 +155,7 @@ export function createWorld({ canvas, viewCamera, camera, controls, interactions
   }
 
   function click(event) {
-    if (phase !== 'puzzle' || elapsed < 0.45 || !board.rotateAtPointer(event, canvas, viewCamera)) return;
+    if (phase !== 'puzzle' || elapsed < 0.45 || !board.rotateAtPointer(event, canvas, viewCamera, playPipe)) return;
     route = board.connectedPath();
     if (!route) return;
     phase = 'flow';
@@ -163,6 +176,7 @@ export function createWorld({ canvas, viewCamera, camera, controls, interactions
     phase = 'forge';
     elapsed = 0;
     lit = true;
+    audio.play('gold.flow', { loop: true, position: cavern.forge });
     player.root.visible = true;
     camera.shot({
       eye: cavern.forge.clone().add(new Vector3(0.55, 1.95, 4.75)),
@@ -180,7 +194,7 @@ export function createWorld({ canvas, viewCamera, camera, controls, interactions
       floorHeight, constrainMovement: constrainToCave, safeSpawn: ARRIVAL,
       walkBounds: WALK_BOUNDS,
     },
-    prepare() {},
+    prepare: signal => audio.prepare(AUDIO, signal),
     enter() {
       player.teleport(ARRIVAL);
       player.root.rotation.set(0, Math.PI, 0);
@@ -194,6 +208,8 @@ export function createWorld({ canvas, viewCamera, camera, controls, interactions
       } else {
         ring.material.color.setHex(0xb99c58);
       }
+      audio.enter(AUDIO);
+      audio.play('statue.glow', { position: STATUE_VOICE, loop: true });
       canvas.addEventListener('click', click, { signal });
       unregister.push(
         interactions.register({
@@ -213,7 +229,8 @@ export function createWorld({ canvas, viewCamera, camera, controls, interactions
     reveal() {
       if (phase === 'complete') ui.banner.activate(WORLD_INFO);
     },
-    update(dt) {
+    update(dt, { mode }) {
+      exploring = mode === 'explore';
       keepOutside(player.position);
       elapsed += dt;
       if (phase === 'arrival' && elapsed >= 0.55) {
@@ -245,8 +262,15 @@ export function createWorld({ canvas, viewCamera, camera, controls, interactions
       clink.animate(time, phase);
       board.animateFlow(time);
       cavern.animate(time, lit);
-      updateBats(dt, player.position, camera.yaw,
-        roaming.has(phase) && controls.mode === 'explore' && !reducedMotion?.matches);
+      const swarm = updateBats(dt, player.position, camera.yaw,
+        exploring && roaming.has(phase) && !reducedMotion?.matches);
+      if (swarm) {
+        swarmVoice ??= audio.play('bat.swarm', { position: swarm });
+        swarmVoice.setPosition(swarm);
+      } else if (swarmVoice) {
+        swarmVoice.stop(0.5);
+        swarmVoice = undefined;
+      }
     },
     exit() {
       for (const remove of unregister) remove();

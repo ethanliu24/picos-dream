@@ -125,7 +125,7 @@ export function createPipeBoard() {
     outletPoint: () => outlet.getWorldPosition(new Vector3()),
     animateFlow(time) { energy.emissiveIntensity = CAVE.pipeFlow.emission * (1 + Math.sin(time * 8) * CAVE.pipeFlow.pulse); },
     rotate,
-    rotateAtPointer(event, canvas, camera) {
+    rotateAtPointer(event, canvas, camera, onRotate) {
       const rect = canvas.getBoundingClientRect();
       if (event.clientX < rect.left || event.clientX >= rect.right ||
           event.clientY < rect.top || event.clientY >= rect.bottom) return false;
@@ -135,8 +135,10 @@ export function createPipeBoard() {
       ray.setFromCamera(pointer, camera);
       const [hit] = ray.intersectObject(hitArea, false);
       if (!hit) return false;
-      const point = hitArea.worldToLocal(hit.point);
-      return rotate(Math.floor(ROWS / 2 - point.y) + 1, Math.floor(point.x + COLUMNS / 2) + 1);
+      const point = hitArea.worldToLocal(hit.point.clone());
+      const changed = rotate(Math.floor(ROWS / 2 - point.y) + 1, Math.floor(point.x + COLUMNS / 2) + 1);
+      if (changed) onRotate?.(hit.point);
+      return changed;
     },
     connectedPath() {
       return tracePath((row, column) => {

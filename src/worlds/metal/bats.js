@@ -9,6 +9,7 @@ import { constrainToCave, floorHeight } from './terrain.js';
 const MAX_BATS = 15;
 const PASS_SECONDS = 5.4;
 const PASS_REACH = 17;
+const SPAWN_DISTANCE = 6;
 const CRUISE_HEIGHT = 3.15;
 const FLOOR_CLEARANCE = 2.7;
 const TAU = Math.PI * 2;
@@ -68,14 +69,14 @@ export function createBatSwarm(scene, masonry) {
 
   const center = new Vector3();
   const target = new Vector3();
-  let wait = 3;
+  let wait = 1.2;
   let age = 0;
   let heading;
   let turn;
   let altitude;
 
   function launch(position, yaw) {
-    age = 0;
+    age = PASS_SECONDS * (PASS_REACH - SPAWN_DISTANCE) / (2 * PASS_REACH);
     wait = random(8, 13);
     target.copy(position);
     altitude = position.y + CRUISE_HEIGHT;
@@ -120,6 +121,8 @@ export function createBatSwarm(scene, masonry) {
     constrainToCave(center);
     const tangent = heading + Math.atan(turn * 2.5 * TAU * Math.cos(progress * TAU) / (2 * PASS_REACH));
     const spread = 0.8 + 0.25 * Math.sin(progress * Math.PI);
+    let totalHeight = 0;
+    let visibleCount = 0;
     for (const bat of bats) {
       if (!bat.root.visible) continue;
       const eddy = bat.angle + 2.7 * age;
@@ -132,11 +135,15 @@ export function createBatSwarm(scene, masonry) {
       const cruise = Math.max(altitude, floorHeight(x, z) + FLOOR_CLEARANCE);
       const clearance = nearWall * Math.max(0, masonry.height + 1.8 - cruise);
       const y = cruise + clearance + bat.height + 0.42 * Math.sin(eddy) + 0.2 * Math.sin(progress * TAU);
+      totalHeight += y;
+      visibleCount++;
       const flap = 0.82 * Math.sin(age * bat.wingSpeed + bat.wingPhase);
       bat.root.position.set(x, y, z);
       bat.root.rotation.set(-0.12 * Math.cos(eddy), tangent - 0.28 * Math.sin(eddy), 0.23 * Math.cos(eddy), 'YXZ');
       bat.left.rotation.z = -flap;
       bat.right.rotation.z = flap;
     }
+    center.y = totalHeight / visibleCount;
+    return center;
   };
 }

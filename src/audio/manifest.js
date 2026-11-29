@@ -1,3 +1,11 @@
+import metalMusic from '../assets/metal/audio/music.mp3';
+import metalGrowl from '../assets/metal/audio/growl.mp3';
+import metalRockfall from '../assets/metal/audio/rockfall.mp3';
+import metalWaterdrops from '../assets/metal/audio/waterdrops.mp3';
+import metalBats from '../assets/metal/audio/bat-swarm.mp3';
+import metalLava from '../assets/metal/audio/flowing-lava.mp3';
+import metalStatue from '../assets/metal/audio/statue.mp3';
+import metalPipe from '../assets/metal/audio/pipe-move.mp3';
 // overworld
 import overworldMusic from '../assets/overworld/audio/music.mp3?url';
 import overworldWind from '../assets/overworld/audio/wind.mp3?url';
@@ -108,6 +116,17 @@ const woodManifest = {
   'wood.game.hit.failed': { category: 'effects', volume: 0.55, file: woodHitFailed },
 };
 
+const metalManifest = {
+  'metal.music': { category: 'music', volume: 0.9, file: metalMusic },
+  'metal.ambience.growl': { category: 'ambience', file: metalGrowl },
+  'metal.ambience.rockfall': { category: 'ambience', file: metalRockfall },
+  'metal.ambience.waterdrops': { category: 'ambience', file: metalWaterdrops },
+  'bat.swarm': { category: 'effects', volume: 3, file: metalBats },
+  'gold.flow': { category: 'effects', volume: 6.76, file: metalLava },
+  'statue.glow': { category: 'effects', volume: 4.4, file: metalStatue },
+  'pipe.move': { category: 'effects', file: metalPipe },
+};
+
 const sharedManifest = {
   'shared.interaction': { category: 'effects', volume: 0.8, file: selection },
   'shared.jump': { category: 'effects', volume: 1, file: jump },
@@ -123,5 +142,6 @@ export const audioManifest = {
   ...earthManifest,
   ...waterManifest,
   ...woodManifest,
+  ...metalManifest,
   ...sharedManifest,
 };
