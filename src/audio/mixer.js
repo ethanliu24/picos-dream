@@ -7,7 +7,8 @@ const CATEGORIES = ['music', 'ambience', 'effects'];
 const CROSSFADE = 0.8;
 const RELEASE = 0.15;
 const ATTACK = 0.005;
-const NO_VOICE = Object.freeze({ stop() {}, setPosition() {} });
+const PAUSE_FADE = 0.02;
+const NO_VOICE = Object.freeze({ pause() {}, resume() {}, stop() {}, setPosition() {} });
 
 function clamp(value) {
   return Math.max(0, Math.min(1, value));
@@ -17,6 +18,16 @@ function setVector(node, prefix, { x, y, z }, time) {
   node[`${prefix}X`].setValueAtTime(x, time);
   node[`${prefix}Y`].setValueAtTime(y, time);
   node[`${prefix}Z`].setValueAtTime(z, time);
+}
+
+function extendLoop(context, buffer, end, delay) {
+  const frames = Math.round(end * buffer.sampleRate);
+  const length = frames + Math.round(delay * buffer.sampleRate / 1000);
+  const padded = context.createBuffer(buffer.numberOfChannels, length, buffer.sampleRate);
+  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+    padded.copyToChannel(buffer.getChannelData(channel).subarray(0, frames), channel);
+  }
+  return padded;
 }
 
 // Track scheduled ramps so an interrupted fade starts at the current level.
@@ -225,19 +236,23 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
     const resolved = resolveCue(owner, id);
     if (!resolved || !CATEGORIES.includes(resolved.cue.category)) return NO_VOICE;
     const { cue, buffer, url, load } = resolved;
-    const { position, loop = cue.loop ?? false, gain = 1 } = options;
+    const { position, loop = cue.loop ?? false, gain = 1, delay = 0 } = options;
+    const gap = loop && Number.isFinite(delay) ? Math.max(0, delay) : 0;
     const now = context.currentTime;
     const source = buffer ? context.createBufferSource() : context.createOscillator();
     const voiceGain = context.createGain();
     const panner = position ? context.createPanner() : null;
     const filter = cue.synth?.filterHz ? context.createBiquadFilter() : null;
     const nodes = [source, filter, voiceGain, panner].filter(Boolean);
+    let gateSource;
     let bufferLease;
     let finished = false;
     let stopping = false;
+    let pauseAt;
+    const speed = buffer ? source.playbackRate : source.frequency;
+    const normalSpeed = buffer ? 1 : cue.synth.hz;
 
     if (buffer) {
-      source.buffer = buffer;
       source.loop = loop;
       const start = cue.loopStart ?? 0;
       const end = cue.loopEnd ?? buffer.duration;
@@ -245,6 +260,8 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
         source.loopStart = start;
         source.loopEnd = end;
       }
+      source.buffer = gap ? extendLoop(context, buffer, source.loopEnd || buffer.duration, gap) : buffer;
+      if (gap) source.loopEnd = source.buffer.duration;
       // Keep the canonical asset resident until this particular source has ended.
       void assets.acquire(url, load).then(lease => {
         if (finished) lease.release();
@@ -254,6 +271,21 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
       source.type = cue.synth.type ?? 'sine';
       source.frequency.value = cue.synth.hz;
       if (filter) filter.frequency.value = cue.synth.filterHz;
+      if (gap) {
+        const frames = Math.max(1, Math.round((cue.synth.duration ?? 0.3) * context.sampleRate));
+        const gate = context.createGain();
+        gate.gain.value = 0;
+        gateSource = context.createBufferSource();
+        gateSource.buffer = context.createBuffer(1, frames + Math.round(gap * context.sampleRate / 1000), context.sampleRate);
+        const samples = gateSource.buffer.getChannelData(0);
+        const fadeFrames = Math.max(1, Math.round(ATTACK * context.sampleRate));
+        for (let i = 0; i < frames; i++) {
+          samples[i] = Math.min(1, i / fadeFrames, (frames - i) / fadeFrames);
+        }
+        gateSource.loop = true;
+        gateSource.connect(gate.gain);
+        nodes.splice(1, 0, gate);
+      }
     }
 
     if (panner) {
@@ -288,6 +320,10 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
       finished = true;
       source.onended = null;
       try { source.stop(); } catch { /* An unstarted source has no scheduled playback. */ }
+      if (gateSource) {
+        try { gateSource.stop(); } catch { /* An unstarted gate has no scheduled playback. */ }
+        gateSource.disconnect();
+      }
       for (const node of nodes) node.disconnect();
       bufferLease?.release();
       voices.delete(voice);
@@ -298,10 +334,35 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
     const voice = {
       id, owner, loop, profileLoop, finish,
       get stopping() { return stopping; },
+      pause() {
+        if (!loop || finished || stopping || pauseAt !== undefined) return;
+        const time = context.currentTime;
+        pauseAt = time + PAUSE_FADE;
+        envelope.hold(time);
+        envelope.to(0, pauseAt);
+        // Freeze the buffer playhead or oscillator phase once the voice is silent.
+        speed.setValueAtTime(0, pauseAt);
+        gateSource?.playbackRate.setValueAtTime(0, pauseAt);
+      },
+      resume() {
+        if (pauseAt === undefined || finished || stopping) return;
+        const time = context.currentTime;
+        pauseAt = undefined;
+        speed.cancelScheduledValues(time);
+        speed.setValueAtTime(normalSpeed, time);
+        gateSource?.playbackRate.cancelScheduledValues(time);
+        gateSource?.playbackRate.setValueAtTime(1, time);
+        envelope.hold(time);
+        envelope.to(level, time + PAUSE_FADE);
+      },
       stop(seconds = RELEASE) {
         if (finished || stopping) return;
         stopping = true;
         const time = context.currentTime;
+        if (pauseAt !== undefined && time >= pauseAt) {
+          finish();
+          return;
+        }
         const end = time + Math.max(ATTACK, seconds);
         envelope.hold(time);
         envelope.to(0, end);
@@ -316,6 +377,7 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
     voices.add(voice);
     try {
       source.start(now);
+      gateSource?.start(now);
       if (!loop && !buffer) source.stop(now + duration);
     } catch (error) {
       finish();
@@ -410,7 +472,12 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
         const active = activeOwner();
         if (!active) return NO_VOICE;
         const voice = playFor(active, cue, options);
-        return voice === NO_VOICE ? voice : { stop: voice.stop, setPosition: voice.setPosition };
+        return voice === NO_VOICE ? voice : {
+          pause: voice.pause,
+          resume: voice.resume,
+          stop: voice.stop,
+          setPosition: voice.setPosition,
+        };
       },
     };
   }

@@ -50,9 +50,11 @@ export function createAudioPreview({ mount }) {
     <fieldset>
       <legend>Local sample</legend>
       <label>Choose audio file <input type="file" accept="audio/*" data-file></label>
+      <label>Gap between repeats (ms) <input type="number" min="0" step="1" value="0" data-loop-delay></label>
       <div>
         <button type="button" data-action="sample" disabled>Play sample</button>
         <button type="button" data-action="loop" disabled>Loop sample</button>
+        <button type="button" data-action="pause" disabled>Pause sample loop</button>
         <button type="button" data-action="stop" disabled>Stop sample loop</button>
       </div>
     </fieldset>
@@ -98,6 +100,7 @@ export function createAudioPreview({ mount }) {
   let url;
   let emitter;
   let loop;
+  let paused = false;
   let started = false;
 
   function positionListener() {
@@ -115,6 +118,8 @@ export function createAudioPreview({ mount }) {
     const available = mixer.state === 'running' && Boolean(owner);
     buttons.sample.disabled = !available || !owner.sample;
     buttons.loop.disabled = !available || !owner.sample || Boolean(loop);
+    buttons.pause.disabled = !available || !loop;
+    buttons.pause.textContent = paused ? 'Resume sample loop' : 'Pause sample loop';
     buttons.stop.disabled = !loop;
     buttons.emitter.disabled = !available;
     buttons.emitter.textContent = emitter ? 'Stop emitter' : 'Start emitter';
@@ -153,6 +158,7 @@ export function createAudioPreview({ mount }) {
       if (pending !== draft) return;
       if (owner) mixer.leave(owner.id);
       loop = undefined;
+      paused = false;
       emitter = undefined;
       draft.sample = playable.has('qa.sample');
       owner = draft;
@@ -204,8 +210,20 @@ export function createAudioPreview({ mount }) {
     switch (action) {
       case 'jump': owner.scope.play('shared.jump'); break;
       case 'sample': owner.scope.play('qa.sample'); break;
-      case 'loop': loop = owner.scope.play('qa.sample.loop'); break;
-      case 'stop': loop?.stop(); loop = undefined; break;
+      case 'loop':
+        loop = owner.scope.play('qa.sample.loop', { delay: panel.querySelector('[data-loop-delay]').valueAsNumber });
+        break;
+      case 'pause':
+        if (!loop) break;
+        if (paused) loop.resume();
+        else loop.pause();
+        paused = !paused;
+        break;
+      case 'stop':
+        loop?.stop();
+        loop = undefined;
+        paused = false;
+        break;
       case 'emitter':
         if (emitter) {
           emitter.stop();

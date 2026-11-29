@@ -56,7 +56,8 @@ A profile supports one music cue and any number of ambience cues. Use a single a
 | `audio.prepare(profile, signal)` | World `prepare(signal)` | Loads the union of `profile.music`, `profile.ambience`, and `profile.cues` for this world. Resolves to a Set of resolved IDs on a successful live scope. Use it for every file-backed sound the world can trigger. |
 | `audio.enter(profile)` | World `enter()`, or when switching beds within the world | Selects music, ambience and optional `profile.fx` settings. Can switch between already prepared cue IDs. Omit `music` for silence or use an empty `ambience` array to fade the old bed. |
 | `audio.setFx(settings)` | Active world | Replaces the effect configuration for sounds already playing and new sounds. Pass `null` to clear it. |
-| `audio.play(id, { position, loop, gain })` | World action, update, or story code | Starts immediately and returns a handle. All options are optional. `position` is a Three.js world-space vector or an object with `x`, `y`, and `z`. `loop` overrides the cue’s default. `gain` multiplies the cue’s gain. |
+| `audio.play(id, { position, loop, gain, delay })` | World action, update, or story code | Starts immediately and returns a handle. All options are optional. `position` is a Three.js world-space vector or an object with `x`, `y`, and `z`. `loop` overrides the cue’s default. `gain` multiplies the cue’s gain. `delay` adds a gap in milliseconds between loop repeats and defaults to 0. |
+| `handle.pause()` / `handle.resume()` | Scene-controlled loops | Fade out and hold the loop’s place, then fade back in from that point. One-shots ignore these calls. |
 | `handle.stop(fadeSeconds)` | End of a manual loop or an interrupted sound | Fades out the voice. Default release is 0.15 s. |
 | `handle.setPosition(point)` | While a positional emitter is moving | Moves a voice that was started with `position`. Keep the handle and provide a fresh world-space point when the emitter moves. |
 | `audio.unlock()`, `audio.state` | App shell | Start or Enable sound unlocks the mixer from a user gesture. `unlock()` resolves to a boolean and state starts at `locked`. |
@@ -94,6 +95,12 @@ Reverb and delay run in parallel. Each mix is a fraction from 0 to 1. Their comb
 - **`fallback`** is another manifest cue ID for a file that fails to load or decode. The mixer logs the unavailable cue and tries the fallback. Use a fallback in the intended category, with a suitable volume and loop behaviour.
 
 You can reuse a single export under multiple cue IDs with different gains or loop settings. The mixer shares decoded buffers by URL. For a world that switches background layers, list every possible file ID under `cues` when preparing, then pass only the desired music and ambience IDs to `enter`.
+
+### Pause a scene loop
+
+Prepare the cue under `profile.cues` and keep the handle from `audio.play(id, { loop: true })`. The cue can be in the Effects category. Call `pause()` during a scene interruption and `resume()` when the action continues. Call `stop()` when the scene is done with the loop. A paused loop retains its place and counts as a voice until stopped or retired on world exit. Any reverb or delay already produced continues to decay normally.
+
+In **Audio** QA, upload a clip, set the gap between repeats, and choose **Loop sample**. Use **Pause sample loop** and **Resume sample loop** to check the playback position. **Stop sample loop** frees the voice and cancels future repeats.
 
 ## Place effects at the moment they belong
 
