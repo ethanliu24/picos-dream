@@ -11,13 +11,20 @@ import { EARTH } from './settings.js';
 import { heightAt } from './terrain.js';
 
 const ARRIVAL = new Vector3(0, 0, 4.8);
+
+const AUDIO = {
+  music: 'earth.music',
+  ambience: ['earth.ambience.desert', 'earth.ambience.camels', 'earth.ambience.vultures'],
+  cues: ['bob.touch', 'bob.drop', 'pot.ignite'],
+};
+
 const WORLD_INFO = {
   world: 'Earth',
   name: 'Quartz Loam',
   objective: 'Obtain a pot for brewing',
 };
 
-export function createWorld({ canvas, player, camera, controls, interactions, ui, signal, progress, travel }) {
+export function createWorld({ canvas, player, camera, controls, interactions, ui, signal, progress, travel, audio }) {
   const scene = new Scene();
   scene.name = 'Earth';
   const basin = dressBasin(scene);
@@ -37,7 +44,7 @@ export function createWorld({ canvas, player, camera, controls, interactions, ui
       potStory.shaped(shape);
     },
   });
-  const potStory = createPotStory({ wheel, ring, scene, camera, controls, interactions, player, progress, travel, ui });
+  const potStory = createPotStory({ wheel, ring, scene, camera, controls, interactions, player, progress, travel, ui, audio });
   scene.add(wheel.root, bob.root, ring, reaction.sprite);
   const reactionPoint = new Vector3();
   const unregister = [];
@@ -65,7 +72,7 @@ export function createWorld({ canvas, player, camera, controls, interactions, ui
       floorHeight: heightAt, constrainMovement: basin.constrainMovement, safeSpawn: ARRIVAL,
       walkBounds: { minX: -radius, maxX: radius, minZ: -radius, maxZ: radius },
     },
-    prepare() {},
+    prepare: (signal) => audio.prepare(AUDIO, signal),
     enter() {
       player.root.rotation.set(0, Math.PI, 0);
       player.setPose('idle');
@@ -85,6 +92,7 @@ export function createWorld({ canvas, player, camera, controls, interactions, ui
           phase = 'carry';
           bob.root.position.set(0.01, -0.18, 0.16);
           bob.root.rotation.y = 0.4;
+          audio.play('bob.touch');
           player.setHeld(bob.root);
           reaction.pop();
           ui.objective('Take Bob to the pottery wheel', wheel.root.position);
@@ -95,12 +103,14 @@ export function createWorld({ canvas, player, camera, controls, interactions, ui
         label: 'Place Bob on the wheel',
         run() {
           phase = 'shape';
+          audio.play('bob.drop');
           player.setHeld(null);
           player.root.visible = false;
           ui.objective('');
           wheel.start(bob.root);
         },
       }));
+      audio.enter(AUDIO);
     },
     reveal() {
       ui.banner.activate(WORLD_INFO);
@@ -111,6 +121,7 @@ export function createWorld({ canvas, player, camera, controls, interactions, ui
         bob.root.rotation.y = Math.atan2(player.position.x - bob.root.position.x, player.position.z - bob.root.position.z);
         greet();
       }
+      if (phase === 'shape' && actions.primaryPressed) audio.play('bob.touch');
       wheel.update(dt, actions);
       potStory.update(dt);
       const subject = phase === 'shape' || phase === 'wet' ? wheel.turntable : bob.root;

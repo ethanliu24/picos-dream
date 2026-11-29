@@ -9,7 +9,7 @@ const FIRING_SECONDS = 1.8;
 const WET = new Color(0x87543d);
 const FIRED = new Color(0xc87951);
 
-export function createPotStory({ wheel, ring, scene, camera, controls, interactions, player, progress, travel, ui }) {
+export function createPotStory({ wheel, ring, scene, camera, controls, interactions, player, progress, travel, ui, audio }) {
   const candle = createCandle();
   const flame = new Mesh(new SphereGeometry(0.036, 12, 8), new MeshBasicMaterial({ color: 0xffbf55 }));
   flame.position.y = 0.21;
@@ -45,6 +45,7 @@ export function createPotStory({ wheel, ring, scene, camera, controls, interacti
     elapsed = 0;
     release = controls.acquire('story');
     player.root.visible = false;
+    audio.play('pot.ignite');
     wheel.focus();
     const positions = clay.geometry.attributes.position;
     clay.geometry.setAttribute('color', new BufferAttribute(new Float32Array(positions.count * 3), 3));
