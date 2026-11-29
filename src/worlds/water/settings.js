@@ -24,8 +24,8 @@ export const WATER = {
     motes: { count: 1400, box: 90 },
     lightShafts: { spacing: 13, cellsPerSide: 5, length: 46, width: 3.2, strength: 0.3 },
     ocean: {
-      shallow: '#5ff2e0', mid: '#12b4dc', deep: '#0a55b0',
-      brightness: 0.9, reflection: 0.42, foam: 0.35, glare: 0.28,
+      shallow: '#33cbb0', mid: '#098fbf', deep: '#173a8c',
+      brightness: 0.9, reflection: 0.30, foam: 0.30, glare: 0.22,
     },
     reefGlow: 0.55,
     bloom: { strength: 0.18, radius: 0.7, threshold: 1 },
@@ -39,8 +39,8 @@ export const WATER = {
   },
   terrain: {
     palette: {
-      wetSand: '#e3c79a',
-      sand: '#fff3d6',
+      wetSand: '#c99a68',
+      sand: '#edc18e',
       grass: '#79c76a',
       meadow: '#4fa85c',
       rock: '#9a8f86',
@@ -50,6 +50,7 @@ export const WATER = {
     paint: { base: '#f4efe6', fleck: '#c9b89c', repeat: 150, seed: 7 },
   },
   coast: {
+    glow: 0.4,
     palette: {
       wood: '#8a6442',
       darkWood: '#5d4330',
@@ -57,12 +58,13 @@ export const WATER = {
       thatch: '#c9a35a',
       cream: '#fff4dc',
       coral: '#ff6f61',
-      fabrics: ['#ff6f61', '#22b8cf', '#ffb703', '#f783ac', '#51cf66'],
+      fabrics: ['#dd6151', '#168c9e', '#dc9e34', '#b75e94', '#409767'],
       festoonLights: ['#ffd66b', '#ff8fd0', '#7afcff'],
     },
   },
   shore: {
     faucetFillMs: 1600,
+    clam: { waitSeconds: 6, yawnSeconds: 1.8 },
     palette: {
       blue: 0x3880a2,
       brass: 0xdca747,

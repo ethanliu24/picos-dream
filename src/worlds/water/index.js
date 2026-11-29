@@ -88,6 +88,7 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
   let filling;
   let underwater = false;
   let bubbleTime = 0;
+  let clamIdleTime = 0;
   let releaseClam;
   let announcing = false;
   let warned = false;
@@ -236,7 +237,7 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
       scene.add(player.root);
       camera.setFloorHeight(heightAt);
       camera.resetOrbit();
-      shore.animate(0, player.position, bubbleTime, announcing);
+      shore.animate(0, player.position, bubbleTime, announcing, clamIdleTime);
       guide();
 
       unregister.push(interactions.register({
@@ -247,6 +248,8 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
         id: 'clam', point: shore.clam, label: 'Wake the clam',
         enabled: () => progress.read().pot.phase === 'filled' && bubbleTime === 0,
         run() {
+          shore.startClamWake();
+          clamIdleTime = 0;
           releaseClam = controls.acquire('story');
           audio.play('clam.bubble', { position: shore.clam });
           camera.shot({
@@ -290,6 +293,8 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
           releaseClam = undefined;
           guide();
         }
+      } else {
+        clamIdleTime += dt;
       }
 
       if (bubbleTime === 1 || mode !== 'explore') return;
@@ -313,7 +318,7 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
       finish?.update(viewCamera, elapsed, submerged, SUN_DIRECTION);
       sky.update(viewCamera.position, submerged);
       ocean.update(viewCamera.position, submerged);
-      shore.animate(elapsed, player.position, bubbleTime, announcing);
+      shore.animate(elapsed, player.position, bubbleTime, announcing, clamIdleTime);
       investigation.animate(elapsed);
     },
     exit() {

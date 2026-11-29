@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createRandom, valueNoise } from '../../shared/helpers/random.js';
-import { glowMaterial } from './glow.js';
+import { coastGlowMaterial } from './glow.js';
 import { exposeWorldPosition } from './shaders.js';
 import { PLACES, SEA_LEVEL, coastDistance, heightAt, nearEvidence } from './terrain.js';
 import { WATER } from './settings.js';
@@ -298,7 +298,7 @@ function createLumenBlooms(scene) {
     );
 
     const stems = new THREE.InstancedMesh(stem, stemMaterial, spots.length);
-    const bulbs = new THREE.InstancedMesh(bulb, glowMaterial(color, glow), spots.length);
+    const bulbs = new THREE.InstancedMesh(bulb, coastGlowMaterial(color, glow), spots.length);
 
     spots.forEach(([x, y, z], i) => {
       scratch.position.set(x, y, z);

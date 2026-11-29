@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { addHalo, addMesh, standardMaterial } from '../../shared/helpers/assets.js';
 import { createRandom } from '../../shared/helpers/random.js';
-import { addCrystals, addLantern, addLanternPost, glowMaterial } from './glow.js';
+import { addCrystals, addLantern, addLanternPost, coastGlowMaterial } from './glow.js';
 import { PLACES, beachPoint, heightAt } from './terrain.js';
 import { WATER } from './settings.js';
 
@@ -71,7 +71,7 @@ function createSign(text) {
   return new THREE.MeshStandardMaterial({
     map: texture,
     emissive: '#ffe3a6',
-    emissiveIntensity: 0.12
+    emissiveIntensity: 0.12 * WATER.coast.glow
   });
 }
 
@@ -102,7 +102,7 @@ function createTikiBar(scene) {
 
   for (let i = 0; i < 9; i++) {
     const color = bottleColors[i % bottleColors.length];
-    part(bar, cylinder, glowMaterial(color, 2), [-3.2 + i * 0.8, 3.0, 3], [0.13, 0.62, 0.13]);
+    part(bar, cylinder, coastGlowMaterial(color, 2), [-3.2 + i * 0.8, 3.0, 3], [0.13, 0.62, 0.13]);
   }
 
   const sign = addMesh(bar, new THREE.PlaneGeometry(5, 1.25), createSign('LUMEN COVE'), [0, 4.35, -3.6]);
@@ -144,7 +144,7 @@ function createParasolSet(scene, angle, color, index) {
   createLounger(set, 1.5, color);
 
   part(set, cylinder, WOOD, [0, 0.35, -0.5], [0.42, 0.7, 0.42]);
-  part(set, cylinder, glowMaterial('#7afcff', 1.8), [0.1, 0.92, -0.5], [0.2, 0.42, 0.1]);
+  part(set, cylinder, coastGlowMaterial('#7afcff', 1.8), [0.1, 0.92, -0.5], [0.2, 0.42, 0.1]);
 
   const towel = part(set, box, stripedMaterial(FABRICS[(index + 2) % FABRICS.length], 4), [3.6, 0.06, -1], [1.5, 0.05, 3]);
   towel.rotation.y = random(-0.4, 0.4);
@@ -174,14 +174,14 @@ function createCampfire(scene) {
     ['#ffc247', 0.7],
     ['#fff0a1', 0.42]
   ]) {
-    const flame = addMesh(camp, cone, glowMaterial(color, 1.8), [0, 0.5 + size * 0.5, 0], { shadows: false });
+    const flame = addMesh(camp, cone, coastGlowMaterial(color, 1.8), [0, 0.5 + size * 0.5, 0], { shadows: false });
     flame.userData.size = size;
     flames.push(flame);
   }
 
-  addHalo(camp, [0, 1.1, 0], 6, '#ff9a4a', 0.35);
+  addHalo(camp, [0, 1.1, 0], 6, '#ff9a4a', 0.35 * WATER.coast.glow);
 
-  const light = new THREE.PointLight('#ff9a4a', 14, 16, 2);
+  const light = new THREE.PointLight('#ff9a4a', 14 * WATER.coast.glow, 16, 2);
   light.position.y = 1.4;
   camp.add(light);
 
@@ -197,7 +197,7 @@ function createCampfire(scene) {
       flame.rotation.y = elapsed * (1 + i);
     });
 
-    light.intensity = 14 + Math.sin(elapsed * 11) * 2.5;
+    light.intensity = (14 + Math.sin(elapsed * 11) * 2.5) * WATER.coast.glow;
   }
 
   return { animate, position: camp.localToWorld(new THREE.Vector3(0, 0.5, 0)) };
@@ -281,7 +281,7 @@ function createStringLights(scene, from, to, colors) {
     const t = i / count;
     const sag = Math.sin(t * Math.PI) * span * 0.09;
 
-    addMesh(scene, bulb, glowMaterial(colors[i % colors.length], 3), [
+    addMesh(scene, bulb, coastGlowMaterial(colors[i % colors.length], 3), [
       THREE.MathUtils.lerp(from[0], to[0], t),
       THREE.MathUtils.lerp(from[1], to[1], t) - sag,
       THREE.MathUtils.lerp(from[2], to[2], t)
@@ -326,6 +326,7 @@ function createWaymarkers(scene) {
     const [x, z] = beachPoint(angle, random(2, 16));
     addCrystals(scene, [x, heightAt(x, z) - 0.1, z], crystalColors[i % 3], {
       scale: random(0.8, 1.5),
+      glowScale: WATER.coast.glow,
       random
     });
   });

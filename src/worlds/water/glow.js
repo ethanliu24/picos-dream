@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { addHalo, addMesh, standardMaterial } from '../../shared/helpers/assets.js';
+import { WATER } from './settings.js';
 
 const glowMaterials = new Map();
 
@@ -18,9 +19,13 @@ export function glowMaterial(color, intensity = 2.5) {
   return glowMaterials.get(key);
 }
 
+export function coastGlowMaterial(color, intensity) {
+  return glowMaterial(color, intensity * WATER.coast.glow);
+}
+
 const crystalGeometry = new THREE.OctahedronGeometry(1, 0).scale(0.34, 1.25, 0.34);
 
-export function addCrystals(parent, position, color, { scale = 1, count = 5, random }) {
+export function addCrystals(parent, position, color, { scale = 1, count = 5, glowScale = 1, random }) {
   const cluster = new THREE.Group();
   cluster.position.set(...position);
   parent.add(cluster);
@@ -30,7 +35,7 @@ export function addCrystals(parent, position, color, { scale = 1, count = 5, ran
     const angle = random(0, Math.PI * 2);
     const reach = i === 0 ? 0 : random(0.35, 0.9) * scale;
 
-    const shard = addMesh(cluster, crystalGeometry, glowMaterial(color, 1.3), [
+    const shard = addMesh(cluster, crystalGeometry, glowMaterial(color, 1.3 * glowScale), [
       Math.cos(angle) * reach,
       height * 0.7,
       Math.sin(angle) * reach
@@ -51,9 +56,9 @@ export function addLantern(parent, position, color = '#ffd27a') {
   lantern.position.set(...position);
   parent.add(lantern);
 
-  addMesh(lantern, lanternCage, glowMaterial(color, 3), [0, 0, 0], { shadows: false });
+  addMesh(lantern, lanternCage, coastGlowMaterial(color, 3), [0, 0, 0], { shadows: false });
   addMesh(lantern, lanternCap, standardMaterial('#5b4636'), [0, 0.38, 0]);
-  addHalo(lantern, [0, 0, 0], 2.6, color, 0.3);
+  addHalo(lantern, [0, 0, 0], 2.6, color, 0.3 * WATER.coast.glow);
 
   return lantern;
 }

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { addHalo, addMesh, latheGeometry, standardMaterial } from '../../shared/helpers/assets.js';
 import { createRandom } from '../../shared/helpers/random.js';
 import { createRockMaterial, roughen } from './flora.js';
-import { addCrystals, addLantern, addLanternPost, getFadeTexture, glowMaterial } from './glow.js';
+import { addCrystals, addLantern, addLanternPost, coastGlowMaterial, getFadeTexture } from './glow.js';
 import { PLACES, SEA_LEVEL, heightAt } from './terrain.js';
 import { WATER } from './settings.js';
 
@@ -133,10 +133,10 @@ function createLighthouse(scene) {
     roughness: 0.8
   }), [0, 0, 0]);
 
-  part(tower, box, glowMaterial('#ffc77a', 1.6), [0, 3.1, 3.45], [1.3, 2.6, 0.3]);
+  part(tower, box, coastGlowMaterial('#ffc77a', 1.6), [0, 3.1, 3.45], [1.3, 2.6, 0.3]);
 
   for (const [height, radius] of [[9, 3.05], [15, 2.72]]) {
-    part(tower, box, glowMaterial('#ffc77a', 2), [0, height, radius], [0.7, 1.1, 0.3]);
+    part(tower, box, coastGlowMaterial('#ffc77a', 2), [0, height, radius], [0.7, 1.1, 0.3]);
   }
 
   part(tower, cylinder, DARK_WOOD, [0, 23.2, 0], [3.7, 0.4, 3.7]);
@@ -162,11 +162,11 @@ function createLighthouse(scene) {
     shadows: false
   });
 
-  addMesh(tower, new THREE.SphereGeometry(0.9, 16, 12), glowMaterial('#fff3c4', 6), [0, 25, 0], {
+  addMesh(tower, new THREE.SphereGeometry(0.9, 16, 12), coastGlowMaterial('#fff3c4', 6), [0, 25, 0], {
     shadows: false
   });
 
-  addHalo(tower, [0, 25, 0], 16, '#ffe9a8', 0.5);
+  addHalo(tower, [0, 25, 0], 16, '#ffe9a8', 0.5 * WATER.coast.glow);
 
   part(tower, new THREE.ConeGeometry(2.7, 2.2, 16), '#e8503f', [0, 27.6, 0], [1, 1, 1]);
   part(tower, cylinder, DARK_WOOD, [0, 29.2, 0], [0.08, 1.4, 0.08]);
@@ -183,7 +183,7 @@ function createLighthouse(scene) {
     color: '#afffec',
     transparent: true,
     alphaMap: getFadeTexture(),
-    opacity: 0.16,
+    opacity: 0.16 * WATER.coast.glow,
     side: THREE.DoubleSide,
     depthWrite: false,
     blending: THREE.AdditiveBlending
@@ -216,7 +216,7 @@ function createSeaRocks(scene, time) {
   arch.rotation.y = 0.5;
   arch.scale.set(1, 1.15, 1.25);
 
-  addCrystals(scene, [archX, 15.5, archZ], '#7afcff', { scale: 1.6, random });
+  addCrystals(scene, [archX, 15.5, archZ], '#7afcff', { scale: 1.6, glowScale: WATER.coast.glow, random });
 
   const stacks = [
     [archX - 22, archZ + 14, 13, 4.2],
@@ -245,6 +245,7 @@ function createSeaRocks(scene, time) {
     if (i % 2 === 0) {
       addCrystals(scene, [x, height + 0.3, z], i % 4 === 0 ? '#7afcff' : '#b79bff', {
         scale: 1.3,
+        glowScale: WATER.coast.glow,
         random
       });
     }
@@ -309,11 +310,11 @@ function createBuoy(scene, [x, z], color) {
   part(buoy, new THREE.SphereGeometry(1, 14, 10), CORAL, [0, 0.1, 0], [0.8, 0.6, 0.8]);
   part(buoy, new THREE.CylinderGeometry(0.16, 0.5, 1.5, 10), CREAM, [0, 1, 0], [1, 1, 1]);
 
-  addMesh(buoy, new THREE.SphereGeometry(0.26, 10, 8), glowMaterial(color, 4), [0, 1.95, 0], {
+  addMesh(buoy, new THREE.SphereGeometry(0.26, 10, 8), coastGlowMaterial(color, 4), [0, 1.95, 0], {
     shadows: false
   });
 
-  addHalo(buoy, [0, 1.95, 0], 3.5, color, 0.4);
+  addHalo(buoy, [0, 1.95, 0], 3.5, color, 0.4 * WATER.coast.glow);
 
   return (elapsed) => {
     buoy.position.y = SEA_LEVEL + bob(x, z, elapsed);

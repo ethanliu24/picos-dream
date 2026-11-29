@@ -54,10 +54,16 @@ function createMotes(scene, time) {
   geometry.setAttribute('seed', new THREE.BufferAttribute(seeds, 1));
 
   const material = new THREE.ShaderMaterial({
-    uniforms: { uTime: time, uBox: { value: box }, uMap: { value: getGlowTexture() } },
+    uniforms: {
+      uTime: time,
+      uBox: { value: box },
+      uMap: { value: getGlowTexture() },
+      uCoastGlow: { value: WATER.coast.glow },
+    },
     vertexShader: /* glsl */ `
       uniform float uTime;
       uniform float uBox;
+      uniform float uCoastGlow;
       attribute float seed;
       varying vec3 vColor;
 
@@ -67,7 +73,7 @@ function createMotes(scene, time) {
         bool underwater = world.y < ${SEA_LEVEL.toFixed(1)};
         float twinkle = 0.55 + 0.45 * sin(uTime * (1.5 + seed * 3.0) + seed * 90.0);
         vec3 plankton = mix(vec3(0.3, 1.0, 0.9), vec3(0.7, 0.6, 1.0), fract(seed * 7.0));
-        vColor = (underwater ? plankton * 2.2 : vec3(1.0, 0.9, 0.6) * 1.3) * twinkle;
+        vColor = (underwater ? plankton * 2.2 : vec3(1.0, 0.9, 0.6) * 1.3 * uCoastGlow) * twinkle;
 
         vec4 mvPosition = viewMatrix * vec4(world, 1.0);
         gl_Position = projectionMatrix * mvPosition;

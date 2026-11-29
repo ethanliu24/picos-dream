@@ -93,8 +93,10 @@ export function buildShore(scene) {
   const motherOfPearl=new MeshStandardMaterial({vertexColors:true,metalness:.21,roughness:.25});
   prop(clam,valve,motherOfPearl,[0,.17,.04],[.92,.19,.56]);
   prop(lid,valve,motherOfPearl,[0,.045,.38],[.94,.18,.55]);
-  prop(clam,sphere,ivory,[0,.33,.34],[.22,.17,.19]);
   for (const x of [-0.18, 0.18]) prop(lid, sphere, dark, [x, 0.015, 0.78], [0.075, 0.015, 0.025]);
+
+  const { waitSeconds, yawnSeconds } = WATER.shore.clam;
+  let wakeAngle = 0;
 
   const barrier = group([PLACES.exit[0], PLACES.exit[1] - 1.15]);
   for (const x of [-LOCKDOWN_HALF_WIDTH, LOCKDOWN_HALF_WIDTH]) prop(barrier, pipe, ivory, [x, 0.65, 0], [0.09, 1.3, 0.09]);
@@ -165,9 +167,19 @@ export function buildShore(scene) {
     teal,
     clam: clam.position,
     barrier,
-    animate(elapsed, position, bubbleTime, announcing) {
+    startClamWake() {
+      wakeAngle = lid.rotation.x;
+    },
+    animate(elapsed, position, bubbleTime, announcing, clamIdleTime) {
       teal.animate(elapsed, announcing);
-      lid.rotation.x = -0.66 * Math.sin(Math.PI * bubbleTime);
+      if (bubbleTime > 0 && bubbleTime < 1) {
+        const openAngle = -0.66 * Math.sin(Math.PI * bubbleTime);
+        lid.rotation.x = MathUtils.lerp(wakeAngle, openAngle, MathUtils.smoothstep(bubbleTime, 0, 0.3));
+      } else {
+        const cycle = clamIdleTime % (waitSeconds + yawnSeconds);
+        const yawn = MathUtils.clamp((cycle - waitSeconds) / yawnSeconds, 0, 1);
+        lid.rotation.x = -0.48 * Math.sin(Math.PI * yawn) ** 2;
+      }
       bubble.visible = bubbleTime > 0.2;
       if (bubble.visible) {
         const expansion = MathUtils.smoothstep(bubbleTime, 0.2, 0.86);
