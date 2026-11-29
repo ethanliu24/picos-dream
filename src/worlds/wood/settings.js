@@ -2,6 +2,7 @@ import { createRandom } from '../../shared/helpers/random.js';
 
 // Distances are in world units. Grove coordinates are fractions of the walk radius.
 export const WOOD = {
+  bloom: { strength: 0.12, radius: 0.78, threshold: 0.94 },
   radius: 60,
   apron: 18,
   seed: 41837,

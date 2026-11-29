@@ -197,6 +197,7 @@ export function createWorldHost({
     request,
     get activeWorld() { return active?.entry.id ?? null; },
     get scene() { return visibleWorld()?.scene ?? null; },
+    get bloom() { return visibleWorld()?.bloom; },
     get postProcess() { return visibleWorld()?.postProcess; },
     update(dt) {
       if (active && !attempt) {

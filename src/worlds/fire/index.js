@@ -3,6 +3,7 @@ import { Vector3 } from 'three';
 import { disposeScene } from '../../runtime/assets.js';
 import { createScenery } from './scenery.js';
 import { createFireStory } from './story.js';
+import { fireStyle } from './settings.js';
 
 const AUDIO = {
   music: 'fire.music',
@@ -26,6 +27,7 @@ export function createWorld(context) {
 
   return {
     scene,
+    bloom: fireStyle.bloom,
     surfaces: { floorHeight: festivalFloorHeight, platforms, advancePlatforms, walkBounds, safeSpawn },
     prepare: signal => audio.prepare(AUDIO, signal),
     enter() {

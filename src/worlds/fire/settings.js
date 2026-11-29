@@ -1,5 +1,6 @@
 // Fire art direction. Distances are world units, colors are sRGB, intensities are linear.
 export const fireStyle = {
+  bloom: { strength: 0.05, radius: 0.1, threshold: 0.97 },
   seed: 7193,
   grounds: {
     halfWidth: 42, nearZ: 29, farZ: -57, border: 5, gridSpacing: 0.36,

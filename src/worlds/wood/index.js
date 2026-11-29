@@ -122,6 +122,7 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
 
   return {
     scene,
+    bloom: WOOD.bloom,
     surfaces: { floorHeight: () => 0, walkBounds: WALK_BOUNDS, safeSpawn: ARRIVAL },
     prepare() {},
     enter() {

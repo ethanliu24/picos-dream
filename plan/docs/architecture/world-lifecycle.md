@@ -7,6 +7,7 @@ The registry maps overworld, fire, earth, water, wood, metal and void to literal
 | World member | Call and owner |
 |---|---|
 | scene | Host renders this scene when active. The world owns its children, lights and fog. |
+| bloom (optional) | World settings supply strength, radius and threshold for the scene's bloom. Set strength to 0 to disable it. |
 | surfaces | Walkable worlds expose floorHeight, walkBounds, safeSpawn and optional platforms for the shared player controller. |
 | prepare(signal) → Promise<void> | Acquire mandatory procedural assets and any selected audio leases. Keep optional files recoverable through cue or prop fallbacks. Observe cancellation. |
 | enter({spawn, progress}) | Bind world surfaces and interactables, position shared player at the named spawn, start the local sequence and select cue profile. Ordinary dream entry uses arrival; hub returns use wake. |

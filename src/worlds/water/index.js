@@ -203,6 +203,7 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
 
   return {
     scene,
+    bloom: WATER.lighting.bloom,
     postProcess: finish ? { pass: finish.pass } : undefined,
     surfaces,
     prepare() {},

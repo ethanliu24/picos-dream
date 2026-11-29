@@ -51,7 +51,7 @@ const WORLD_INFO = {
 };
 
 export function createWorld({ audio, camera, controls, interactions, player, progress, signal, travel, ui }) {
-  const { scene, cottageBounds, hammock, hearth, wake, animate } = createScenery();
+  const { scene, bloom, cottageBounds, hammock, hearth, wake, animate } = createScenery();
   const story = createOverworldStory({
     ui, controls, progress, signal,
     showBanner: () => ui.banner.activate(WORLD_INFO),
@@ -84,6 +84,7 @@ export function createWorld({ audio, camera, controls, interactions, player, pro
 
   return {
     scene,
+    bloom,
     surfaces: {
       floorHeight,
       safeSpawn: wake,

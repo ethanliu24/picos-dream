@@ -1,5 +1,6 @@
 // World units. The central forge court stays level as the outer chamber changes.
 export const CAVE = {
+  bloom: { strength: 0.22, radius: 0.78, threshold: 0.94 },
   arrival: { x: 0, z: 10 },
   radius: 52, vaultHeight: 20, relief: 4.8, seed: 19231,
   slate: 0x566371, seam: 0xb6c6d0,

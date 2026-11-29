@@ -11,24 +11,11 @@ import { createWorldHost } from '../runtime/world-host.js';
 import { canReturn, createProgress, nextDream } from '../state/progress.js';
 import { createHud } from '../ui/hud/hud.js';
 import { createWorldRegistry } from '../worlds/registry.js';
-import { WATER } from '../worlds/water/settings.js';
 import { createSword } from '../shared/props/sword.js';
 import markup from './game.html?raw';
 import './game.css';
 
 const SHARED_AUDIO = { cues: ['shared.interaction', 'shared.jump'] };
-
-// Latern bloom settings. Strength controls intensity, radius controls spread,
-// and threshold controls which highlights glow. Set strength to 0 to disable.
-const WORLD_GLOW = {
-  'Overworld': { strength: 0.22, radius: 0.75, threshold: 0.97 },
-  'Fire': { strength: 0.05, radius: 0.1, threshold: 0.97 },
-  'Earth': { strength: 0.22, radius: 0.75, threshold: 0.97 },
-  'Water': WATER.lighting.bloom,
-  'Wood': { strength: 0.12, radius: 0.78, threshold: 0.94 },
-  'Metal': { strength: 0.22, radius: 0.78, threshold: 0.94 },
-  'Void': { strength: 0.45, radius: 0.6, threshold: 1 },
-}
 
 // Intro fade timings in milliseconds.
 const TITLE_FADE_IN_MS = 1500;
@@ -174,14 +161,14 @@ export function createGame({ mount, registry = createWorldRegistry(), initialPro
             titleCamera.updateProjectionMatrix();
           }
           titleScenery.animate(time, titleTarget);
-          display.render(titleScenery.scene, WORLD_GLOW['Overworld'], titleCamera);
+          display.render(titleScenery.scene, titleScenery.bloom, titleCamera);
           return;
         }
         const scene = host.scene;
         if (!scene) return;
         host.present(elapsed, dt);
         audio.updateListener(display.camera);
-        display.render(scene, WORLD_GLOW[scene.name], display.camera, host.postProcess);
+        display.render(scene, host.bloom, display.camera, host.postProcess);
         ui.update(display.camera);
       },
     });

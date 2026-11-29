@@ -3,6 +3,7 @@ import {
   ExtrudeGeometry, Float32BufferAttribute, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial,
   PlaneGeometry, Scene, Shape, SphereGeometry, TorusGeometry, Vector3,
 } from 'three';
+import { OVERWORLD } from './settings.js';
 
 import { createAtmosphere } from './atmosphere.js';
 import { batch, dressCottage, plantGarden } from './garden.js';
@@ -263,6 +264,7 @@ export function createScenery({ showContact = true } = {}) {
   const wake = WAKE.clone().setY(floorHeight(WAKE.x, WAKE.z));
   return {
     scene, cottageBounds, hammock, hearth, wake,
+    bloom: OVERWORLD.bloom,
     animate(elapsed, playerPosition) {
       const ground = floorHeight(playerPosition.x, playerPosition.z);
       contact.position.set(playerPosition.x, ground + 0.012, playerPosition.z);

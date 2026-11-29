@@ -13,6 +13,7 @@ import { createMinions } from './minions.js';
 import { createDust, createPlanet, createSky, createStars, SUN_DIR } from './space.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FinalShader } from './shader.js';
+import { VOID } from './settings.js';
 
 const ARRIVAL = new Vector3(0, 0, 5);
 const WALK_RADIUS = 8.35 * ARENA_SCALE;
@@ -105,6 +106,7 @@ export function createWorld(ctx) {
 
   return {
     scene,
+    bloom: VOID.bloom,
     postProcess: { pass: postProcess, encodesOutput: true },
     surfaces: {
       floorHeight: () => 0,

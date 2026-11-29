@@ -1,5 +1,6 @@
 // Distances are in world units. Outer scenery positions use fractions of the walk radius.
 export const EARTH = {
+  bloom: { strength: 0.22, radius: 0.75, threshold: 0.97 },
   seed: 44173,
   bobStart: { x: -2.5, z: -11.4 },
   terrain: { radius: 56, apron: 36, segments: 160, clearing: 8, relief: 4.2, wavelength: 22 },

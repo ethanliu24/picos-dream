@@ -169,6 +169,7 @@ export function createWorld({ canvas, viewCamera, camera, controls, interactions
 
   return {
     scene,
+    bloom: CAVE.bloom,
     get postProcess() {
       return roaming.has(phase) && !reducedMotion?.matches ? sway : null;
     },

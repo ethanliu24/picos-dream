@@ -6,7 +6,6 @@ import { createReturnRing } from '../../shared/props/return-ring.js';
 import { createBob, createReaction } from './bob.js';
 import { createPotStory } from './story.js';
 import { createWheel } from './wheel.js';
-
 import { EARTH } from './settings.js';
 import { heightAt } from './terrain.js';
 
@@ -68,6 +67,7 @@ export function createWorld({ canvas, player, camera, controls, interactions, ui
 
   return {
     scene,
+    bloom: EARTH.bloom,
     surfaces: {
       floorHeight: heightAt, constrainMovement: basin.constrainMovement, safeSpawn: ARRIVAL,
       walkBounds: { minX: -radius, maxX: radius, minZ: -radius, maxZ: radius },
