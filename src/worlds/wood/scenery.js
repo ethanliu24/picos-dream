@@ -7,8 +7,9 @@ import { growAncientTree } from './ancient-tree.js';
 import { createBatches, forestRandom, TAU } from './forms.js';
 import { plantForest } from './undergrowth.js';
 
-import { WOOD, groveCentres, trailDistance } from './settings.js';
+import { WOOD, approachStops, groveCentres, trailDistance } from './settings.js';
 import { addMist } from './mist.js';
+import { addPond, floorHeight } from './pond.js';
 import { createRoamer } from './roaming.js';
 import { createRandom } from '../../shared/helpers/random.js';
 import { addWildlife } from './wildlife.js';
@@ -32,10 +33,12 @@ function forestFloor(scene, time) {
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = 'white';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  const width = 2 * (WOOD.radius + WOOD.apron);
-  const pixels = canvas.width / width;
-  ctx.translate(canvas.width / 2, canvas.height / 2);
-  ctx.scale(pixels, pixels);
+  const edge = WOOD.radius + WOOD.apron;
+  const south = WOOD.pond.southBound + WOOD.apron;
+  const width = 2 * edge;
+  const length = edge + south;
+  ctx.translate(canvas.width / 2, canvas.height * edge / length);
+  ctx.scale(canvas.width / width, canvas.height / length);
   const stamp = document.createElement('canvas');
   stamp.width = stamp.height = 64;
   const brush = stamp.getContext('2d');
@@ -89,13 +92,16 @@ function forestFloor(scene, time) {
       col *= .71+.29*smoothstep(.25,.81,length(p-vec2(1.18,-1.65)));
       diffuseColor.rgb *= col;`);
   };
-  const segments = Math.ceil(width / 1.25);
-  const floor = new PlaneGeometry(width, width, segments, segments).rotateX(-Math.PI/2).translate(0,-.018,0);
+  const floor = new PlaneGeometry(width, length, Math.ceil(width / 1.25), Math.ceil(length / 1.25))
+    .rotateX(-Math.PI / 2).translate(0, 0, (south - edge) / 2);
   const verticesOnFloor = floor.attributes.position;
   const distances = new Float32Array(verticesOnFloor.count);
   for (let i = 0; i < distances.length; i++) {
-    distances[i] = trailDistance(verticesOnFloor.getX(i), verticesOnFloor.getZ(i));
+    const x = verticesOnFloor.getX(i), z = verticesOnFloor.getZ(i);
+    distances[i] = trailDistance(x, z);
+    verticesOnFloor.setY(i, floorHeight(x, z) - .018);
   }
+  floor.computeVertexNormals();
   floor.setAttribute('pathDistance', new Float32BufferAttribute(distances, 1));
   scene.add(new Mesh(floor, material));
 
@@ -217,7 +223,8 @@ function forestLights(scene, glints, time) {
   g.setAttribute('seed', new Float32BufferAttribute(seeds, 1));
   const height = { value: 720 };
   const dust = new Points(g, new ShaderMaterial({
-    transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { time, height, reach: { value: particles.reach }, speed: { value: particles.speed } },
+    transparent: true, depthWrite: false, blending: AdditiveBlending,
+    uniforms: { time, height, reach: { value: particles.reach }, speed: { value: particles.speed }, greenShare: { value: particles.greenShare } },
     vertexShader: `attribute float seed;uniform float time,height,reach,speed;varying float pulse;varying float hue;
       void main(){
         float t=time*speed;
@@ -229,13 +236,13 @@ function forestLights(scene, glints, time) {
         gl_Position=projectionMatrix*mv;
         gl_PointSize=clamp(height*(.108+.08*hue)/max(.2,-mv.z),2.,39.);
       }`,
-    fragmentShader: `varying float pulse,hue;void main(){
+    fragmentShader: `uniform float greenShare; varying float pulse,hue;void main(){
       vec2 p=abs(gl_PointCoord*2.-1.);
       float r=length(p);
       float halo=exp(-r*r*5.)*.34;
       float core=exp(-r*r*69.);
       float star=exp(-min(p.x,p.y)*20.)*exp(-max(p.x,p.y)*4.);
-      vec3 col=mix(vec3(.41,1.,.78),vec3(1.,.79,.31),step(.36,hue));
+      vec3 col=mix(vec3(.41,1.,.78),vec3(1.,.79,.31),step(greenShare,hue));
       gl_FragColor=vec4(col*(1.+core),pulse*(core+halo+star*.80)*(1.-smoothstep(.62,1.,r)));
       #include <colorspace_fragment>
     }`,
@@ -256,7 +263,7 @@ function forestLights(scene, glints, time) {
     vertexShader: `attribute float radius; uniform float height,time; varying vec3 tint;
       void main(){vec4 mv=modelViewMatrix*vec4(position,1.); mv.z+=radius*.25;
         gl_Position=projectionMatrix*mv;gl_PointSize=clamp(height*radius/max(.1,-mv.z),1.,156.);
-        tint=color*(.9+.1*sin(time*1.2+position.x*9.));}`,
+        tint=color*(.9+.1*sin(time*1.2+position.x*9.))*(1.-smoothstep(12.,28.,-mv.z));}`,
     fragmentShader: `varying vec3 tint; void main(){
       vec2 p=abs(gl_PointCoord*2.-1.);float r=length(p);
       float halo=exp(-4.5*r*r)*.23;float core=exp(-46.*r*r)*.19;
@@ -285,13 +292,28 @@ function forestLights(scene, glints, time) {
     shader.fragmentShader = 'varying float wingDepth;\n' + shader.fragmentShader.replace('#include <color_fragment>',
       '#include <color_fragment>\ndiffuseColor.a *= smoothstep(.76, 1.45, wingDepth);');
   };
+  const { perGrove, pace, flutterSpeed, flapSpeed } = WOOD.butterflies;
   const homes = [[-2.9,1.2,.6], [2.75,1.04,-.2], [-3,1.8,-3.8], [4.6,1.2,4.7]];
   for (const [x,z] of groveCentres()) {
-    for (let i = 0; i < WOOD.butterflies.perGrove; i++) {
+    for (let i = 0; i < perGrove; i++) {
       homes.push([x + (random()-.5)*7, .65+random()*1.2, z + (random()-.5)*7]);
     }
   }
   const routes = homes.map(([x,,z], i) => createRoamer(createRandom(WOOD.seed+401+i),x,z));
+  const { butterfliesPerStop, butterflyRadius } = WOOD.approach;
+  for (const { x, z, step } of approachStops()) {
+    for (let i = 0; i < butterfliesPerStop; i++) {
+      homes.push([x, .95 + i % 3 * .24, z]);
+      const pose = { x, z, yaw: 0 };
+      routes.push(distance => {
+        const angle = distance * .62 + step + i * 2.4;
+        pose.x = x + Math.cos(angle) * butterflyRadius;
+        pose.z = z + Math.sin(angle) * butterflyRadius;
+        pose.yaw = -angle;
+        return pose;
+      });
+    }
+  }
   const wings = new InstancedMesh(wing, pigment, homes.length * 2);
   wings.name = 'Forest butterflies';
   wings.frustumCulled = false;
@@ -301,13 +323,13 @@ function forestLights(scene, glints, time) {
     time.value = t;
     wings.count = 0;
     homes.forEach(([,y], i) => {
-      const {x,z,yaw} = routes[i](t*WOOD.butterflies.pace);
+      const {x,z,yaw} = routes[i](t*pace);
       if (Math.hypot(x-player.x,z-player.z) > WOOD.wildlifeViewDistance) return;
-      const a = t * WOOD.butterflies.flutterSpeed + i * 2;
+      const a = t * flutterSpeed + i * 2;
       body.position.set(x + .64*Math.sin(a), y + .22*Math.sin(a*2.31), z + .52*Math.cos(a));
       body.rotation.set(.26*Math.sin(a), yaw, 0, 'YXZ');
       body.updateMatrix();
-      const fold = .65 + .60*Math.sin(t*WOOD.butterflies.flapSpeed+i);
+      const fold = .65 + .60*Math.sin(t*flapSpeed+i);
       for (const side of [-1,1]) {
         // Rotate the opposite wing around Y to mirror its span without a negative instance scale.
         joint.rotation.set(0, side < 0 ? Math.PI : 0, fold, 'YZX');
@@ -327,11 +349,13 @@ export function dressForest(scene) {
   const forest = plantForest(scene, glints, shade);
   growAncientTree(scene, forest);
   forest.finish();
+  const animatePond = addPond(scene);
   addMist(scene, time);
   const animateLights = forestLights(scene, glints, time);
   const animateWildlife = addWildlife(scene);
-  return (elapsed, playerPosition) => {
+  return (elapsed, playerPosition, eyePosition) => {
     sky.position.copy(playerPosition);
+    animatePond(elapsed, playerPosition, eyePosition);
     animateLights(elapsed, playerPosition);
     animateWildlife(elapsed, playerPosition);
   };

@@ -83,7 +83,7 @@ export function addMammals(scene) {
     centres.forEach(([x,z], index) => {
       if (index % cfg.every !== cfg.offset) return;
       for (let i=0; i<cfg.group; i++) {
-        actors.push({ roam: createRoamer(random,x+random(-1,1),z+random(-1,1)),
+        actors.push({ roam: createRoamer(random,x+random(-1,1),z+random(-1,1), true),
           scale: cfg.size*random(.82,1.12), speedScale: random(.83,1.15), phase: random(0,TAU) });
       }
     });

@@ -16,7 +16,7 @@ Help Mallow light the fire outside her home.
 
 ### 1. Meet Mallow
 
-- The player arrives in the forest clearing.
+- The player arrives at the return ring on the forest trail and follows it to the clearing.
 - Mallow is standing beside an unlit fire pit.
 - The player talks to her and learns that she has prepared firewood but cannot light it.
 

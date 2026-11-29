@@ -6,7 +6,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createBatches, forestRandom, ringSurface, TAU, woodyCurve } from './forms.js';
 
 import { createRandom } from '../../shared/helpers/random.js';
-import { WOOD, groveCentres, trailDistance } from './settings.js';
+import { pondDistance } from './pond.js';
+import { WOOD, approachStops, arrivalZ, groveCentres, trailDistance, trailSpurX } from './settings.js';
 
 // Each leaf has a curved spine, a raised midrib and differently lit halves.
 function foliageClump(fern) {
@@ -175,7 +176,7 @@ export function plantForest(scene, glints, shade) {
     shade(x + size * .32, z - size * .28, size * 1.47, size * 1.14, .67);
     place(stalk, solid, 0xe4d7ad, x, y / 2, z, size * 0.21, y, size * 0.21, [0, 0, 0.07]);
     const magic = color === caps[0] || color === caps[1] || color === caps[3];
-    if (magic && size > 0.15 && Math.hypot(x, z) < 15) glints.push([x, y + size * .16, z, size * 3.15, color]);
+    if (magic && size > 0.15) glints.push([x, y + size * .16, z, size * 3.15, color]);
     place(cap, magic ? fairyCap : paintedCap, color, x - size * 0.04, y, z, size, size * 1.18, size, [0, random() * TAU, 0.08]);
 
   }
@@ -245,7 +246,7 @@ export function plantForest(scene, glints, shade) {
       const a = (i + random() * 0.67) * TAU / count, r = radius + random() * 2;
       const x = Math.sin(a) * r, z = Math.cos(a) * r - 2;
       if (z > 3 && z < 12 && Math.abs(x) < 4) continue;
-      if (trailDistance(x,z) < WOOD.trail.width + 1 || inGlade(x,z)) continue;
+      if (trailDistance(x,z) < WOOD.trail.width + 1 || inGlade(x,z) || pondDistance(x, z) < 1.1) continue;
       tree(x, z, 6.75 + random() * 4.6, random() * TAU, i);
     }
   }
@@ -260,7 +261,7 @@ export function plantForest(scene, glints, shade) {
     const x = Math.sin(a) * r, z = Math.cos(a) * r - 1.8;
     if (clearRoute(x, z) || inGlade(x,z)) continue;
     const size = 0.44 + random() * 0.86;
-    if (Math.hypot(x, z - 4.7) < 1.15 + size * 1.47) continue;
+    if (Math.hypot(x - trailSpurX(arrivalZ), z - arrivalZ) < 1.15 + size * 1.47) continue;
     shade(x + .16, z - .11, size * 1.76, size * 1.34, .71);
     place(rockGeo, solid, choose([0x477651, 0x638450, 0x467561, 0x758361]), x, 0, z, size * 1.47, size * 0.41, size, [0, random() * TAU, 0.08]);
     leaves(x, 0.11 * size, z, size * 1.14, random() * TAU);
@@ -306,12 +307,14 @@ export function plantForest(scene, glints, shade) {
   // Leave small lawns for wildlife inside a jittered stand of older trees.
   const outer = createRandom(WOOD.seed);
   const edge = WOOD.radius + WOOD.apron;
+  const south = WOOD.pond.southBound + WOOD.apron;
   const rows = Math.ceil(edge * 2 / Math.max(1, treeSpacing));
-  for (let row = 0; row < rows; row++) {
+  const treeRows = Math.ceil((edge + south) * rows / (2 * edge));
+  for (let row = 0; row < treeRows; row++) {
     for (let col = 0; col < rows; col++) {
       const x = -edge + (col + outer(.12, .88)) * 2 * edge / rows;
       const z = -edge + (row + outer(.12, .88)) * 2 * edge / rows;
-      if (trailDistance(x,z) < WOOD.trail.width + 1 || inGlade(x,z)) continue;
+      if (trailDistance(x,z) < WOOD.trail.width + 1 || inGlade(x,z) || pondDistance(x, z) < 1.1) continue;
       if (Math.hypot(x, z) < 34) continue;
       tree(x, z, outer(...treeHeight), outer(0, TAU), col + row);
       leaves(x + 1, 0, z + .6, outer(.8, 1.7), outer(0, TAU));
@@ -319,11 +322,12 @@ export function plantForest(scene, glints, shade) {
   }
   // Fern and moss beds continue between the glades, including the map corners.
   const bedRows = Math.ceil(2 * edge / Math.max(1, WOOD.woodland.floorBedSpacing));
-  for (let row = 0; row < bedRows; row++) {
+  const southBedRows = Math.ceil((edge + south) * bedRows / (2 * edge));
+  for (let row = 0; row < southBedRows; row++) {
     for (let col = 0; col < bedRows; col++) {
       const x = ((col + outer()) / bedRows * 2 - 1) * edge;
       const z = ((row + outer()) / bedRows * 2 - 1) * edge;
-      if (Math.hypot(x,z) < 23 || inGlade(x,z) || trailDistance(x,z) < WOOD.trail.width+1) continue;
+      if (Math.hypot(x,z) < 23 || inGlade(x,z) || trailDistance(x,z) < WOOD.trail.width+1 || pondDistance(x, z) < 1.05) continue;
       const size = outer(.55,1.45);
       leaves(x,0,z,size,outer(0,TAU), outer() < .15 ? fern : broad);
       if (outer() < .35) {
@@ -334,10 +338,43 @@ export function plantForest(scene, glints, shade) {
   groves.forEach(([x, z], i) => {
     for (let j = 0; j < mushroomsPerGrove; j++) {
       const a = outer(0, TAU), r = outer(.8, 1.3) * gladeRadius;
-      mushroom(x + Math.sin(a)*r, z + Math.cos(a)*r, outer(.16, .48), caps[i % caps.length]);
+      const px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r;
+      const size = outer(.16, .48);
+      if (pondDistance(px, pz) >= 1.04) mushroom(px, pz, size, caps[i % caps.length]);
     }
   });
   kitchen();
+  const { lanternEvery, mushroomsPerStop } = WOOD.approach;
+  const trailRandom = createRandom(WOOD.seed + 520);
+  const magicCaps = [caps[1], caps[0], caps[3]];
+  for (const { x, z, side, step } of approachStops()) {
+    if (pondDistance(x, z) < 1.08) continue;
+    for (let i = 0; i < mushroomsPerStop; i++) {
+      const dz = trailRandom(-1.15, 1.15);
+      const dx = trailRandom(-.28, .72);
+      mushroom(x + side * dx, z + dz, trailRandom(.21, .37), magicCaps[i % magicCaps.length]);
+    }
+    if (lanternEvery <= 0 || step % lanternEvery !== 0) continue;
+    // The same seed lanterns and ivy as the hollow, hung from short trail posts.
+    place(stalk, solid, 0x644634, x, .72, z, .065, 1.44, .065);
+    place(board, solid, 0x956a46, x - side * .26, 1.38, z, .65, .06, .065);
+    place(stalk, solid, 0x497751, x - side * .49, 1.23, z, .014, .28, .014);
+    pod(x - side * .49, 1.07, z, .12);
+    for (let i = 0; i < 4; i++) vineLeaf(x, 1.23 - i * .21, z, .22, i * 1.8);
+    leaves(x, 0, z, .65, step, fern);
+    shade(x, z, .45, .36, .55);
+  }
+  const shoreRandom = createRandom(WOOD.seed + 521);
+  const lake = WOOD.pond;
+  for (let i = 0; i < 24; i++) {
+    const angle = (i + shoreRandom()) * TAU / 24;
+    const x = lake.x + Math.cos(angle) * lake.radiusX * 1.08;
+    const z = lake.z + Math.sin(angle) * lake.radiusZ * 1.08;
+    if (trailDistance(x, z) < WOOD.trail.width) continue;
+    const size = shoreRandom(.68, 1.38);
+    place(rockGeo, solid, 0x667969, x, -.10, z, size * 1.4, size * .42, size, [0, angle, .08]);
+    leaves(x + Math.cos(angle) * .8, 0, z + Math.sin(angle) * .8, size, angle, fern);
+  }
   return {
     crown, pod, bracket, pendant, vineLeaf, leafSprig: leaves,
     rock: (p, s, c) => batches.place(rockGeo, solid, c, p, s),

@@ -2,16 +2,18 @@ import { MathUtils, Scene, Vector3 } from 'three';
 import { disposeScene } from '../../runtime/assets.js';
 import { createReturnRing } from '../../shared/props/return-ring.js';
 import { canReturn } from '../../state/progress.js';
+import { ancientTreeColliders } from './ancient-tree.js';
 import { IGNITION, INTRO, OFFER, PLAYER_REPLY, REQUEST, THANKS } from './lines.js';
 import { createFirePit } from './hearth.js';
 import { openKindling } from './kindling.js';
 import { createMallow } from './mallow.js';
+import { floorHeight } from './pond.js';
 import { dressForest } from './scenery.js';
 
-import { WOOD } from './settings.js';
+import { WOOD, arrivalZ, trailSpurX } from './settings.js';
 
-const ARRIVAL = new Vector3(0, 0, 4.7);
-const WALK_BOUNDS = { minX: -WOOD.radius, maxX: WOOD.radius, minZ: -WOOD.radius, maxZ: WOOD.radius };
+const ARRIVAL = new Vector3(trailSpurX(arrivalZ), 0, arrivalZ);
+const WALK_BOUNDS = { minX: -WOOD.radius, maxX: WOOD.radius, minZ: -WOOD.radius, maxZ: WOOD.pond.southBound };
 
 const WORLD_INFO = {
   world: 'Wood',
@@ -19,7 +21,7 @@ const WORLD_INFO = {
   objective: 'Obtain ignition source for brewing',
 };
 
-export function createWorld({ canvas, player, camera, controls, interactions, ui, signal, progress, travel }) {
+export function createWorld({ canvas, player, camera, viewCamera, controls, interactions, ui, signal, progress, travel }) {
   const scene = new Scene();
   scene.name = 'Wood';
   const animateForest = dressForest(scene);
@@ -146,12 +148,13 @@ export function createWorld({ canvas, player, camera, controls, interactions, ui
   return {
     scene,
     bloom: WOOD.bloom,
-    surfaces: { floorHeight: () => 0, walkBounds: WALK_BOUNDS, safeSpawn: ARRIVAL },
+    surfaces: { floorHeight, waterLevel: WOOD.pond.waterLevel, walkBounds: WALK_BOUNDS, safeSpawn: ARRIVAL, platforms: ancientTreeColliders },
     prepare() {},
     enter() {
       player.teleport(ARRIVAL);
       player.root.rotation.set(0, Math.PI, 0);
       player.setPose('idle');
+      camera.setFloorHeight(floorHeight);
       camera.resetOrbit({ pitch: 0.24 });
       scene.add(player.root);
       if (finished()) {
@@ -161,7 +164,10 @@ export function createWorld({ canvas, player, camera, controls, interactions, ui
         ring.material.color.setHex(0xb99c58);
         ui.objective('Meet Mallow', mallow.root.position);
         releaseOpening = controls.acquire('story');
-        camera.shot({ eye: new Vector3(2.2, 2.35, 6.6), lookAt: new Vector3(0, 1.75, -2.1) });
+        camera.shot({
+          eye: new Vector3(ARRIVAL.x + 1.25, 2.45, ARRIVAL.z + 4.8),
+          lookAt: new Vector3(trailSpurX(ARRIVAL.z - 6), 0.95, ARRIVAL.z - 6),
+        });
       }
 
       unregister.push(
@@ -221,7 +227,7 @@ export function createWorld({ canvas, player, camera, controls, interactions, ui
         clearing.gift.rotation.y = -.3;
       }
       clearing.animate(elapsed, burn, phase === 'kindling');
-      animateForest(elapsed, player.position);
+      animateForest(elapsed, player.position, viewCamera.position);
     },
     exit() {
       for (const remove of unregister) remove();
@@ -230,6 +236,7 @@ export function createWorld({ canvas, player, camera, controls, interactions, ui
       releaseIgnition?.();
       player.root.visible = true;
       camera.releaseShot();
+      camera.setFloorHeight();
       player.root.removeFromParent();
     },
     dispose() { disposeScene(scene); },

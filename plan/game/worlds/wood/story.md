@@ -18,13 +18,12 @@ Mallow thanks the player and gives them Firewood.
 
 **Presentation:** Brief establishing shot followed by player control.
 
-The player arrives in the forest clearing. The enormous ancient tree stands in the background, with Mallow's home inside its trunk.
+The player arrives on the forest trail. Glowing mushrooms and seed lanterns lead toward the clearing and the ancient tree that houses Mallow's home.
 
 Mallow is standing beside an unlit fire pit.
 
 **Camera:**
-- Begin with a wide shot establishing the ancient tree and clearing.
-- Slowly move the camera towards Mallow and the fire pit.
+- Begin with a wide shot looking down the trail toward the clearing.
 - Return control to the player.
 
 **Character animation:**

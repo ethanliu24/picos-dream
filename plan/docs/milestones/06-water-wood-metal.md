@@ -42,7 +42,7 @@ Read the [root instructions](../../../AGENTS.md) once. Each card lists its addit
 **Requirements** Stage hollow, Mallow and prepared pit. Greet, receive request, use the Candle and catch 32 timed sparks along a fixed path to light the pit, then talk again for Firewood. Keep hub hearth independent.
 
 **Acceptance** Clear the scene in about 30–60 s. Hub still requires manually placing the newly awarded bundle and lighting it.
-**Verify** Try the pit before Mallow's request. Click a spark early and let a ring expire. Both should replay the same spark. Follow the dashed previews and catch all 32. Check that the pace ramps up early and holds from spark 21 onward. Check for green bursts on successful hits, including the last one before the fire lights. Talk to Mallow for Firewood, try the reward again, and check the hub fire state.
+**Verify** On arrival, look for glowing mushrooms, butterflies and lanterns along the trail. Follow the trail to Mallow and try the pit before her request. Click a spark early and let a ring expire. Both should replay the same spark. Follow the dashed previews and catch all 32. Check that the pace ramps up early and holds from spark 21 onward. Check for green bursts on successful hits, including the last one before the fire lights. Talk to Mallow for Firewood, try the reward again, then use the return ring at the trail spawn and check the hub fire state.
 **Out of scope** Ingredient collection and shelf interactions.
 **Model** General · medium
 

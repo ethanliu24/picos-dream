@@ -6,6 +6,17 @@ const TREE_Z = -5.65;
 const BARK = [0x3c2a30, 0xa07750];
 const MOSS = [0x284d42, 0x92a14f];
 
+// Solid sections around the recessed hollow, in trunk-local X/Z coordinates.
+export const ancientTreeColliders = [
+  [-1.45, 1.45, -2.05, -1.2, 0],
+  [-2.05, 2.05, -1.2, 0.43, 0],
+  [-1.65, -0.66, 0.43, 1.63, 0],
+  [0.66, 1.65, 0.43, 1.63, 0],
+  [-0.66, 0.66, 0.43, 1.8, 1.36],
+].map(([minX, maxX, back, front, bottom]) => ({
+  minX, maxX, minZ: TREE_Z + back, maxZ: TREE_Z + front, y: 10.9, bodyDepth: 10.9 - bottom,
+}));
+
 export function growAncientTree(scene, garden) {
   const wood = [];
   const curve = (points, radii, tint = BARK, sides = 12, steps = 16) =>

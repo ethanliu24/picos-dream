@@ -95,7 +95,7 @@ function addSpecies(scene, kind, seedOffset) {
     if (!centres[index]) continue;
     const [x, z] = centres[index];
     for (let i = 0; i < cfg.perGrove; i++) {
-      actors.push({ roam: createRoamer(random,x+random(-1,1),z+random(-1,1)), phase: random(), pace: random(.82, 1.15),
+      actors.push({ roam: createRoamer(random,x+random(-1,1),z+random(-1,1), !flying), phase: random(), pace: random(.82, 1.15),
         height: flying ? random(...cfg.altitude) : 0, scale: random(...cfg.scale), start: random(0, TAU) });
     }
   }

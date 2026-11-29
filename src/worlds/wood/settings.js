@@ -19,12 +19,18 @@ export const WOOD = {
     [-.71,.81], [-.21,.83], [.40,.86],
   ],
   // A winding trail runs from the arrival path to a loop through the outer glades.
-  trail: { loopRadius: .78, width: 1.55, strength: .76 },
+  trail: { loopRadius: .78, width: 1.55, strength: .76, spawnZ: 22 },
+  pond: { x: 8, z: 70, radiusX: 29, radiusZ: 24, southBound: 104, waterLevel: -.16, depth: 4.4,
+    color: 0x365c52, reflection: .76, resolution: 512, flowSpeed: .66,
+    swimOpacity: .46, underwaterFog: 0x244e42, underwaterDensity: .128, bottomClusters: 85, lilyPatches: 17,
+    fish: { schools: 15, fishPerSchool: 13, largeFish: 6, schoolSpeed: 1.35, largeSpeed: .86 },
+    frogs: { count: 16, hopEvery: 5.5, hopHeight: .37 } },
+  approach: { spacing: 5, vergeOffset: 1.15, mushroomsPerStop: 5, butterfliesPerStop: 2, butterflyRadius: 1.4, lanternEvery: 2 },
   woodland: { floorBedSpacing: 5.4, treeSpacing: 8, treeHeight: [6.4, 11], gladeRadius: 5, mushroomsPerGrove: 12 },
   mist: { width: 22, height: 4.1, opacity: .49, speed: .064, banksPerGrove: 2,
     colors: [0x91c8be, 0xb6b4dc, 0xa4d4cf] },
   habitats: { spacing: 17, separation: 12, margin: 6, clearing: 12 },
-  particles: { count: 145, reach: 13, height: 4.8, speed: 1.4 },
+  particles: { count: 145, reach: 13, height: 4.8, speed: 1.4, greenShare: .74 },
   // Ring travel times in seconds. A lower exponent speeds up the early ramp.
   kindling: { startApproachSeconds: 1.15, endApproachSeconds: 0.58, rampExponent: 0.55, plateauProgress: 0.60 },
   butterflies: { perGrove: 2, pace: .78, flutterSpeed: 1.05, flapSpeed: 20 },
@@ -64,11 +70,33 @@ export function groveCentres() {
   return centres;
 }
 
+const spurEnd = WOOD.radius * WOOD.trail.loopRadius;
+export const arrivalZ = Math.max(4.7, Math.min(WOOD.trail.spawnZ, spurEnd));
+
+export function trailSpurX(z) {
+  const entrance = .46 * Math.sin(z * .84) + .32 * Math.sin(z * 1.44);
+  const blend = Math.max(0, Math.min(1, (z - 6) / 4));
+  return entrance + (2 * Math.sin(z * .17) - entrance) * blend;
+}
+
+// Anchor a row of decorations to the spawn, with alternating sides along the approach.
+export function approachStops() {
+  const { spacing, vergeOffset } = WOOD.approach;
+  if (spacing <= 0) return [];
+  const stops = [];
+  const first = Math.ceil((9 - arrivalZ) / spacing);
+  for (let step = first; arrivalZ + step * spacing <= spurEnd; step++) {
+    const z = arrivalZ + step * spacing;
+    const side = step % 2 === 0 ? 1 : -1;
+    stops.push({ x: trailSpurX(z) + side * (WOOD.trail.width + vergeOffset), z, side, step });
+  }
+  return stops;
+}
+
 // A rounded-square loop reaches the corners; the southern spur meets the arrival path.
 export function trailDistance(x, z) {
-  const radius = WOOD.radius * WOOD.trail.loopRadius;
   const ring = (x**4 + z**4)**.25;
-  const loop = Math.abs(ring - radius - 2.2*Math.sin(Math.atan2(x,z)*5));
-  const spur = Math.hypot(x - 2*Math.sin(z*.17), Math.max(0, 6-z, z-radius));
+  const loop = Math.abs(ring - spurEnd - 2.2*Math.sin(Math.atan2(x,z)*5));
+  const spur = Math.hypot(x - trailSpurX(z), Math.max(0, 6-z, z-spurEnd));
   return Math.min(loop, spur);
 }
