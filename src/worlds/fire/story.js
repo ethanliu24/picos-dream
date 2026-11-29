@@ -20,7 +20,10 @@ export function createFireStory({
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const wick = createWick();
   const candle = createCandle();
-  const gull = createSeagull({ onFly: () => audio.play('seagull.fly'), onDrop: () => audio.play('seagull.drop') });
+  const gull = createSeagull({
+    onFly: () => audio.play('seagull.fly'),
+    onDrop: position => audio.play('seagull.drop', { position }),
+  });
   const ring = createReturnRing(safeSpawn);
   const ringColor = ring.material.color.clone();
   summitLantern.add(wick.root);
@@ -149,7 +152,7 @@ export function createFireStory({
           time = 0;
           releaseOpening = controls.acquire('story');
           shot(perch.clone().add(new Vector3(0, -1.5, -1.5)), -6.2, 3.4, 6.4, 0);
-          audio.play('latern.move')
+          audio.play('latern.move', { position: wick.root.getWorldPosition(new Vector3()) });
           break;
         case 'rise': {
           const remaining = 1 - MathUtils.smoothstep(time, 0, RISE_SECONDS);

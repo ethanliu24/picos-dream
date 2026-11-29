@@ -110,6 +110,7 @@ export function createAudioPreview({ mount }) {
     camera.position.set(x * 4, 0, z * 4);
     // Keep facing a fixed direction so orbiting changes which ear hears the emitter.
     mixer.updateListener(camera);
+    loop?.setPosition(camera.position);
     marker.style.left = `${50 + x * 44}%`;
     marker.style.top = `${50 + z * 44}%`;
   }
@@ -208,10 +209,13 @@ export function createAudioPreview({ mount }) {
     const action = event.target.closest('[data-action]')?.dataset.action;
     if (!action || !owner) return;
     switch (action) {
-      case 'jump': owner.scope.play('shared.jump'); break;
-      case 'sample': owner.scope.play('qa.sample'); break;
+      case 'jump': owner.scope.play('shared.jump', { position: camera.position }); break;
+      case 'sample': owner.scope.play('qa.sample', { position: camera.position }); break;
       case 'loop':
-        loop = owner.scope.play('qa.sample.loop', { delay: panel.querySelector('[data-loop-delay]').valueAsNumber });
+        loop = owner.scope.play('qa.sample.loop', {
+          position: camera.position,
+          delay: panel.querySelector('[data-loop-delay]').valueAsNumber,
+        });
         break;
       case 'pause':
         if (!loop) break;
@@ -233,7 +237,7 @@ export function createAudioPreview({ mount }) {
         }
         break;
       case 'missing':
-        owner.scope.play('qa.missing');
+        owner.scope.play('qa.missing', { position: camera.position });
         status.textContent = 'Missing cue requested. Playing the fallback chime.';
         break;
     }

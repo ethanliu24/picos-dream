@@ -133,13 +133,13 @@ export function createGame({ mount, registry = createWorldRegistry(), initialPro
         camera.orbit(actions.orbitX, actions.orbitY);
         if (world.surfaces) {
           frame.playerMotion = player.step(dt, { ...actions, mode, yaw: camera.yaw, pitch: camera.viewPitch }, world.surfaces);
-          if (frame.playerMotion?.jumped) audio.play('shared.jump');
+          if (frame.playerMotion?.jumped) audio.play('shared.jump', { position: player.position });
         }
         world.update(dt, frame);
         const target = controls.mode === 'explore' ? interactions.select(player.position) : null;
         ui.prompt(target?.label);
         if (actions.interact && target) {
-          audio.play('shared.interaction');
+          audio.play('shared.interaction', { position: target.point });
           target.run().catch(error => {
             if (error?.name !== 'AbortError') console.error(error);
           });

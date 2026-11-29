@@ -90,9 +90,9 @@ export function createWorld({ canvas, player, camera, controls, interactions, ui
         id: 'bob', point: bob.root.position, enabled: () => phase === 'pickup', label: 'Pick up Bob',
         run() {
           phase = 'carry';
+          audio.play('bob.touch', { position: bob.root.position });
           bob.root.position.set(0.01, -0.18, 0.16);
           bob.root.rotation.y = 0.4;
-          audio.play('bob.touch');
           player.setHeld(bob.root);
           reaction.pop();
           ui.objective('Take Bob to the pottery wheel', wheel.root.position);
@@ -103,7 +103,7 @@ export function createWorld({ canvas, player, camera, controls, interactions, ui
         label: 'Place Bob on the wheel',
         run() {
           phase = 'shape';
-          audio.play('bob.drop');
+          audio.play('bob.drop', { position: wheel.root.position });
           player.setHeld(null);
           player.root.visible = false;
           ui.objective('');
@@ -121,7 +121,7 @@ export function createWorld({ canvas, player, camera, controls, interactions, ui
         bob.root.rotation.y = Math.atan2(player.position.x - bob.root.position.x, player.position.z - bob.root.position.z);
         greet();
       }
-      if (phase === 'shape' && actions.primaryPressed) audio.play('bob.touch');
+      if (phase === 'shape' && actions.primaryPressed) audio.play('bob.touch', { position: wheel.root.position });
       wheel.update(dt, actions);
       potStory.update(dt);
       const subject = phase === 'shape' || phase === 'wet' ? wheel.turntable : bob.root;

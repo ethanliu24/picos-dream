@@ -138,6 +138,7 @@ export function createInvestigation({ scene, shore, player, camera, ui, signal, 
     function setNervousLevel(level) {
       heartbeat?.stop(0);
       heartbeat = audio.play('teal.heartbeat', {
+        position: teal.root.getWorldPosition(new Vector3()),
         loop: true,
         delay: WATER.audio.nervousLevel[level],
       });
@@ -177,7 +178,7 @@ export function createInvestigation({ scene, shore, player, camera, ui, signal, 
         presented.add(choice);
       }
 
-      audio.play('teal.exposed');
+      audio.play('teal.exposed', { position: teal.root.getWorldPosition(new Vector3()) });
       teal.confess();
       await speak(CONFESSION);
       if (progress.apply('clearBeach').changed) onResolve();

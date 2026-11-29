@@ -197,7 +197,7 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
       refreshBeach();
       if (!changed) return;
       announcing = true;
-      audio.play('teal.whistle');
+      audio.play('teal.whistle', { position: shore.teal.root.getWorldPosition(new Vector3()) });
       camera.shot({
         eye: shore.station.clone().add(new Vector3(2.3, 2.5, 4.5)),
         lookAt: shore.station.clone().add(new Vector3(0, 1.35, 0)),
@@ -248,7 +248,7 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
         enabled: () => progress.read().pot.phase === 'filled' && bubbleTime === 0,
         run() {
           releaseClam = controls.acquire('story');
-          audio.play('clam.bubble');
+          audio.play('clam.bubble', { position: shore.clam });
           camera.shot({
             eye: shore.clam.clone().add(new Vector3(2.8, 1.75, 3.6)),
             lookAt: new Vector3().lerpVectors(shore.clam, player.position, 0.5).add(new Vector3(0, 0.52, 0)),
@@ -265,7 +265,6 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
       }));
       unregister.push(...investigation.register(interactions, () => shore.barrier.visible, () => bubbleTime === 1));
       audio.enter(AUDIO);
-      audio.play('teal.exposed');
       audio.play('shared.campfire', { position: beach.campfirePosition, loop: true });
     },
     reveal() {

@@ -109,12 +109,12 @@ export function createSeagull({ onFly, onDrop } = {}) {
   return {
     root, speck,
     fly(origin, time) {
+      root.position.copy(origin).add(new Vector3(3.1 - time * 2.8, 1.62, 1.35));
       if (!flyTriggered) {
         flyTriggered = true;
         onFly?.();
       }
 
-      root.position.copy(origin).add(new Vector3(3.1 - time * 2.8, 1.62, 1.35));
       wings.forEach((wing, i) => { wing.rotation.x = (i === 0 ? -1 : 1) * Math.sin(time * 21) * 0.72; });
       const fall = Math.max(0, time - 0.95);
       speck.visible = fall > 0 && fall < 1.22;
@@ -122,7 +122,7 @@ export function createSeagull({ onFly, onDrop } = {}) {
 
       if (speck.visible && !dropTriggered) {
         dropTriggered = true;
-        onDrop?.();
+        onDrop?.(speck.position);
       }
     },
   };

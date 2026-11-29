@@ -19,14 +19,17 @@ export function createInteractions() {
       if (pending) return null;
 
       let best = null;
+      let bestPoint;
       let bestDistance = Infinity;
       for (const target of targets.values()) {
         if (!read(target.enabled)) continue;
-        const distance = position.distanceToSquared(read(target.point));
+        const point = read(target.point);
+        const distance = position.distanceToSquared(point);
         if (distance > target.radius ** 2) continue;
         if (!best || target.priority > best.priority || (target.priority === best.priority &&
           (distance < bestDistance || (distance === bestDistance && target.id < best.id)))) {
           best = target;
+          bestPoint = point;
           bestDistance = distance;
         }
       }
@@ -34,6 +37,7 @@ export function createInteractions() {
 
       return {
         id: best.id,
+        point: bestPoint,
         label: read(best.label),
         async run() {
           if (pending || targets.get(best.id) !== best || !read(best.enabled)) return;

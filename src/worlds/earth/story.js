@@ -45,7 +45,7 @@ export function createPotStory({ wheel, ring, scene, camera, controls, interacti
     elapsed = 0;
     release = controls.acquire('story');
     player.root.visible = false;
-    audio.play('pot.ignite');
+    audio.play('pot.ignite', { position: wheel.root.position });
     wheel.focus();
     const positions = clay.geometry.attributes.position;
     clay.geometry.setAttribute('color', new BufferAttribute(new Float32Array(positions.count * 3), 3));
