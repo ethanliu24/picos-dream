@@ -26,7 +26,7 @@ const WORLD_INFO = {
 };
 
 export function createWorld(ctx) {
-  const { camera, viewCamera, renderer, player, progress, signal, ui, previewStage } = ctx;
+  const { camera, viewCamera, renderer, player, interactions, progress, signal, ui, previewStage } = ctx;
   const scene = new Scene();
   scene.name = 'Void';
   const light = VOID.lighting;
@@ -66,6 +66,7 @@ export function createWorld(ctx) {
   let elapsed = 0;
   let disposeSky;
   let minions;
+  let unregisterFinisher;
 
   function say(lines, done) {
     void ui.say({ speaker: 'Grand Wizard', lines }, signal).then(() => {
@@ -107,11 +108,24 @@ export function createWorld(ctx) {
       player.setPose('idle');
       camera.resetOrbit(VOID.combatCamera);
       scene.add(player.root);
+      unregisterFinisher = interactions.register({
+        id: 'void-finisher',
+        point: wizard.position,
+        radius: VOID.boss.bodyRadius * VOID.boss.scale + 1.6,
+        enabled: () => phase === 'boss' && boss.finisherReady,
+        label: 'Finish the Wizard',
+        run() {
+          boss.finish();
+          phase = 'finisher';
+          ui.bossHealth(null);
+          finish.start();
+        },
+      });
       if (finish.enter()) phase = 'finisher';
       else if (previewStage === 'finisher') {
         phase = 'boss';
         boss.stageFinisher();
-        ui.bossHealth(boss.health, { max: boss.maxHealth, finisherReady: true });
+        ui.bossHealth(boss.health, { max: boss.maxHealth });
       } else if (previewStage === 'boss' || (previewStage !== 'arrival' && progress.read().completed.includes('sun'))) {
         startBoss();
       }
@@ -119,7 +133,7 @@ export function createWorld(ctx) {
     reveal() {
       if (phase !== 'arrival') ui.banner.activate(WORLD_INFO, { announce: previewStage !== 'finisher' });
     },
-    update(dt, { mode, actions }) {
+    update(dt, { mode }) {
       keepInside(player.position);
       boss.updateFeedback(dt);
       if (phase === 'finisher') finish.update(dt);
@@ -140,12 +154,9 @@ export function createWorld(ctx) {
       } else if (phase === 'boss') {
         const previousHealth = boss.health;
         const wasFocusing = boss.focusing;
-        if (boss.update(dt, actions.ultimate)) {
-          phase = 'finisher';
-          ui.bossHealth(null);
-          finish.start();
-        } else if (boss.health !== previousHealth || boss.focusing !== wasFocusing) {
-          ui.bossHealth(boss.focusing ? null : boss.health, { max: boss.maxHealth, finisherReady: boss.finisherReady });
+        boss.update(dt);
+        if (boss.health !== previousHealth || boss.focusing !== wasFocusing) {
+          ui.bossHealth(boss.focusing ? null : boss.health, { max: boss.maxHealth });
         }
       }
     },
@@ -179,6 +190,7 @@ export function createWorld(ctx) {
       boss.animate(time, phase === 'finisher' && Math.abs(wizard.rotation.z) > 0.05, viewCamera);
     },
     exit() {
+      unregisterFinisher?.();
       boss.exit();
       finish.exit();
       camera.clearShake();

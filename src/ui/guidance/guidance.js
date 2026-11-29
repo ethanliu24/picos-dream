@@ -10,7 +10,6 @@ export function createGuidance({ mount, canvas }) {
   const objective = overlay.querySelector('[data-objective]');
   const objectiveText = overlay.querySelector('[data-objective-text]');
   const prompt = overlay.querySelector('[data-prompt]');
-  const key = prompt.querySelector('kbd');
   const label = prompt.querySelector('span');
   const arrow = overlay.querySelector('[data-arrow]');
   const boss = overlay.querySelector('[data-boss-health]');
@@ -18,26 +17,14 @@ export function createGuidance({ mount, canvas }) {
   const point = new Vector3();
   const viewPoint = new Vector3();
   let hasPoint = false;
-  let finisherReady = false;
-  let interactionText;
-
-  function renderPrompt() {
-    const text = finisherReady ? 'Finish the Wizard' : interactionText ?? '';
-    const binding = finisherReady ? 'Q' : 'E';
-    prompt.hidden = !text;
-    if (key.textContent !== binding) key.textContent = binding;
-    if (label.textContent !== text) label.textContent = text;
-  }
 
   return {
-    bossHealth(health, { max = 100, finisherReady: ready = false } = {}) {
+    bossHealth(health, { max = 100 } = {}) {
       boss.hidden = health == null;
       if (health != null) {
         healthBar.max = max;
         healthBar.value = health;
       }
-      finisherReady = health != null && ready;
-      renderPrompt();
     },
     objective(text, target) {
       objective.hidden = !text;
@@ -47,8 +34,8 @@ export function createGuidance({ mount, canvas }) {
       else arrow.hidden = true;
     },
     prompt(text) {
-      interactionText = text;
-      renderPrompt();
+      prompt.hidden = !text;
+      if (label.textContent !== (text ?? '')) label.textContent = text ?? '';
     },
     update(camera) {
       if (!hasPoint) return;

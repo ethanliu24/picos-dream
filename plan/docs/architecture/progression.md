@@ -12,7 +12,7 @@ Use a single in-memory progress record for the entire play session. It survives 
 
 Only the hub can call enterNext. Select the first incomplete chapter in the authored order. Fire is initially available. Earth needs Candle, Water needs the empty fired pot, Wood needs potPlaced and Metal needs lit. The shared Void entry needs Sword and boiled. If the required hearth action is pending, return no destination and point the objective at the hearth. After capture, always target the next soup action or the Wizard. Feeding disables new travel. A completed Sun with Moon still pending is a Void recovery state, never a new hammock trip.
 
-For ordinary dreams canReturn becomes true only after that chapter is complete. Put the yellow ring at the arrival point, visible but inactive until then. In Water align it with the beach exit path behind the removable barrier. Void exposes only the body capture interaction, after both essence pickups.
+For ordinary dreams canReturn becomes true only after that chapter is complete. Put the yellow ring at the arrival point, visible but inactive until then. In Water align it with the beach exit path behind the removable barrier. In Void, the body capture interaction becomes the exit after both essence pickups.
 
 ## Transactions and gates
 

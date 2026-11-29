@@ -44,7 +44,6 @@ export function createControls(input) {
         jump: exploring && raw.jump,
         interact: exploring && raw.interact,
         attack: exploring && raw.attack,
-        ultimate: exploring && raw.ultimate,
         advance: canAdvance && (raw.advance || raw.interact),
       };
     },

@@ -152,7 +152,7 @@ export function createFinisherCinematic(scene, wizard, { audio, camera, player, 
     const along = wizard.position.dot(forward);
     const runway = along + Math.sqrt(Math.max(0, along ** 2 + insetRadius ** 2 - bossDistance ** 2));
     const distance = Math.max(currentDistance, tuning.launchDistance);
-    // Turn the shot across the arena when the player triggered Q with the rim at their back.
+    // Turn the shot across the arena when the player triggered the finisher with the rim at their back.
     if (runway < tuning.launchDistance && bossDistance > 0.001) {
       forward.copy(wizard.position).setY(0).normalize();
       start.copy(wizard.position).addScaledVector(forward, -Math.min(distance, bossDistance + insetRadius));

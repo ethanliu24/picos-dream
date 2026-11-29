@@ -4,7 +4,6 @@ const KEYBOARD_ORBIT_PIXELS_PER_SECOND = 650;
 const KEY_ACTIONS = new Map([
   ['Space', 'jump'],
   ['KeyE', 'interact'],
-  ['KeyQ', 'ultimate'],
   ['KeyF', 'attack'],
   ['Enter', 'advance'],
   ['NumpadEnter', 'advance'],
@@ -243,7 +242,6 @@ export function createInput(canvas) {
         jump: pressed.has('jump'),
         interact: pressed.has('interact'),
         attack: pressed.has('attack'),
-        ultimate: pressed.has('ultimate'),
         advance: pressed.has('advance'),
       };
       pressed.clear();

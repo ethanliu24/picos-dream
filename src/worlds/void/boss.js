@@ -295,13 +295,12 @@ export function createBoss(scene, wizard, ctx, shadowMap) {
       groundBoss(target.set(0, 0, -1.8));
       enter('approach');
     },
-    update(dt, finisherPressed) {
-      if (phase === 'ready') {
-        if (!finisherPressed) return false;
-        enter('finisher');
-        pose.set();
-        return true;
-      }
+    finish() {
+      enter('finisher');
+      pose.set();
+    },
+    update(dt) {
+      if (phase === 'ready') return;
 
       elapsed += dt;
       if (phase !== 'ultimate') {
@@ -319,14 +318,14 @@ export function createBoss(scene, wizard, ctx, shadowMap) {
         if (progress === 1) enter('windup');
       } else if (phase === 'teleport') {
         teleport();
-        return false;
+        return;
       } else if (phase === 'ultimate') {
         if (ultimate.update(dt)) {
           ultimate.stop();
           untilUltimate = tuning.ultimate.interval;
           enter('windup');
         }
-        if (ultimate.focusing) return false;
+        if (ultimate.focusing) return;
       } else if (phase === 'windup') {
         aim();
         pursue(dt, tuning.chaseSpeed);
@@ -346,7 +345,6 @@ export function createBoss(scene, wizard, ctx, shadowMap) {
       }
       resolveContact();
       if (health === tuning.finisherHealth) ready();
-      return false;
     },
     exit() { ultimate.stop(); },
   };

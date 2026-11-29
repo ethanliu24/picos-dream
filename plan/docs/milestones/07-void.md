@@ -25,10 +25,10 @@ Read the [root instructions](../../../AGENTS.md) once. Each card lists its addit
 **Files in scope** `src/worlds/void/boss.js`, `src/worlds/void/ultimate.js`, `src/worlds/void/index.js`, `src/shared/actors/wizard.js`
 **Interfaces** strikeWindow, player.knockback
 
-**Requirements** After the wave and the Wizard’s reaction, step the larger Wizard forward. Cycle a quick belly bounce, single burst and straight tongue, with brief recoveries and periodic blinks. Occasionally blink to the centre for Lunar Croak. Show a brief Wizard-only cut-in, then restore control before two jumpable shockwaves. Gate contact once per attack or ultimate pulse. Use 300 boss HP and 10 damage per swing. Leave 10 HP on the last hit, pause ordinary damage, enable the finisher and display Q. Ignore Q outside that phase.
+**Requirements** After the wave and the Wizard’s reaction, step the larger Wizard forward. Cycle a quick belly bounce, single burst and straight tongue, with brief recoveries and periodic blinks. Occasionally blink to the centre for Lunar Croak. Show a brief Wizard-only cut-in, then restore control before two jumpable shockwaves. Gate contact once per attack or ultimate pulse. Use 300 boss HP and 10 damage per swing. Leave 10 HP on the last hit, pause ordinary damage, enable the nearby E interaction.
 
 **Acceptance** Both encounters use the same arena. All regular telegraphs are visible. The ultimate returns control before impact. The boss stays at the finisher threshold until manual activation.
-**Verify** Try Q before threshold and keep swinging at threshold. Stand in each attack once.
+**Verify** Try E before the threshold and keep swinging at the threshold. Check that the finisher prompt appears only near the Wizard. Stand in each attack once.
 **Out of scope** Additional boss phases, respawn or early finisher.
 **Model** Strong · high, attack windows and one-way phase changes interact.
 
@@ -39,7 +39,7 @@ Read the [root instructions](../../../AGENTS.md) once. Each card lists its addit
 **Files in scope** `src/worlds/void/finish.js`, `src/worlds/overworld/story.js`
 **Interfaces** defeatWizard, takeEssences, bringWizardHome, returnHome
 
-**Requirements** On Q lock combat, play gold sword arc and collapse. Show gold Sun Essence and silver-lavender Moon Essence together. Keep the actual Moon in the belly. Press E to collect both, then E beside body for short grab, covered return and same model at hearth. Handle retry from each committed phase.
+**Requirements** On the E interaction, lock combat, play gold sword arc and collapse. Show gold Sun Essence and silver-lavender Moon Essence together. Keep the actual Moon in the belly. Press E to collect both, then E beside body for short grab, covered return and same model at hearth. Handle retry from each committed phase.
 
 **Acceptance** Early capture fails. Both essences reach hub once and the Wizard remains unconscious until feeding.
 **Verify** Collect both essences then move away, come back, hold E on capture and confirm the hub prompts you to add Sun Essence first.
@@ -51,7 +51,7 @@ Read the [root instructions](../../../AGENTS.md) once. Each card lists its addit
 **How to test**
 
 1. Choose Void arrival in `?qa` or open `?qa&scene=void-arrival`. Advance through the intro and check that eight cubes appear at the summon. Watch for the surround, pincers and sweep. Take a charge near the rim and check that knockback keeps you on the arena. Count three separate successful swings against one cube. Defeat the rest and watch the Wizard step forward.
-2. Watch for the bounce, burst, tongue and blink. Wait for Lunar Croak, then try jumping each ring after the camera returns. Attack until Q appears, then keep swinging. The Wizard should remain at the finisher threshold until you press Q.
-3. Use Q, look for both essences and the Moon still glowing inside the Wizard. Try grabbing him before taking the essences, then collect both and press E beside him. Inspect both essences and the unconscious Wizard at home.
+2. Watch for the bounce, burst, tongue and blink. Wait for Lunar Croak, then try jumping each ring after the camera returns. Attack until the Wizard reaches 10 HP, then keep swinging. Walk out of interaction range and check that the prompt disappears. Move back toward the Wizard and check that E · Finish the Wizard appears.
+3. Press E near the Wizard, then look for both essences and the Moon still glowing inside the Wizard. Try grabbing him before taking the essences, then collect both and press E beside him. Inspect both essences and the unconscious Wizard at home.
 
 **Milestone passes when** both encounters share one arena, only the manual finisher defeats the Wizard, and both distinct essences come home with him.

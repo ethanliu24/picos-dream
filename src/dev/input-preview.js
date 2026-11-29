@@ -6,7 +6,7 @@ export function createInputPreview({ mount }) {
   const fixture = document.createElement('section');
   fixture.innerHTML = `
     <h1>Input</h1>
-    <p id="qa-input-help">Focus the input surface and move the mouse to orbit. Click to capture the cursor or press Escape to release it. Use WASD, Space, E, Q or Enter to check keyboard input.</p>
+    <p id="qa-input-help">Focus the input surface and move the mouse to orbit. Click to capture the cursor or press Escape to release it. Use WASD, Space, E or Enter to check keyboard input.</p>
     <canvas tabindex="0" aria-label="Input surface" aria-describedby="qa-input-help" width="480" height="160"
       style="display:block;max-width:100%;background:#17243b;touch-action:none"></canvas>
     <p data-readout></p>
@@ -29,7 +29,7 @@ export function createInputPreview({ mount }) {
   const uiButton = fixture.querySelector('button');
   const fieldset = fixture.querySelector('fieldset');
   const releases = new Map();
-  const counts = { interact: 0, attack: 0, jump: 0, ultimate: 0, advance: 0, primaryPressed: 0 };
+  const counts = { interact: 0, attack: 0, jump: 0, advance: 0, primaryPressed: 0 };
   let uiClicks = 0;
   let lastDrag = '0, 0';
   let lastOrbit = '0, 0';
@@ -71,7 +71,6 @@ export function createInputPreview({ mount }) {
         `E presses ${counts.interact}`,
         `Attacks ${counts.attack}`,
         `Jumps ${counts.jump}`,
-        `Ultimate presses ${counts.ultimate}`,
         `Advances ${counts.advance}`,
         `Puzzle presses ${counts.primaryPressed}`,
         `UI clicks ${uiClicks}`,

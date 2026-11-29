@@ -110,7 +110,7 @@ During the boss fight:
 
 - The player continues attacking the Grand Wizard.
 - When the Grand Wizard reaches **10 HP**, the ultimate becomes available.
-- The Q finisher prompt appears.
+- The standard E prompt appears near the Wizard.
 - The player activates the ultimate manually.
 - The ultimate performs a cinematic finishing attack that defeats the Grand Wizard.
 
@@ -153,9 +153,8 @@ Use the established circular black transition.
 | Space | Jump |
 | E | Interact |
 | Attack | Sword attack |
-| Ultimate | Activate ultimate ability when available |
 
-The Attack and Ultimate actions use the bindings defined in the player controls.
+The attack uses the binding defined in the player controls.
 
 ## 6. Essences and Abilities
 
@@ -186,7 +185,7 @@ The Attack and Ultimate actions use the bindings defined in the player controls.
 - The player is invincible throughout both encounters.
 - Boss attacks apply knockback without affecting player health.
 - No player health system, death, or game-over state.
-- Void displays the Q prompt and accepts a fresh Q press only during the finisher phase at 10 boss HP.
+- At 10 boss HP, Void offers the finisher as a standard nearby E interaction.
 - Keep the Frog Wizard unconscious after defeat.
 - Keep the return interaction short.
 - Avoid additional combat mechanics or stages.

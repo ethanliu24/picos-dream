@@ -141,7 +141,7 @@ The actual Moon is only released when the Grand Wizard eats the completed magica
 - Keep attack animations exaggerated but relatively simple.
 - He eventually becomes overwhelmed by the player's attacks.
 
-The player ultimately defeats him using the Q finisher available at 10 boss HP.
+The player ultimately defeats him using the nearby E finisher interaction available at 10 boss HP.
 
 ## Defeat
 
