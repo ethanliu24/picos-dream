@@ -60,17 +60,16 @@ function createEnvelope(param, start, initial) {
 export function createMixer({ assets = createAssets(), manifest = audioManifest } = {}) {
   const appOwner = Symbol('app audio');
   const worldOwners = new Map();
+  const mixes = new Map();
   const voices = new Set();
   const warnings = new Set();
   const volumes = { master: 0.8, music: 0.65, ambience: 0.7, effects: 0.8 };
-  const gains = {};
   const cameraPosition = new Vector3();
   const cameraForward = new Vector3();
   const cameraUp = new Vector3();
   const cameraRotation = new Quaternion();
   let context;
-  let fx;
-  let dryEffects;
+  let master;
   let disposed = false;
   let permitted = false;
   let current;
@@ -86,6 +85,31 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
 
   function isRunning() {
     return !disposed && !document.hidden && context?.state === 'running';
+  }
+
+  // Keep outgoing voices on their own effects graph until their fades finish.
+  function mixFor(owner) {
+    if (!mixes.has(owner)) {
+      const fx = owner.id === appOwner ? null : createAudioFx(context, master);
+      fx?.configure(owner.fx);
+      const categories = {};
+      for (const name of CATEGORIES) {
+        const gain = context.createGain();
+        gain.gain.value = volumes[name];
+        gain.connect(fx?.input ?? master);
+        categories[name] = gain;
+      }
+      mixes.set(owner, { fx, categories });
+    }
+    return mixes.get(owner);
+  }
+
+  function releaseMix(owner) {
+    const mix = mixes.get(owner);
+    if (!mix || worldOwners.get(owner.id) === owner || [...voices].some(voice => voice.owner === owner)) return;
+    for (const gain of Object.values(mix.categories)) gain.disconnect();
+    mix.fx?.dispose();
+    mixes.delete(owner);
   }
 
   async function resume() {
@@ -111,19 +135,9 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
     try {
       if (!context) {
         context = new AudioContext();
-        gains.master = context.createGain();
-        gains.master.gain.value = volumes.master;
-        gains.master.connect(context.destination);
-        fx = createAudioFx(context, gains.master);
-        fx.configure(current?.fx);
-        for (const name of CATEGORIES) {
-          gains[name] = context.createGain();
-          gains[name].gain.value = volumes[name];
-          gains[name].connect(fx.input);
-        }
-        dryEffects = context.createGain();
-        dryEffects.gain.value = volumes.effects;
-        dryEffects.connect(gains.master);
+        master = context.createGain();
+        master.gain.value = volumes.master;
+        master.connect(context.destination);
       }
       permitted = true;
       // Call resume synchronously from the Start gesture. A blocked context stays playable in silence.
@@ -295,9 +309,7 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
       setVector(panner, 'position', position, now);
     }
 
-    const bus = cue.category === 'effects' && owner.id === appOwner
-      ? dryEffects
-      : gains[cue.category];
+    let bus = mixFor(owner).categories[cue.category];
     nodes.forEach((node, index) => node.connect(nodes[index + 1] ?? bus));
 
     const envelope = createEnvelope(voiceGain.gain, now, 0);
@@ -327,12 +339,23 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
       for (const node of nodes) node.disconnect();
       bufferLease?.release();
       voices.delete(voice);
+      releaseMix(voice.owner);
       if (music === voice) music = null;
       if (musicTail === voice) musicTail = null;
     }
 
     const voice = {
       id, owner, loop, profileLoop, finish,
+      moveTo(nextOwner) {
+        if (voice.owner === nextOwner) return;
+        const output = nodes.at(-1);
+        output.disconnect(bus);
+        bus = mixFor(nextOwner).categories[cue.category];
+        output.connect(bus);
+        const previous = voice.owner;
+        voice.owner = nextOwner;
+        releaseMix(previous);
+      },
       get stopping() { return stopping; },
       pause() {
         if (!loop || finished || stopping || pauseAt !== undefined) return;
@@ -403,7 +426,7 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
       const voice = playFor(current, profile.music, { loop: true }, CROSSFADE);
       if (voice !== NO_VOICE) music = voice;
     }
-    if (music) music.owner = current;
+    music?.moveTo(current);
     for (const id of new Set(profile.ambience ?? [])) {
       if (![...voices].some(voice => voice.owner === current && voice.id === id && voice.profileLoop && !voice.stopping)) {
         const position = profile.ambiencePositions?.[id]?.(cameraPosition);
@@ -415,10 +438,7 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
   function leave(id, { crossfade = true } = {}) {
     const owner = worldOwners.get(id);
     if (!owner) return;
-    if (current === owner) {
-      current = null;
-      fx?.configure(null);
-    }
+    if (current === owner) current = null;
     worldOwners.delete(id);
     owner.pending?.abort();
     for (const lease of owner.leases) lease.release();
@@ -427,12 +447,12 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
     for (const voice of voices) {
       if (voice.owner !== owner) continue;
       if (voice === music) {
-        voice.owner = null;
         if (!crossfade) retireMusic();
       } else {
         voice.stop();
       }
     }
+    releaseMix(owner);
   }
 
   function enter(id, profile) {
@@ -441,7 +461,7 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
     current = getOwner(id);
     current.profile = profile;
     current.fx = profile.fx ?? null;
-    fx?.configure(current.fx);
+    mixes.get(current)?.fx?.configure(current.fx);
     const ambient = new Set(profile.ambience ?? []);
     for (const voice of voices) {
       if (voice !== music && voice.owner === current && voice.profileLoop && !ambient.has(voice.id)) voice.stop();
@@ -467,7 +487,7 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
         const active = activeOwner();
         if (!active || active !== current) return;
         active.fx = settings;
-        fx?.configure(settings);
+        mixes.get(active)?.fx?.configure(settings);
       },
       play(cue, options) {
         const active = activeOwner();
@@ -494,7 +514,9 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
       volumes[name] = clamp(value);
       if (!context || disposed) return;
       const now = context.currentTime;
-      const targets = name === 'effects' ? [gains.effects, dryEffects] : [gains[name]];
+      const targets = name === 'master'
+        ? [master]
+        : [...mixes.values()].map(mix => mix.categories[name]);
       for (const { gain } of targets) {
         if (gain.cancelAndHoldAtTime) gain.cancelAndHoldAtTime(now);
         else {
@@ -538,9 +560,7 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
       for (const id of worldOwners.keys()) leave(id);
       for (const voice of voices) voice.finish();
       if (context) {
-        for (const gain of Object.values(gains)) gain.disconnect();
-        dryEffects?.disconnect();
-        fx?.dispose();
+        master.disconnect();
         void context.close().catch(() => {});
       }
     },
