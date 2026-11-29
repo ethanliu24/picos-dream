@@ -1,6 +1,42 @@
 import { BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, Group, MathUtils, Mesh, MeshBasicMaterial, RingGeometry, Sprite, SpriteMaterial } from 'three';
 
 const DAMAGE_TEXT_TIME = 0.62;
+const PLAYER_IMPACT_SECONDS = 0.23;
+
+export function createPlayerImpact(scene) {
+  const material = new MeshBasicMaterial({
+    transparent: true, depthWrite: false, side: DoubleSide, toneMapped: false,
+  });
+  const ring = new Mesh(new RingGeometry(0.76, 1, 12), material);
+  ring.visible = false;
+  scene.add(ring);
+  let age = 0;
+  let size = 1;
+
+  return {
+    show(position, impact) {
+      age = 0;
+      size = impact.size;
+      ring.position.copy(position);
+      ring.position.y += 0.55;
+      ring.scale.setScalar(size * 0.55);
+      material.color.setHex(impact.color);
+      material.opacity = 0.95;
+      ring.visible = true;
+    },
+    update(dt) {
+      if (!ring.visible) return;
+      age += dt;
+      const progress = Math.min(age / PLAYER_IMPACT_SECONDS, 1);
+      ring.scale.setScalar(size * (0.55 + 0.6 * (1 - (1 - progress) ** 2)));
+      material.opacity = 0.95 * (1 - progress) ** 2;
+      ring.visible = progress < 1;
+    },
+    face(camera) {
+      if (ring.visible) ring.quaternion.copy(camera.quaternion);
+    },
+  };
+}
 
 export function createHitFeedback(scene) {
   const canvas = document.createElement('canvas');

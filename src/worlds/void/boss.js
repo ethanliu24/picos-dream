@@ -1,13 +1,16 @@
 import {
   CylinderGeometry, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, SphereGeometry, TorusGeometry, Vector3,
 } from 'three';
-import { createHitFeedback } from './hit-feedback.js';
+import { createHitFeedback, createPlayerImpact } from './hit-feedback.js';
 import { addWizardCombatPose } from '../../shared/actors/wizard.js';
 
 const ATTACKS = [
-  { name: 'bounce', windup: 0.72, duration: 1.22, recovery: 0.85 },
-  { name: 'burst', windup: 0.65, duration: 1.25, recovery: 0.72 },
-  { name: 'tongue', windup: 0.62, duration: 0.78, recovery: 0.85 },
+  { name: 'bounce', windup: 0.72, duration: 1.22, recovery: 0.85,
+    impact: { color: 0xc487ff, size: 1.65, pitch: 0.088, yaw: 0.028, seconds: 0.48, frequency: 8 } },
+  { name: 'burst', windup: 0.65, duration: 1.25, recovery: 0.72,
+    impact: { color: 0xe4baff, size: 1.15, pitch: 0.032, yaw: 0.025, seconds: 0.28, frequency: 12 } },
+  { name: 'tongue', windup: 0.62, duration: 0.78, recovery: 0.85,
+    impact: { color: 0xffa2c7, size: 0.85, pitch: 0.016, yaw: 0.03, seconds: 0.22, frequency: 10 } },
 ];
 const FINISHER_HP = 10;
 const MAX_HEALTH = 300;
@@ -16,8 +19,9 @@ const ATTACK_KNOCKBACK = 5;
 const BODY_RADIUS = 0.96;
 const STRIKE_ARC = Math.cos(MathUtils.degToRad(55));
 
-export function createBoss(scene, wizard, player, keepInside, shadowMap) {
+export function createBoss(scene, wizard, player, keepInside, shadowMap, camera) {
   const feedback = createHitFeedback(scene);
+  const playerImpact = createPlayerImpact(scene);
   const pose = addWizardCombatPose(wizard);
   const ring = new Mesh(new RingGeometry(0.84, 1, 48).rotateX(-Math.PI / 2),
     new MeshBasicMaterial({ color: 0xa454ed, transparent: true, depthWrite: false }));
@@ -66,10 +70,12 @@ export function createBoss(scene, wizard, player, keepInside, shadowMap) {
     }
   }
 
-  function strikePlayer(push) {
+  function strikePlayer(push, impact) {
     if (hitPlayer) return;
     hitPlayer = true;
     player.knockback(push, ATTACK_KNOCKBACK);
+    playerImpact.show(player.position, impact);
+    camera.shake(impact);
   }
 
   function windup(attack) {
@@ -114,7 +120,7 @@ export function createBoss(scene, wizard, player, keepInside, shadowMap) {
         ring.visible = true;
         offset.subVectors(player.position, target).setY(0);
         if (player.position.y < 0.25 && Math.abs(offset.length() - radius) <= 0.52) {
-          strikePlayer(offset.lengthSq() > 0.001 ? offset : forward);
+          strikePlayer(offset.lengthSq() > 0.001 ? offset : forward, attack.impact);
         }
       }
     } else if (attack.name === 'burst') {
@@ -123,7 +129,7 @@ export function createBoss(scene, wizard, player, keepInside, shadowMap) {
       offset.subVectors(player.position, orb.position);
       offset.y += 0.55;
       if (offset.lengthSq() < 0.5 ** 2) {
-        strikePlayer(direction);
+        strikePlayer(direction, attack.impact);
         orb.visible = false;
       }
     } else {
@@ -133,7 +139,7 @@ export function createBoss(scene, wizard, player, keepInside, shadowMap) {
       offset.subVectors(player.position, tongue.position).setY(0);
       const along = offset.dot(forward);
       if (player.position.y < 0.74 && along >= 0 && along <= length + 0.18 &&
-          offset.addScaledVector(forward, -along).lengthSq() < 0.39 ** 2) strikePlayer(forward);
+          offset.addScaledVector(forward, -along).lengthSq() < 0.39 ** 2) strikePlayer(forward, attack.impact);
       tongue.position.addScaledVector(forward, length / 2);
       tongue.rotation.y = wizard.rotation.y;
       tongue.scale.z = length;
@@ -171,9 +177,11 @@ export function createBoss(scene, wizard, player, keepInside, shadowMap) {
     maxHealth: MAX_HEALTH,
     updateFeedback(dt) {
       feedback.update(dt);
+      playerImpact.update(dt);
       hitTime = Math.max(0, hitTime - dt);
     },
-    animate(time, fallen) {
+    animate(time, fallen, viewCamera) {
+      playerImpact.face(viewCamera);
       if (orb.visible) orbit.rotation.y = time * 4;
       pose.animate(time, (hitTime / hitDuration) ** 2, fallen);
       shadow.position.copy(wizard.position).setY(0.022);

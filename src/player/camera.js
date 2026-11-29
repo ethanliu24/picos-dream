@@ -46,6 +46,8 @@ export function createCameraRig(camera, { obstructions = [] } = {}) {
   let scriptedShot = null;
   let elapsed = 0;
   let duration = 0;
+  const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let shake = null;
 
   camera.fov = 48;
   camera.updateProjectionMatrix();
@@ -59,6 +61,7 @@ export function createCameraRig(camera, { obstructions = [] } = {}) {
     orbitPitch = pitch;
     distance = followDistance;
     scriptedShot = null;
+    shake = null;
     duration = 0;
   }
 
@@ -123,6 +126,14 @@ export function createCameraRig(camera, { obstructions = [] } = {}) {
       camera.position.y = Math.max(camera.position.y, ground + TERRAIN_CLEARANCE);
     }
     camera.lookAt(viewTarget);
+    if (shake) {
+      const fade = (1 - shake.age / shake.seconds) ** 2;
+      const phase = shake.age * shake.frequency * Math.PI * 2;
+      camera.rotateX(shake.pitch * Math.cos(phase) * fade);
+      camera.rotateY(shake.yaw * Math.sin(phase + Math.PI / 4) * fade);
+      shake.age += dt;
+      if (shake.age >= shake.seconds) shake = null;
+    }
   }
 
   return {
@@ -156,9 +167,15 @@ export function createCameraRig(camera, { obstructions = [] } = {}) {
       pitch = MathUtils.clamp(pitch + dy * PITCH_PER_PIXEL * LOOK_SENSITIVITY, -MAX_LOOK_UP, 1.05);
     },
     shot({ eye, lookAt, seconds = RETURN_SECONDS }) {
+      shake = null;
       beginTransition(seconds);
       scriptedShot = { eye: new Vector3().copy(eye), lookAt: new Vector3().copy(lookAt) };
     },
+    shake({ pitch, yaw, seconds, frequency }) {
+      if (reducedMotion?.matches || scriptedShot) return;
+      shake = { pitch, yaw, seconds, frequency, age: 0 };
+    },
+    clearShake() { shake = null; },
     releaseShot(seconds = RETURN_SECONDS) {
       if (!scriptedShot) return;
       beginTransition(seconds);

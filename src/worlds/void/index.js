@@ -63,7 +63,7 @@ export function createWorld(ctx) {
   const snapshot = progress.read();
   const skipWave = startAtBoss || startAtFinisher || snapshot.wizard !== 'distant' || snapshot.completed.includes('sun');
   const minions = skipWave ? null : createMinions(scene, keepInside, shadowMap);
-  const boss = createBoss(scene, wizard, player, keepInside, shadowMap);
+  const boss = createBoss(scene, wizard, player, keepInside, shadowMap, camera);
   const finish = createFinish(scene, wizard, ctx, keepInside);
   scene.add(wizard, shadow);
 
@@ -180,10 +180,11 @@ export function createWorld(ctx) {
       shadow.position.set(x, 0.015, z);
       shadow.material.opacity = 0.68 / (1 + y);
       shadow.scale.setScalar(1 + y * 0.18);
-      boss.animate(time, phase === 'finisher' && Math.abs(wizard.rotation.z) > 0.05);
+      boss.animate(time, phase === 'finisher' && Math.abs(wizard.rotation.z) > 0.05, viewCamera);
     },
     exit() {
       finish.exit();
+      camera.clearShake();
       camera.releaseShot();
       player.root.removeFromParent();
     },
