@@ -24,7 +24,7 @@ export const WATER = {
     motes: { count: 1400, box: 90 },
     lightShafts: { spacing: 13, cellsPerSide: 5, length: 46, width: 3.2, strength: 0.3 },
     ocean: {
-      shallow: '#33cbb0', mid: '#098fbf', deep: '#173a8c',
+      shallow: '#7beadf', mid: '#28b3dc', deep: '#1c63b5',
       brightness: 0.9, reflection: 0.30, foam: 0.30, glare: 0.22,
     },
     reefGlow: 0.55,
@@ -39,8 +39,8 @@ export const WATER = {
   },
   terrain: {
     palette: {
-      wetSand: '#c99a68',
-      sand: '#edc18e',
+      wetSand: '#dcbe9e',
+      sand: '#f4ddc2',
       grass: '#79c76a',
       meadow: '#4fa85c',
       rock: '#9a8f86',
