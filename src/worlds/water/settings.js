@@ -50,6 +50,7 @@ export const WATER = {
     },
   },
   shore: {
+    faucetFillMs: 1600,
     palette: {
       blue: 0x3880a2,
       brass: 0xdca747,

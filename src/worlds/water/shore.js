@@ -38,16 +38,18 @@ export function buildShore(scene) {
   }
 
   const faucet = group(PLACES.faucet);
+  const spoutZ = 0.52;
+  const faucetOutlet = new Vector3(0, 0.821, spoutZ).add(faucet.position);
   prop(faucet, pipe, blue, [0, 0.5, 0], [0.09, 1, 0.09]);
-  prop(faucet, box, brass, [0, 1, 0.16], [0.17, 0.16, 0.36]);
-  prop(faucet, pipe, brass, [0, 0.92, 0.32], [0.08, 0.19, 0.08]);
+  prop(faucet, box, brass, [0, 1, spoutZ / 2], [0.17, 0.16, spoutZ + 0.04]);
+  prop(faucet, pipe, brass, [0, 0.92, spoutZ], [0.08, 0.19, 0.08]);
   prop(faucet, box, brass, [0, 1.17, 0.04], [0.32, 0.045, 0.055]);
   prop(faucet, pipe, brass, [0, 1.1, 0.04], [0.035, 0.15, 0.035]);
 
   prop(faucet,pipe,ivory,[0,.055,0],[.33,.11,.33]);
   for (const h of [.17,.62,.87]) prop(faucet,pipe,brass,[0,h,0],[.117,.055,.117]);
   for (const x of [-.17,.17]) prop(faucet,sphere,brass,[x,1.17,.04],[.047,.04,.04]);
-  prop(faucet,pipe,dark,[0,.83,.32],[.054,.018,.054]);
+  prop(faucet,pipe,dark,[0,.83,spoutZ],[.054,.018,.054]);
 
   const station = group(PLACES.station);
   for (const x of [-0.52, 0.52]) {
@@ -158,6 +160,7 @@ export function buildShore(scene) {
 
   return {
     faucet: faucet.position,
+    faucetOutlet,
     station: station.position,
     teal,
     clam: clam.position,

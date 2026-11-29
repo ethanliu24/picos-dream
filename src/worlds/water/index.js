@@ -16,6 +16,7 @@ import { createFlora } from './flora.js';
 import { createBeach } from './beach.js';
 import { createCreatures } from './creatures.js';
 import { createReef } from './reef.js';
+import { createFaucetFill } from './faucet-fill.js';
 import { WATER } from './settings.js';
 
 const CLAM_SECONDS = 1.6;
@@ -49,6 +50,7 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
 
   const animated = [createBeach(scene), createLandmarks(scene, time), createCreatures(scene)];
   const shore = buildShore(scene);
+  const faucetFill = createFaucetFill(scene, shore.faucetOutlet);
   const finish = WATER.lighting.finish.enabled ? createFinishPass(WATER.lighting.finish) : null;
 
   const [spawnX, spawnZ] = PLACES.spawn;
@@ -76,6 +78,7 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
   const unregister = [];
   const entryClipDistance = viewCamera.far;
   let pot;
+  let filling;
   let bubbleTime = 0;
   let releaseClam;
   let announcing = false;
@@ -148,11 +151,39 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
   }
 
   async function fill() {
-    if (!progress.apply('fillPot').changed) return;
-    refreshBeach();
+    const { phase, shape } = progress.read().pot;
+    if (!pot || phase !== 'empty' || filling) return;
     const release = controls.acquire('story');
-    announcing = true;
+    const heldPosition = pot.root.position.clone();
+    const fullLevel = pot.liquid.position.y;
     try {
+      const outlet = shore.faucetOutlet;
+      const duration = Math.max(0, WATER.shore.faucetFillMs / 1000);
+      if (duration > 0) {
+        ui.objective(null);
+        player.setHeld(null);
+        scene.add(pot.root);
+        pot.root.position.set(outlet.x, heightAt(outlet.x, outlet.z) + 0.02, outlet.z);
+        camera.shot({
+          eye: outlet.clone().add(new Vector3(1.48, 0.82, 1.65)),
+          lookAt: outlet.clone().add(new Vector3(0, -0.38, 0)),
+          seconds: Math.min(0.32, duration * 0.25),
+        });
+        faucetFill.update(pot, shape, 0, 0);
+        await new Promise(resolve => {
+          filling = { shape, duration, elapsed: 0, resolve };
+        });
+        if (signal.aborted) return;
+      }
+      faucetFill.stop();
+      pot.root.position.copy(heldPosition);
+      pot.liquid.position.y = fullLevel;
+      pot.liquid.scale.setScalar(1);
+      player.setHeld(pot.root);
+      const { changed } = progress.apply('fillPot');
+      refreshBeach();
+      if (!changed) return;
+      announcing = true;
       audio?.play('water.shell-siren');
       camera.shot({
         eye: shore.station.clone().add(new Vector3(2.3, 2.5, 4.5)),
@@ -225,6 +256,15 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
     update(dt, { mode, actions }) {
       const blocked = shoreBlocked;
       shoreBlocked = false;
+      if (filling) {
+        filling.elapsed = Math.min(filling.duration, filling.elapsed + dt);
+        faucetFill.update(pot, filling.shape, filling.elapsed / filling.duration, filling.elapsed);
+        if (filling.elapsed >= filling.duration) {
+          const { resolve } = filling;
+          filling = undefined;
+          resolve();
+        }
+      }
       if (releaseClam) {
         bubbleTime = Math.min(1, bubbleTime + dt / CLAM_SECONDS);
         if (bubbleTime === 1) {
@@ -256,6 +296,8 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
     },
     exit() {
       for (const remove of unregister) remove();
+      filling?.resolve();
+      filling = undefined;
       releaseClam?.();
       camera.releaseShot();
       camera.setFloorHeight();
