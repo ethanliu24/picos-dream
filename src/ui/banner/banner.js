@@ -32,12 +32,12 @@ export function createBanner({ mount }) {
   }
 
   return {
-    activate(info) {
+    activate(info, { announce = true } = {}) {
       setInfo(info)
       overlay.classList.remove('hidden');
       if (bannerTimer) clearTimeout(bannerTimer);
-      banner.classList.remove('hidden');
-      bannerTimer = setTimeout(() => { banner.classList.add('hidden') }, BANNER_DURATION);
+      banner.classList.toggle('hidden', !announce);
+      if (announce) bannerTimer = setTimeout(() => { banner.classList.add('hidden') }, BANNER_DURATION);
     },
     clear,
     dispose() {

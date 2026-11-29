@@ -90,11 +90,7 @@ Eventually, the player's ultimate ability becomes available.
 
 The player activates the ultimate ability.
 
-**Animation and visual design:** To be designed later.
-
-The ultimate should have a dramatic, cinematic presentation inspired by action-game and gacha-game finishing moves.
-
-The sequence ends with a powerful final attack against the Frog Wizard.
+Golden light gathers around the Sword and rises into a miniature sun. The spirit leaps and begins the descent in slow motion. The sun and spirit accelerate into the strike. The impact holds in dark violet and gold before the camera pulls back through expanding rings and falling embers.
 
 He collapses onto the arena, defeated and unconscious.
 

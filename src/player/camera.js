@@ -11,6 +11,7 @@ const EYE_DAMPING = 7;
 const TARGET_DAMPING = 12;
 const RETURN_SECONDS = 0.45;
 const TERRAIN_CLEARANCE = 0.5;
+const DEFAULT_FOV = 48;
 
 function angleDelta(from, to) {
   return Math.atan2(Math.sin(to - from), Math.cos(to - from));
@@ -35,6 +36,7 @@ export function createCameraRig(camera, { obstructions = [] } = {}) {
   const destination = new Spherical();
   const transitionTarget = new Vector3();
   const transitionView = new Spherical();
+  let transitionFov = DEFAULT_FOV;
   let player;
   let teleportRevision;
   let yaw = 0;
@@ -49,7 +51,7 @@ export function createCameraRig(camera, { obstructions = [] } = {}) {
   const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   let shake = null;
 
-  camera.fov = 48;
+  camera.fov = DEFAULT_FOV;
   camera.updateProjectionMatrix();
 
   function reset() {
@@ -68,6 +70,7 @@ export function createCameraRig(camera, { obstructions = [] } = {}) {
   function beginTransition(seconds) {
     transitionTarget.copy(viewTarget);
     transitionView.copy(view);
+    transitionFov = camera.fov;
     duration = seconds;
     elapsed = 0;
   }
@@ -98,7 +101,13 @@ export function createCameraRig(camera, { obstructions = [] } = {}) {
     }
 
     elapsed = Math.min(duration, elapsed + dt);
-    const progress = duration > 0 ? MathUtils.smoothstep(elapsed, 0, duration) : 1;
+    const progress = duration <= 0 ? 1 : scriptedShot?.ease ? scriptedShot.ease(elapsed / duration) :
+      MathUtils.smoothstep(elapsed, 0, duration);
+    const fov = MathUtils.lerp(transitionFov, scriptedShot?.fov ?? DEFAULT_FOV, progress);
+    if (camera.fov !== fov) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
     viewTarget.lerpVectors(transitionTarget, scriptedShot?.lookAt ?? followTarget, progress);
     view.set(
       MathUtils.lerp(transitionView.radius, destination.radius, progress),
@@ -127,10 +136,17 @@ export function createCameraRig(camera, { obstructions = [] } = {}) {
     }
     camera.lookAt(viewTarget);
     if (shake) {
-      const fade = (1 - shake.age / shake.seconds) ** 2;
+      const fade = shake.strength?.() ?? (1 - shake.age / shake.seconds) ** 2;
       const phase = shake.age * shake.frequency * Math.PI * 2;
       camera.rotateX(shake.pitch * Math.cos(phase) * fade);
       camera.rotateY(shake.yaw * Math.sin(phase + Math.PI / 4) * fade);
+      if (shake.roll) camera.rotateZ(shake.roll * Math.cos(phase * 0.71) * fade);
+      if (shake.translation) {
+        const kick = shake.translation * fade;
+        camera.translateX(kick * Math.sin(phase * 0.83 + 0.7));
+        camera.translateY(kick * Math.cos(phase) * 0.54);
+        camera.translateZ(kick * Math.cos(phase * 0.42));
+      }
       shake.age += dt;
       if (shake.age >= shake.seconds) shake = null;
     }
@@ -166,14 +182,19 @@ export function createCameraRig(camera, { obstructions = [] } = {}) {
       yaw -= dx * YAW_PER_PIXEL * LOOK_SENSITIVITY;
       pitch = MathUtils.clamp(pitch + dy * PITCH_PER_PIXEL * LOOK_SENSITIVITY, -MAX_LOOK_UP, 1.05);
     },
-    shot({ eye, lookAt, seconds = RETURN_SECONDS }) {
+    shot({ eye, lookAt, seconds = RETURN_SECONDS, fov = DEFAULT_FOV, from, ease }) {
       shake = null;
       beginTransition(seconds);
-      scriptedShot = { eye: new Vector3().copy(eye), lookAt: new Vector3().copy(lookAt) };
+      if (from) {
+        transitionTarget.copy(from.lookAt);
+        transitionView.setFromVector3(offset.subVectors(from.eye, from.lookAt));
+        transitionFov = from.fov ?? fov;
+      }
+      scriptedShot = { eye: new Vector3().copy(eye), lookAt: new Vector3().copy(lookAt), fov, ease };
     },
-    shake({ pitch, yaw, seconds, frequency }) {
-      if (reducedMotion?.matches || scriptedShot) return;
-      shake = { pitch, yaw, seconds, frequency, age: 0 };
+    shake({ pitch, yaw, seconds, frequency, duringShot = false, roll = 0, translation = 0, strength }) {
+      if (reducedMotion?.matches || (scriptedShot && !duringShot)) return;
+      shake = { pitch, yaw, roll, translation, seconds, frequency, strength, age: 0 };
     },
     clearShake() { shake = null; },
     releaseShot(seconds = RETURN_SECONDS) {

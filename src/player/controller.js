@@ -110,12 +110,16 @@ export function createPlayer() {
     });
   }
 
-  function teleport(point) {
-    teleportRevision++;
-    position.copy(point);
+  function stopMotion() {
     velocity.set(0, 0, 0);
     pushVelocity.set(0, 0, 0);
     swingTime = SWING_DURATION;
+  }
+
+  function teleport(point) {
+    teleportRevision++;
+    position.copy(point);
+    stopMotion();
     squash = 0;
     swim = 0;
     spirit.reset();
@@ -243,7 +247,7 @@ export function createPlayer() {
   }
 
   return {
-    root, position, teleport, step, setHeld,
+    root, position, teleport, step, setHeld, stopMotion,
     get teleportRevision() { return teleportRevision; },
     setPose(name) { pose = name; },
     knockback(direction, distance) {

@@ -20,10 +20,10 @@ Their design should be simple, mysterious, and visually consistent with the cosm
 
 The cubes attack by charging directly towards the player.
 
-1. The cube briefly stops moving.
-2. It begins spinning faster, with its magical markings glowing brighter.
-3. It charges in a straight line towards the player's position.
-4. After the charge, it slows down and resumes floating.
+1. The pack forms a ring around the player, adjusting the formation to stay inside the arena.
+2. The cubes stop and spin faster as their magical markings glow brighter.
+3. They launch together, in opposing groups, or in a clockwise sweep. Each group commits to the player position sampled at launch.
+4. The pack recovers briefly and reforms with the surviving cubes. Charges knock the player back with a short shared cooldown.
 
 The faster rotation serves as a visual warning before the attack.
 
@@ -37,6 +37,6 @@ The faster rotation serves as a visual warning before the attack.
 
 ## Production specification
 
-**Essential.** A 0.5-unit-wide bevelled cube hangs about 0.35 units above its shadow. Use dark amethyst #332543 faces, narrow bevel highlights and one broken violet diamond line on each face. Keep centre of mass and collision box independent of spin. In idle rotate slowly; before charging hold position, increase angular speed and brighten the lines for 0.5 s. Charge along the sampled direction, coast and settle. Flash one face on each valid hit and dissolve into three shrinking slivers on hit three. Keep corners recognisable against the white floor. There are no eyes or limbs.
+**Essential.** A 0.5-unit-wide bevelled cube hangs about 0.35 units above its shadow. Use dark amethyst #332543 faces, narrow bevel highlights and one broken violet diamond line on each face. Keep centre of mass and collision box independent of spin. Rotate slowly while forming up. Hold position, spin faster and brighten the lines just before charging. Accelerate through the sampled target and settle. Flash one face on each valid hit and dissolve into three shrinking slivers on hit three. Keep corners recognisable against the white floor. There are no eyes or limbs.
 
 **Secondary polish.** Shift rune brightness toward white in the final windup. **Optional.** A short fading trail on charge. Study the [crystalline facets](references/minions/minion_1.jpeg).

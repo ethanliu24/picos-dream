@@ -14,7 +14,7 @@ He is the main antagonist of Dreamweek and the final boss in The Void.
 
 The Grand Wizard is an oversized, chubby frog wizard.
 
-- **Size:** Approximately twice the height of the protagonist.
+- **Size:** Enlarge the previous Void model by 2.4× for the arena encounter. Scale his combat footprint and framing to match.
 - **Body:** Large, rounded frog body with smooth green skin.
 - **Belly:** An enormous, round belly that has become particularly large after swallowing the Moon.
 - **Moon:** The actual Moon is visibly glowing inside his belly. Its pale white and lavender light can be seen through the slightly translucent magical surface.
@@ -65,7 +65,7 @@ The comedy comes from the contrast between his grand title and his ridiculous ha
 
 ## Combat Moveset
 
-The Grand Wizard is the final boss in The Void. His combat consists of three simple attacks.
+The Grand Wizard is the final boss in The Void. He cycles three regular attacks and occasionally uses Lunar Croak.
 
 ### 1. Belly Bounce
 
@@ -105,6 +105,10 @@ The Grand Wizard uses his long frog tongue to attack.
 
 The attack should have a clear direction and predictable movement.
 
+### 4. Lunar Croak
+
+The Wizard blinks to the arena centre and gathers violet magic with both arms raised. The camera frames him alone while his belly Moon flares. Return to the gameplay view before he releases two low, expanding rings that the player can jump.
+
 ## Abilities
 
 ### Magical Summoning
@@ -130,14 +134,14 @@ The actual Moon is only released when the Grand Wizard eats the completed magica
 
 ## Combat Behaviour
 
-- Uses Belly Bounce, Magic Burst, and Tongue Swipe throughout the boss encounter.
+- Uses Belly Bounce, Magic Burst, and Tongue Swipe in quick succession, punctuated by fast blinks and the occasional Lunar Croak.
 - Each attack should have a recognizable animation before it happens.
 - Attacks apply a small amount of knockback to the player when they connect.
-- His movements should feel slightly heavy because of his enormous belly.
+- Keep his belly mass visible in the poses and landings. Make his takeoffs and releases quick.
 - Keep attack animations exaggerated but relatively simple.
 - He eventually becomes overwhelmed by the player's attacks.
 
-The player ultimately defeats him using the ultimate finisher available at 5% boss health.
+The player ultimately defeats him using the Q finisher available at 10 boss HP.
 
 ## Defeat
 
@@ -163,7 +167,7 @@ His combat animations should communicate his attacks clearly without requiring c
 
 ## Production specification
 
-**Essential.** Body and head together stand roughly twice the spirit's height; floppy hat extends another 0.45 units. A forward-heavy pear body carries a round belly over wide short haunches; merge the broad snout contour into cheeks, place eye turrets far apart at the top corners and aim their pupils in different directions. Build the mouth from a curved recessed seam with a hinged lower lip. Bury stubby arm roots, spread webbed fingertips and bulb the toes. Green skin #719459, light belly #B6C68C. Render the actual Moon as a pale disc with faint crater markings beneath a small belly window or layered tinted patch. Keep it visible during idle, attacks and capture. A cutaway deep-violet robe and bent ring-stack cone hat leave the belly exposed.
+**Essential.** Use the enlarged scale for the Void encounter. A forward-heavy pear body carries a round belly over wide short haunches; merge the broad snout contour into cheeks, place eye turrets far apart at the top corners and aim their pupils in different directions. Build the mouth from a curved recessed seam with a hinged lower lip. Bury stubby arm roots, spread webbed fingertips and bulb the toes. Green skin #719459, light belly #B6C68C. Render the actual Moon as a pale disc with faint crater markings beneath a small belly window or layered tinted patch. Keep it visible during idle, attacks and capture. A cutaway deep-violet robe and bent ring-stack cone hat leave the belly exposed.
 
 Anticipate belly bounce by widening knees and squashing, then land into a flat purple shock ring. Lift one hand before the single orb launch. Open mouth wide before a straight pink tongue unrolls and retracts. On defeat pivot forward around the hips, close mismatched eyes and settle onto the belly. Reuse the identical model and unconscious pose at the hub, then swell cheeks on feeding.
 

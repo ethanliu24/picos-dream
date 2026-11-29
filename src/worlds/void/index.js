@@ -6,7 +6,6 @@ import {
 import { disposeScene } from '../../runtime/assets.js';
 import { createWizard } from '../../shared/actors/wizard.js';
 import { addArena, createShadowMap } from './arena.js';
-import { addOrbitalScenery } from './orbit.js';
 import { createBoss } from './boss.js';
 import { createFinish } from './finish.js';
 import { VOID_AFTER_MINIONS, VOID_INTRO } from './lines.js';
@@ -27,7 +26,7 @@ const WORLD_INFO = {
 };
 
 export function createWorld(ctx) {
-  const { camera, viewCamera, renderer, player, progress, signal, ui, startAtBoss = false, startAtFinisher = false } = ctx;
+  const { camera, viewCamera, renderer, player, progress, signal, ui, previewStage } = ctx;
   const scene = new Scene();
   scene.name = 'Void';
   const light = VOID.lighting;
@@ -37,7 +36,6 @@ export function createWorld(ctx) {
 
   const planet = createPlanet();
   scene.add(planet.group);
-  const animateOrbit = addOrbitalScenery(scene);
 
   const stars = createStars();
   scene.add(stars);
@@ -47,17 +45,14 @@ export function createWorld(ctx) {
 
   const wizard = createWizard();
   ground(wizard.position.set(0, 0, -6.25));
-  wizard.scale.setScalar(1.95);
+  wizard.scale.setScalar(VOID.boss.scale);
 
   const shadowMap = createShadowMap();
   const shadow = new Mesh(
     new CircleGeometry(0.51, 32).rotateX(-Math.PI / 2),
     new MeshBasicMaterial({ map: shadowMap, transparent: true, opacity: 0.42, depthWrite: false }),
   );
-  const snapshot = progress.read();
-  const skipWave = startAtBoss || startAtFinisher || snapshot.wizard !== 'distant' || snapshot.completed.includes('sun');
-  const minions = skipWave ? null : createMinions(scene, keepInside, shadowMap);
-  const boss = createBoss(scene, wizard, player, shadowMap, camera);
+  const boss = createBoss(scene, wizard, ctx, shadowMap);
   const finish = createFinish(scene, wizard, ctx, keepInside);
   scene.add(wizard, shadow);
 
@@ -65,10 +60,12 @@ export function createWorld(ctx) {
   postProcess.material.depthTest = false;
   postProcess.material.depthWrite = false;
   const sunPoint = new Vector3();
+  const finisherPoint = new Vector3();
 
   let phase = 'arrival';
   let elapsed = 0;
   let disposeSky;
+  let minions;
 
   function say(lines, done) {
     void ui.say({ speaker: 'Grand Wizard', lines }, signal).then(() => {
@@ -78,23 +75,17 @@ export function createWorld(ctx) {
     });
   }
 
+  function startWave() {
+    minions = createMinions(scene, keepInside, shadowMap, camera);
+    phase = 'wave';
+    ui.objective('Defeat the cubes with the Sword');
+    ui.banner.activate(WORLD_INFO);
+  }
+
   function startBoss() {
     phase = 'boss';
     boss.start();
     ui.bossHealth(boss.health, { max: boss.maxHealth });
-  }
-
-  function frameFinisher() {
-    const across = player.position.clone().sub(wizard.position).setY(0);
-    if (across.lengthSq() < 0.001) across.set(0, 0, 1);
-    across.normalize();
-    const lookAt = wizard.position.clone().lerp(player.position, 0.35);
-    lookAt.y += 0.98;
-    const distance = Math.max(4.3, player.position.distanceTo(wizard.position) + 2.1);
-    const eye = new Vector3(across.z, 0, -across.x).multiplyScalar(distance * 0.84)
-      .addScaledVector(across, distance * 0.6).add(lookAt);
-    eye.y = lookAt.y + 0.17;
-    camera.shot({ eye, lookAt, seconds: 0.65 });
   }
 
   return {
@@ -114,32 +105,29 @@ export function createWorld(ctx) {
       player.teleport(ARRIVAL);
       player.root.rotation.set(0, Math.PI, 0);
       player.setPose('idle');
-      camera.resetOrbit({ pitch: 0.24, distance: 7.6 });
+      camera.resetOrbit(VOID.combatCamera);
       scene.add(player.root);
       if (finish.enter()) phase = 'finisher';
-      else if (startAtFinisher) {
+      else if (previewStage === 'finisher') {
         phase = 'boss';
         boss.stageFinisher();
-        frameFinisher();
         ui.bossHealth(boss.health, { max: boss.maxHealth, finisherReady: true });
-      } else if (skipWave) startBoss();
+      } else if (previewStage === 'boss' || (previewStage !== 'arrival' && progress.read().completed.includes('sun'))) {
+        startBoss();
+      }
     },
     reveal() {
-      if (phase !== 'arrival') ui.banner.activate(WORLD_INFO);
+      if (phase !== 'arrival') ui.banner.activate(WORLD_INFO, { announce: previewStage !== 'finisher' });
     },
     update(dt, { mode, actions }) {
       keepInside(player.position);
       boss.updateFeedback(dt);
       if (phase === 'finisher') finish.update(dt);
-      if (mode !== 'explore') return;
+      if (mode !== 'explore' && !(phase === 'boss' && boss.focusing && mode === 'story')) return;
       elapsed += dt;
       if (phase === 'arrival' && elapsed >= 0.5) {
         phase = 'intro';
-        say(VOID_INTRO, () => {
-          phase = 'wave';
-          ui.objective('Defeat the cubes with the Sword');
-          ui.banner.activate(WORLD_INFO);
-        });
+        say(VOID_INTRO, startWave);
       } else if (phase === 'wave' && minions.update(dt, player)) {
         phase = 'settling';
         ui.objective(null);
@@ -151,26 +139,31 @@ export function createWorld(ctx) {
         say(VOID_AFTER_MINIONS, startBoss);
       } else if (phase === 'boss') {
         const previousHealth = boss.health;
+        const wasFocusing = boss.focusing;
         if (boss.update(dt, actions.ultimate)) {
           phase = 'finisher';
           ui.bossHealth(null);
           finish.start();
-        } else if (boss.health !== previousHealth) {
-          if (boss.finisherReady) frameFinisher();
-          ui.bossHealth(boss.health, { max: boss.maxHealth, finisherReady: boss.finisherReady });
+        } else if (boss.health !== previousHealth || boss.focusing !== wasFocusing) {
+          ui.bossHealth(boss.focusing ? null : boss.health, { max: boss.maxHealth, finisherReady: boss.finisherReady });
         }
       }
     },
     present(time) {
-      const { uAspect, uSun, uSunVis } = postProcess.uniforms;
+      const { uAspect, uSun, uSunVis, uBossFocus, uFinisher, uFinisherCenter } = postProcess.uniforms;
       viewCamera.updateMatrixWorld();
       sunPoint.copy(SUN_DIR).multiplyScalar(100).add(viewCamera.position).project(viewCamera);
       uAspect.value = viewCamera.aspect;
       uSun.value.set(sunPoint.x * 0.5 + 0.5, sunPoint.y * 0.5 + 0.5);
       uSunVis.value = Number(Math.abs(sunPoint.x) < 1 && Math.abs(sunPoint.y) < 1 && Math.abs(sunPoint.z) < 1);
+      uBossFocus.value = boss.focusAmount;
+      uFinisher.value.copy(finish.grade);
+      if (finish.grade.y || finish.grade.w) {
+        finisherPoint.copy(finish.gradeCenter).project(viewCamera);
+        uFinisherCenter.value.set(finisherPoint.x * 0.5 + 0.5, finisherPoint.y * 0.5 + 0.5).clampScalar(0.12, 0.88);
+      }
       arenaTime.value = time;
       planet.uniforms.uTime.value = time;
-      animateOrbit(time);
       dust.material.uniforms.uScroll.value = time * 5;
       stars.material.uniforms.uTime.value = time;
       stars.material.uniforms.uDpr.value = renderer.getPixelRatio();
@@ -181,9 +174,12 @@ export function createWorld(ctx) {
       tiltToFloor(shadow, x, z);
       shadow.material.opacity = 0.68 / (1 + height);
       shadow.scale.setScalar(1 + height * 0.18);
+      shadow.visible = player.root.visible;
+      minions?.present(viewCamera);
       boss.animate(time, phase === 'finisher' && Math.abs(wizard.rotation.z) > 0.05, viewCamera);
     },
     exit() {
+      boss.exit();
       finish.exit();
       camera.clearShake();
       camera.releaseShot();

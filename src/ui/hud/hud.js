@@ -119,8 +119,8 @@ export function createHud({ mount, canvas, controls, onPlateCovered, plateFadeIn
 
   return {
     banner: {
-      activate(info) {
-        banner.activate(info);
+      activate(info, options) {
+        banner.activate(info, options);
         guidanceReady = true;
         updateGuidanceVisibility();
       },

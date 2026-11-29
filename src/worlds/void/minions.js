@@ -1,18 +1,14 @@
-import { ground, pushInside, tiltToFloor } from './surface.js';
 import {
   BoxGeometry, BufferGeometry, CircleGeometry, Group, LineBasicMaterial, LineSegments,
   MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { createHitFeedback } from './hit-feedback.js';
+import { createHitFeedback, createPlayerImpact } from './hit-feedback.js';
+import { SWORD_ARC_COSINE, VOID } from './settings.js';
+import { floorHeight, ground, pushInside, tiltToFloor, walkRadius } from './surface.js';
 
-const TELEGRAPH_TIME = 0.5;
-const RECOVER_TIME = 0.85;
 const DISSOLVE_TIME = 0.32;
 const HOVER_HEIGHT = 0.61;
-const STRIKE_REACH = 1.5;
-const STRIKE_ARC = Math.cos(MathUtils.degToRad(55));
-const CONTACT_RADIUS = 0.58;
 const CUBE_HALF_HEIGHT = 0.32;
 const PLAYER_HEIGHT = 0.9;
 function createRuneGeometry() {
@@ -28,7 +24,9 @@ function createRuneGeometry() {
   ));
 }
 
-export function createMinions(scene, keepInside, shadowMap) {
+export function createMinions(scene, keepInside, shadowMap, camera) {
+  const tuning = VOID.minions;
+  const impact = createPlayerImpact(scene);
   const core = new MeshBasicMaterial({ color: 0xb572ff });
   const shadowMaterial = new MeshBasicMaterial({ map: shadowMap, transparent: true, opacity: 0.46, depthWrite: false });
   const box = new RoundedBoxGeometry(0.5, 0.5, 0.5, 1, 0.028);
@@ -37,6 +35,15 @@ export function createMinions(scene, keepInside, shadowMap) {
   const shadowGeometry = new CircleGeometry(0.48, 24).rotateX(-Math.PI / 2);
   const idleViolet = 0x9b57e2;
   const brightViolet = 0xf6b7ff;
+  let impactCooldown = 0;
+
+  function strikePlayer(player, direction) {
+    if (impactCooldown > 0) return;
+    impactCooldown = tuning.impactCooldown;
+    player.knockback(direction, tuning.knockback);
+    impact.show(player.position, tuning.impact);
+    camera.shake(tuning.impact);
+  }
 
   function createCube(x, z, index) {
     const root = new Group();
@@ -60,31 +67,48 @@ export function createMinions(scene, keepInside, shadowMap) {
     scene.add(root);
 
     const recoil = new Vector3();
-    const home = root.position.clone();
     const from = new Vector3();
     const target = new Vector3();
     const direction = new Vector3();
     const offset = new Vector3();
-    let phase = 'hover';
-    let time = 0;
-    let hoverTime = 1.3 + index * 0.55;
-    let chargeTime = 0;
+    const previous = new Vector3();
+    const step = new Vector3();
+    let delay = 0;
+    let dissolve = 0;
     let age = index;
     let hits = 0;
     let lastSwingId;
     let hitTime = 0;
+    let launched = false;
     let madeContact = false;
 
-    function start(next) {
-      phase = next;
-      time = 0;
+    function aim(point) {
+      from.copy(root.position);
+      offset.subVectors(point, from).setY(0);
+      if (offset.lengthSq() > 0.001) direction.copy(offset).normalize();
+      target.copy(point).addScaledVector(direction, tuning.overshoot);
+      keepInside(target);
+      launched = true;
+      madeContact = false;
     }
 
-    function update(dt, player, strike) {
+    function sweptContact(player) {
+      step.subVectors(root.position, previous).setY(0);
+      offset.subVectors(player.position, previous).setY(0);
+      const fraction = MathUtils.clamp(offset.dot(step) / (step.lengthSq() || 1), 0, 1);
+      offset.addScaledVector(step, -fraction);
+      const x = previous.x + step.x * fraction;
+      const z = previous.z + step.z * fraction;
+      const height = player.position.y - floorHeight(x, z);
+      return offset.lengthSq() <= tuning.contactRadius ** 2 && height < cube.position.y + CUBE_HALF_HEIGHT &&
+        height + PLAYER_HEIGHT > cube.position.y - CUBE_HALF_HEIGHT;
+    }
+
+    function update(dt, player, strike, phase, elapsed, aimPoint) {
       feedback.update(dt);
-      time += dt;
-      if (phase === 'defeated') {
-        const amount = Math.min(time / DISSOLVE_TIME, 1);
+      if (hits === tuning.hitsToDefeat) {
+        dissolve += dt;
+        const amount = Math.min(dissolve / DISSOLVE_TIME, 1);
         for (const [i, piece] of pieces.entries()) {
           const angle = i * Math.PI * 2 / pieces.length;
           piece.position.set(Math.cos(angle) * amount * 0.42, HOVER_HEIGHT + amount * 0.24, Math.sin(angle) * amount * 0.42);
@@ -96,92 +120,136 @@ export function createMinions(scene, keepInside, shadowMap) {
       }
 
       age += dt;
-      if (phase === 'hover') {
-        cube.position.y = HOVER_HEIGHT + Math.sin(age * 4) * 0.06;
-        if (time >= hoverTime) start('telegraph');
-      } else if (phase === 'telegraph' && time >= TELEGRAPH_TIME) {
-        from.copy(root.position);
-        ground(target.copy(player.position));
-        direction.subVectors(target, from).setY(0);
-        chargeTime = MathUtils.clamp(direction.length() / 11, 0.27, 0.85);
-        if (direction.lengthSq() === 0) direction.set(0, 0, 1);
-        direction.normalize();
-        madeContact = false;
-        start('charge');
-      } else if (phase === 'charge') {
-        root.position.lerpVectors(from, target, Math.min(time / chargeTime, 1));
-      } else if (phase === 'recover') {
-        root.position.lerpVectors(from, target, MathUtils.smoothstep(time, 0, RECOVER_TIME));
-        if (time >= RECOVER_TIME) {
-          hoverTime = 1.45 + index * 0.32;
-          start('hover');
-        }
+      previous.copy(root.position);
+      const chargeAge = elapsed - delay;
+      const charging = phase === 'charge' && chargeAge >= 0 && chargeAge - dt < tuning.chargeDuration;
+      const windingUp = phase === 'telegraph' || (phase === 'charge' && chargeAge < 0);
+      if (phase === 'formation') {
+        const progress = Math.min(elapsed / tuning.formationTime, 1);
+        root.position.lerpVectors(from, target, 1 - (1 - progress) ** 3);
+      } else if (charging) {
+        if (!launched) aim(aimPoint);
+        const progress = Math.min(chargeAge / tuning.chargeDuration, 1);
+        root.position.lerpVectors(from, target, MathUtils.smoothstep(progress, 0, 1));
       }
 
       ground(root.position);
       tiltToFloor(shadow, root.position.x, root.position.z);
       const playerHeight = player.position.y - root.position.y;
-      const windingUp = phase === 'telegraph';
+      cube.position.y = HOVER_HEIGHT + Math.sin(age * 4) * (charging ? 0.012 : 0.06);
       cube.rotation.x += dt * (hitTime > 0.16 ? 0 : 0.85);
-      cube.rotation.y += dt * (windingUp ? 14 : phase === 'charge' ? 6 : 1.25);
+      cube.rotation.y += dt * (windingUp ? 19 : charging ? 9 : 1.25);
       hitTime = Math.max(0, hitTime - dt);
-      cube.material.emissiveIntensity = hitTime * 12;
+      cube.material.emissiveIntensity = hitTime * 12 + (charging ? 0.52 : 0);
       const kick = hitTime / 0.22;
       cube.position.x = recoil.x * kick * 0.21;
       cube.position.z = recoil.z * kick * 0.21;
       cube.scale.set(1 + kick*0.22, 1 - kick*0.18, 1 + kick*0.12);
-      runes.material.color.setHex(hitTime > 0 || windingUp ? brightViolet : idleViolet);
+      runes.material.color.setHex(hitTime > 0 || windingUp || charging ? brightViolet : idleViolet);
 
       offset.subVectors(root.position, player.position).setY(0);
       const distance = offset.length();
       const withinHeight = Math.abs(playerHeight + 0.48 - cube.position.y) <= 0.54;
       if (strike.active && lastSwingId !== strike.swingId && withinHeight &&
-          distance <= STRIKE_REACH && strike.forward.dot(offset) >= STRIKE_ARC * distance) {
+          distance <= VOID.sword.minionReach && strike.forward.dot(offset) >= SWORD_ARC_COSINE * distance) {
         lastSwingId = strike.swingId;
         hits++;
         hitTime = 0.22;
         recoil.copy(strike.forward);
-        feedback.show(root.position, cube.position.y, strike.forward, hits === 3 ? 1.25 : 0.95);
-        if (hits === 3) {
+        feedback.show(root.position, cube.position.y, strike.forward, hits === tuning.hitsToDefeat ? 1.25 : 0.95);
+        if (hits === tuning.hitsToDefeat) {
           cube.visible = false;
           shadow.visible = false;
-          start('defeated');
           return;
         }
       }
 
+      if (charging) {
+        if (!madeContact && sweptContact(player)) {
+          madeContact = true;
+          strikePlayer(player, direction);
+        }
+        return;
+      }
       const bodyOverlap = playerHeight < cube.position.y + CUBE_HALF_HEIGHT &&
         playerHeight + PLAYER_HEIGHT > cube.position.y - CUBE_HALF_HEIGHT;
-      if (bodyOverlap && distance <= CONTACT_RADIUS) {
+      if (bodyOverlap && distance <= tuning.contactRadius) {
         if (distance > 0) offset.multiplyScalar(-1 / distance);
         else offset.copy(strike.forward).negate();
-        pushInside(player.position, offset, CONTACT_RADIUS - distance);
-        if (phase === 'charge' && !madeContact) {
-          madeContact = true;
-          player.knockback(direction, 0.7);
-        }
-      }
-      if (phase === 'charge' && time >= chargeTime) {
-        from.copy(root.position);
-        target.copy(from).addScaledVector(direction, -1.12).lerp(home, 0.25);
-        keepInside(target);
-        start('recover');
+        pushInside(player.position, offset, tuning.contactRadius - distance);
       }
     }
 
-    return { update, get defeated() { return phase === 'defeated'; } };
+    return {
+      position: root.position,
+      get defeated() { return hits === tuning.hitsToDefeat; },
+      moveToSlot(center, radius, angle, startDelay) {
+        from.copy(root.position);
+        direction.set(-Math.sin(angle), 0, -Math.cos(angle));
+        target.copy(center).addScaledVector(direction, -radius);
+        delay = startDelay;
+        launched = false;
+      },
+      update,
+    };
   }
 
-  const positions = [
-    [0, 1.75], [-2.8, 1], [2.8, 1], [-4, -1.5], [4, -1.5],
-    [-2.4, -3.8], [2.4, -3.8], [0, -2.2],
-  ];
-  const cubes = positions.map(([x, z], i) => createCube(x, z, i));
+  const cubes = tuning.spawnPositions.map(([x, z], i) => createCube(x, z, i));
+  const center = new Vector3();
+  const aimPoint = new Vector3();
+  let phase = 'recovery';
+  let elapsed = tuning.recovery;
+  let round = 0;
+  let volleyDuration = 0;
+
+  function enter(next) {
+    phase = next;
+    elapsed = 0;
+  }
+
+  function formUp(alive, point) {
+    const pattern = tuning.patterns[round % tuning.patterns.length];
+    const radius = alive.length === 1 ? tuning.soloFormationRadius : tuning.formationRadius;
+    center.copy(point).setY(0);
+    if (center.length() > walkRadius - radius) center.setLength(walkRadius - radius);
+    const angleOf = cube => {
+      const angle = Math.atan2(cube.position.x - center.x, cube.position.z - center.z);
+      return MathUtils.euclideanModulo(angle - round * tuning.formationTurn, Math.PI * 2);
+    };
+    alive.sort((a, b) => angleOf(a) - angleOf(b));
+    volleyDuration = tuning.chargeDuration;
+    for (const [index, cube] of alive.entries()) {
+      const angle = round * tuning.formationTurn + index * Math.PI * 2 / alive.length;
+      let beat = 0;
+      if (pattern.order === 'pincer') beat = index % Math.ceil(alive.length / 2);
+      if (pattern.order === 'sweep') beat = (alive.length - index) % alive.length;
+      const delay = beat * pattern.stagger;
+      cube.moveToSlot(center, radius, angle, delay);
+      volleyDuration = Math.max(volleyDuration, tuning.chargeDuration + delay);
+    }
+    round++;
+    enter('formation');
+  }
+
   return {
     update(dt, player) {
+      elapsed += dt;
+      impactCooldown = Math.max(0, impactCooldown - dt);
+      impact.update(dt);
+      if (phase === 'recovery' && elapsed >= tuning.recovery) {
+        const alive = cubes.filter(cube => !cube.defeated);
+        if (alive.length) formUp(alive, player.position);
+      }
+      // Cubes launching on the same beat aim at the same point before any contact moves the player.
+      if (phase === 'charge') aimPoint.copy(player.position);
       const strike = player.strikeWindow();
-      for (const cube of cubes) cube.update(dt, player, strike);
+      for (const cube of cubes) cube.update(dt, player, strike, phase, elapsed, aimPoint);
+
+      if (phase === 'formation' && elapsed >= tuning.formationTime) enter('telegraph');
+      else if (phase === 'telegraph' && elapsed >= tuning.telegraph) enter('charge');
+      else if (phase === 'charge' && elapsed >= volleyDuration) enter('recovery');
       return cubes.every(cube => cube.defeated);
     },
+    present(viewCamera) { impact.face(viewCamera); },
   };
 }

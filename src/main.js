@@ -7,7 +7,7 @@ try {
   const urlParams = new URLSearchParams(location.search)
   if (import.meta.env.DEV && urlParams.has('qa')) {
     const { mountPreview } = await import('./dev/preview.js');
-    const scene = urlParams.get('scene');
+    const scene = urlParams.get('scene') ?? urlParams.get('qa');
     mountPreview({ mount, scene });
   } else {
     createGame({ mount });

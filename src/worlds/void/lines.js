@@ -1,8 +1,7 @@
 export const VOID_INTRO = [
   "So... you've come all this way to stop me? For whatever it's called? BFCM?",
-  'What does that stand for? Bacon Frice Chicken Mayo?',
-  'Sounds amazing...',
-  'BUT...',
+  'What even is that? Bacon Fried Chicken Mayo?',
+  'Sounds delicious BUT...',
   'I will NEVER bring back Monday!',
   'Go my minions! EVAPORATE THIS THING!!!',
 ];

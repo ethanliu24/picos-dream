@@ -8,8 +8,8 @@ One unit is the spirit's standing height. Keep the movement root at floor level,
 | Space | Single grounded jump, velocity 5.6 units/s, gravity 14 units/s². Cross a platform top while descending and within its footprint to land. Test last and new feet height to support direct drops. Ignore overhead tops when moving upward. |
 | Water | The bubble permits entry. Once the spirit's body center reaches Water's sea level, swim at up to 3 units/s. W and S follow the camera's visible pitch, and A and D strafe horizontally. Swim between the sea surface and reef floor. The normal glide and jump resume on the shallows. E targets remain at their authored locations. No oxygen controls. |
 | E | Contextual interaction on press only. Dialogue mode advances the current line on a fresh press, click or focused Continue. |
-| Primary click or Z | Sword swing while holding the sword in explore. Window 0.12–0.25 s within a 0.45 s swing. World filters candidates in a forward arc (reach 1.5 units, half-angle 55°). Each target records last swingId. |
-| Q | Activate manually when Void exposes the 5% finisher prompt. |
+| Primary click or Z | Sword swing while holding the sword in explore. Window 0.12–0.25 s within a 0.45 s swing. The world tunes reach and the forward arc. Each target records last swingId. |
+| Q | Activate manually when Void exposes the finisher prompt at 10 boss HP. |
 | Arrow keys | Hold to orbit in explore using the same directions, sensitivity and pitch limits as the mouse. |
 | Mouse movement | In explore, move the mouse over the focused game to orbit without holding a button. The cursor hides over the canvas. The first movement key or a click requests browser pointer lock so orbit can continue past the canvas edges. Escape releases the cursor and clears input. For touch, a primary drag of 5 CSS pixels starts orbit and its release does not swing the sword. Puzzle mode uses primary press and drag for clay and pipes. Release pointer on blur or mode change. |
 

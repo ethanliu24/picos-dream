@@ -136,6 +136,13 @@ const sharedManifest = {
   'shared.river': { category: 'ambience', file: river },
 };
 
+const voidManifest = {
+  'void.finisher.charge': { category: 'effects', gain: 0.10, synth: { type: 'triangle', hz: 196, duration: 0.84 } },
+  'void.finisher.sweep': { category: 'effects', gain: 0.10, synth: { type: 'sine', hz: 466, duration: 0.16 } },
+  'void.finisher.crack': { category: 'effects', gain: 0.13, synth: { type: 'sawtooth', hz: 140, filterHz: 980, duration: 0.09 } },
+  'void.finisher.impact': { category: 'effects', gain: 0.20, synth: { type: 'triangle', hz: 54, duration: 0.40 } },
+};
+
 export const audioManifest = {
   ...overworldManifest,
   ...fireManifest,
@@ -143,5 +150,6 @@ export const audioManifest = {
   ...waterManifest,
   ...woodManifest,
   ...metalManifest,
+  ...voidManifest,
   ...sharedManifest,
 };

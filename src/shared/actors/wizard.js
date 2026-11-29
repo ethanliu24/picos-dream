@@ -78,7 +78,7 @@ export function addWizardCombatPose(frog) {
     return { eye, iris, side };
   });
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let crouch = 0, cast = 0, open = 0;
+  let crouch = 0, cast = 0, open = 0, charge = 0;
   return {
     hand: frog.getObjectByName('Hand 1'),
     mouth,
@@ -86,7 +86,9 @@ export function addWizardCombatPose(frog) {
       crouch = pose.crouch ?? 0;
       cast = pose.cast ?? 0;
       open = pose.open ?? 0;
+      charge = pose.charge ?? 0;
       body.scale.set(1 + crouch * 0.15, 1 - crouch * 0.3, 1);
+      arms[0].rotation.z = -1.7 * charge;
       arms[1].rotation.z = 1.7 * cast;
       mouth.scale.y = 0.018 + 0.076 * open;
     },
@@ -101,10 +103,10 @@ export function addWizardCombatPose(frog) {
       body.scale.set(1 + crouch * 0.15 + hit * 0.09, 1 - crouch * 0.3 - hit * 0.09, 1 + hit * 0.04);
       belly.scale.set(1 + 0.034 * breath * motion, 1 + 0.028 * breath * motion, 1 + 0.11 * croak * motion);
       hat.rotation.set(motion * (breath * 0.035 + croak * 0.06) + hit * 0.23, 0, motion * 0.045 * Math.sin(time * 1.25 - 0.65));
-      arms[0].rotation.z = motion * (0.07 + 0.09 * Math.sin(time * 2.4 - 0.8));
+      arms[0].rotation.z = -1.7 * charge + motion * (0.07 + 0.09 * Math.sin(time * 2.4 - 0.8)) * (1 - charge);
       arms[1].rotation.z = 1.7 * cast - motion * 0.08 * breath * (1 - cast);
       mouth.scale.y = 0.018 + 0.076 * open + 0.014 * croak * motion * (1 - open);
-      moon.material.emissiveIntensity = 0.55 + 0.14 * breath * motion + 0.32 * hit;
+      moon.material.emissiveIntensity = 0.55 + 0.14 * breath * motion + 0.32 * hit + 1.65 * charge;
       for (const { eye, iris, side } of eyes) {
         eye.visible = !fallen;
         const blink = Math.max(0, 1 - Math.abs((time + side * 0.04) % 3.8 - 1.8) / 0.15);

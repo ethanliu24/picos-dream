@@ -43,11 +43,7 @@ The same arena is used for both the Sun encounter and Moon boss fight.
 
 ## Floating Details
 
-Keep floating objects extremely limited.
-
-- A few small rock fragments near the distant edges.
-- Occasional distant debris.
-- Sparse glowing particles.
+Use sparse glowing particles in the backdrop.
 
 These details should reinforce the feeling of being in space without distracting from the arena or celestial background.
 
@@ -91,22 +87,22 @@ Important gameplay objects and characters should remain clearly visible.
 1. The enormous purple celestial body.
 2. The white floating arena.
 3. The dark cosmic atmosphere.
-4. Sparse floating fragments and particles.
+4. Sparse floating particles.
 
 ## Scope and Constraints
 
 - One continuous environment for the Sun and Moon encounters.
 - One white floating arena.
 - One enormous purple celestial background object.
-- Very limited floating debris and decorative objects.
+- Reserve backdrop detail for the planet, stars and particles.
 - No elaborate space structures or additional explorable areas.
 - Avoid excessive visual clutter.
 - Prioritize the contrast between the white arena and dark cosmic surroundings.
 
 ## Production specification
 
-**Essential.** One white disc roughly 18 units across, gently irregular outer radius, rolled lip and narrow lavender underside. Use porcelain #E4DEEF with low-contrast radial engravings. A dark foot shadow anchors the pale spirit. At arrival look across the arena toward the Wizard. Crop a huge gas sphere behind his shoulder so its curved limb fills about half the sky. Use #24133F bands, a narrow magenta sunward rim and near-black space. Keep the real Moon visible only inside the Wizard. At most three small distant fragments. Pull the camera back during combat to keep charge paths and purple shock rings readable. Identify Sun Essence with a golden-white orb and fast gold sparkles, and Moon Essence with a silver-lavender orb and slower violet sparkles. Bob them independently at reachable height.
+**Essential.** One white disc roughly 18 units across, gently irregular outer radius, rolled lip and narrow lavender underside. Use porcelain #E4DEEF with low-contrast radial engravings. A dark foot shadow anchors the pale spirit. At arrival look across the arena toward the Wizard. Crop a huge gas sphere behind his shoulder so its curved limb fills about half the sky. Use #24133F bands, a narrow magenta sunward rim and near-black space. Keep the real Moon visible only inside the Wizard. Pull the camera back during combat to keep charge paths and purple shock rings readable. Identify Sun Essence with a golden-white orb and fast gold sparkles, and Moon Essence with a silver-lavender orb and slower violet sparkles. Bob them independently at reachable height.
 
-Finisher on Q: hold a low angle on the spirit drawing the Sword for 0.35 s, gather a thin gold ring at its grip, arc the blade across the frame with a single gold ribbon over 0.3 s, then cut wide. A violet ring dissipates at the Wizard's feet and he folds unconscious over 0.65 s. Keep his belly Moon illuminated, clear the ribbon before the Moon Essence rises. Use one fixed wide shot and a short arc in reduced motion.
+On Q, play the solar finisher. Frame the Sword draw from a safe launch point across the arena. Show four shell pulses, then cut up to a textured sun with a layered corona and inward sparks. Track the spirit and sun for over three seconds with a steep cubic Bézier acceleration. Build camera shake as the sun closes in, then kick hard at the blast. Hold the impact across dark and gold frames with a split-screen cut. Kick the camera back and pull wide through a light pillar, two expanding shells, dense sparks and streaks, three ground waves and falling embers. Keep the belly Moon illuminated and clear the effects before the essences rise. Use one fixed wide shot and a short grounded arc in reduced motion.
 
 **Secondary polish.** Slowly advect two gas bands and temper the arena reflection at grazing angles. **Optional.** A few faint stars beyond the planet. Use [background scale](references/scenary/atomsphere.jpeg) and [arena perspective](references/scenary/areana.png) for framing.

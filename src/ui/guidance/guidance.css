@@ -93,20 +93,80 @@
 
 .game-overlay [data-boss-health] {
     position: absolute;
-    top: 4.6rem;
+    top: max(0.45rem, env(safe-area-inset-top));
     left: 50%;
     transform: translateX(-50%);
-    width: min(22rem, 80%);
+    width: min(29rem, calc(100% - 7rem));
     display: grid;
     justify-items: center;
-    gap: 0.4rem;
-    color: #fff3dc;
-    text-shadow: 0 1px 4px #17243b;
+    gap: 0.28rem;
+    color: #f8ebff;
+    text-shadow: 0 1px 4px #14091f, 0 0 8px #14091f;
 }
 
-.game-overlay progress {
+.boss-title {
+    font-weight: 300;
+    letter-spacing: 0.3rem;
+    text-transform: uppercase;
+    text-align: center;
+}
+
+.boss-title, [data-boss-health] {
+    font-size: 0.5rem;
+}
+
+.boss-meter {
+    --health-fill: linear-gradient(180deg, #f5c7ff 0%, #bf76f2 27%, #9441cc 54%, #6b279e 100%);
+    position: relative;
+    display: grid;
+    align-items: center;
+    box-sizing: border-box;
     width: 100%;
-    accent-color: #ad63e2;
+    height: 0.48rem;
+    padding: 0 0.40rem;
+    border-block: 1px solid #e4c597;
+    border-radius: 0.45rem;
+    background: linear-gradient(#40255b, #171021 48%, #2c173e);
+    box-shadow: 0 0 0 1px #261533, 0 0 0 2px #916ca572, 0 3px 10px #14091fbf;
+}
+
+.boss-meter::before,
+.boss-meter::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 0.5rem;
+    aspect-ratio: 1;
+    transform: translateY(-50%) rotate(45deg);
+    border: 1px solid #f4d9a5;
+    background: radial-gradient(circle at 35% 30%, #f4c0ff, #9162b5 42%, #43205e 70%);
+    box-shadow: 0 0 0 2px #29193b;
+}
+
+.boss-meter::before { left: -0.22rem; }
+.boss-meter::after { right: -0.22rem; }
+
+.boss-meter progress {
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 0.15rem;
+    border: 0;
+    border-radius: 0.15rem;
+    overflow: hidden;
+    background: #22132f;
+    accent-color: #bf76f2;
+}
+
+.boss-meter progress::-webkit-progress-bar { background: #22132f; }
+.boss-meter progress::-webkit-progress-value { background: var(--health-fill); }
+.boss-meter progress::-moz-progress-bar { background: var(--health-fill); }
+
+[data-boss-health] {
+    margin-top: 0.22rem;
+    padding: 0.1rem 0.62rem;
+    border: none;
+    color: #ffe6b4;
 }
 
 /* Respect hidden state */
