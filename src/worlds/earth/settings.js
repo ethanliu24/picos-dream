@@ -31,5 +31,10 @@ export const EARTH = {
     thermals: [[-.30,-.28],[.44,.22]], perThermal: 3, orbit: [5,9], altitude: [6,9],
     turnSpeed: [.18,.28], wingspan: [1.4,1.9], flapSpeed: 8, flapAngle: .46,
   },
+  tumbleweed: {
+    // Z bands in fractions of the terrain radius. The first crosses just ahead of spawn.
+    lanes: [[.018,.055],[-.78,-.38],[-.35,-.13],[.25,.78]],
+    nearStartX: -8, firstNearDelay: [1,4], firstOuterDelay: [4,22],
+    pause: [24,55], size: [.64,.102], speed: [2.8,4.2], color: 0x875735 },
   dust: { count: 96, reach: 13, height: 6 },
 };

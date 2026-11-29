@@ -7,6 +7,7 @@ import {
 import { createRandom } from '../../shared/helpers/random.js';
 import { EARTH } from './settings.js';
 import { heightAt } from './terrain.js';
+import { addTumbleweed } from './tumbleweed.js';
 import { addKites } from './kites.js';
 import { addCaravan } from './caravan.js';
 import { addFormations, createSites } from './formations.js';
@@ -167,6 +168,7 @@ export function dressBasin(scene) {
   arch.computeVertexNormals();
   const animateCaravan = addCaravan(scene, sites.reserve);
   const animateKites = addKites(scene);
+  const animateTumbleweed = addTumbleweed(scene);
   addFormations(scene, sites, mesa, arch, rock, place);
 
   const quartz=new LatheGeometry([[0,-.53],[.21,-.19],[.24,.31],[.16,.48],[0,.83]].map(([x,y])=>new Vector2(x,y)),6).toNonIndexed();
@@ -258,6 +260,7 @@ export function dressBasin(scene) {
     clock.value=elapsed;
     animateCaravan(elapsed);
     animateKites(elapsed);
+    animateTumbleweed(elapsed);
     sky.position.copy(player);
     // Wrap the dust field in world space so grains drift past the moving player.
     sparks.material.uniforms.centre.value.copy(player);
