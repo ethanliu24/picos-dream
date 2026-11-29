@@ -1,11 +1,12 @@
 import {
-  CircleGeometry, DirectionalLight, HemisphereLight,
+  CircleGeometry, HemisphereLight,
   Mesh, MeshBasicMaterial, Scene,
   Vector3,
 } from 'three';
 import { disposeScene } from '../../runtime/assets.js';
 import { createWizard } from '../../shared/actors/wizard.js';
-import { addArena, ARENA_SCALE, createShadowMap } from './arena.js';
+import { addArena, createShadowMap } from './arena.js';
+import { addOrbitalScenery } from './orbit.js';
 import { createBoss } from './boss.js';
 import { createFinish } from './finish.js';
 import { VOID_AFTER_MINIONS, VOID_INTRO } from './lines.js';
@@ -15,15 +16,9 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FinalShader } from './shader.js';
 import { VOID } from './settings.js';
 
-const ARRIVAL = new Vector3(0, 0, 5);
-const WALK_RADIUS = 8.35 * ARENA_SCALE;
+import { floorHeight, ground, keepInside, tiltToFloor, walkRadius } from './surface.js';
 
-function keepInside(position) {
-  const radius = Math.hypot(position.x, position.z);
-  if (radius <= WALK_RADIUS) return;
-  position.x *= WALK_RADIUS / radius;
-  position.z *= WALK_RADIUS / radius;
-}
+const ARRIVAL = ground(new Vector3(0, 0, 5));
 
 const WORLD_INFO = {
   world: 'Void',
@@ -35,16 +30,14 @@ export function createWorld(ctx) {
   const { camera, viewCamera, renderer, player, progress, signal, ui, startAtBoss = false, startAtFinisher = false } = ctx;
   const scene = new Scene();
   scene.name = 'Void';
-  scene.add(new HemisphereLight(0xe1e5ff, 0x88799d, 1.35));
+  const light = VOID.lighting;
+  scene.add(new HemisphereLight(light.skyColor, light.groundColor, light.ambientStrength));
 
-  const key = new DirectionalLight(0xffeee1, 1.65);
-  key.position.set(-4, 6, 3);
-  scene.add(key);
-
-  addArena(scene);
+  const arenaTime = addArena(scene);
 
   const planet = createPlanet();
   scene.add(planet.group);
+  const animateOrbit = addOrbitalScenery(scene);
 
   const stars = createStars();
   scene.add(stars);
@@ -53,7 +46,7 @@ export function createWorld(ctx) {
   scene.add(dust);
 
   const wizard = createWizard();
-  wizard.position.set(0, 0, -6.25);
+  ground(wizard.position.set(0, 0, -6.25));
   wizard.scale.setScalar(1.95);
 
   const shadowMap = createShadowMap();
@@ -64,7 +57,7 @@ export function createWorld(ctx) {
   const snapshot = progress.read();
   const skipWave = startAtBoss || startAtFinisher || snapshot.wizard !== 'distant' || snapshot.completed.includes('sun');
   const minions = skipWave ? null : createMinions(scene, keepInside, shadowMap);
-  const boss = createBoss(scene, wizard, player, keepInside, shadowMap, camera);
+  const boss = createBoss(scene, wizard, player, shadowMap, camera);
   const finish = createFinish(scene, wizard, ctx, keepInside);
   scene.add(wizard, shadow);
 
@@ -96,11 +89,11 @@ export function createWorld(ctx) {
     if (across.lengthSq() < 0.001) across.set(0, 0, 1);
     across.normalize();
     const lookAt = wizard.position.clone().lerp(player.position, 0.35);
-    lookAt.y = 0.98;
+    lookAt.y += 0.98;
     const distance = Math.max(4.3, player.position.distanceTo(wizard.position) + 2.1);
     const eye = new Vector3(across.z, 0, -across.x).multiplyScalar(distance * 0.84)
       .addScaledVector(across, distance * 0.6).add(lookAt);
-    eye.y = 1.15;
+    eye.y = lookAt.y + 0.17;
     camera.shot({ eye, lookAt, seconds: 0.65 });
   }
 
@@ -109,9 +102,10 @@ export function createWorld(ctx) {
     bloom: VOID.bloom,
     postProcess: { pass: postProcess, encodesOutput: true },
     surfaces: {
-      floorHeight: () => 0,
+      floorHeight,
+      constrainMovement: keepInside,
       safeSpawn: ARRIVAL,
-      walkBounds: { minX: -WALK_RADIUS, maxX: WALK_RADIUS, minZ: -WALK_RADIUS, maxZ: WALK_RADIUS },
+      walkBounds: { minX: -walkRadius, maxX: walkRadius, minZ: -walkRadius, maxZ: walkRadius },
     },
     prepare() {
       disposeSky = createSky(renderer, scene);
@@ -174,14 +168,19 @@ export function createWorld(ctx) {
       uAspect.value = viewCamera.aspect;
       uSun.value.set(sunPoint.x * 0.5 + 0.5, sunPoint.y * 0.5 + 0.5);
       uSunVis.value = Number(Math.abs(sunPoint.x) < 1 && Math.abs(sunPoint.y) < 1 && Math.abs(sunPoint.z) < 1);
+      arenaTime.value = time;
       planet.uniforms.uTime.value = time;
+      animateOrbit(time);
       dust.material.uniforms.uScroll.value = time * 5;
       stars.material.uniforms.uTime.value = time;
       stars.material.uniforms.uDpr.value = renderer.getPixelRatio();
       const { x, y, z } = player.position;
-      shadow.position.set(x, 0.015, z);
-      shadow.material.opacity = 0.68 / (1 + y);
-      shadow.scale.setScalar(1 + y * 0.18);
+      const floor = floorHeight(x, z);
+      const height = Math.max(0, y - floor);
+      shadow.position.set(x, floor + 0.015, z);
+      tiltToFloor(shadow, x, z);
+      shadow.material.opacity = 0.68 / (1 + height);
+      shadow.scale.setScalar(1 + height * 0.18);
       boss.animate(time, phase === 'finisher' && Math.abs(wizard.rotation.z) > 0.05, viewCamera);
     },
     exit() {

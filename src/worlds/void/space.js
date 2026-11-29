@@ -1,3 +1,4 @@
+import { VOID } from './settings.js';
 import {
   BackSide, BoxGeometry, CubeCamera, Color, DoubleSide, Group, HalfFloatType, Mesh, PMREMGenerator, Points, RingGeometry, Scene,
   ShaderMaterial, SphereGeometry, UnsignedByteType, Vector3, WebGLCubeRenderTarget,
@@ -7,7 +8,9 @@ import {
   LineSegments,
 } from 'three';
 
-export const SUN_DIR = new Vector3(0.56, 0.3, -0.77).normalize();
+const azimuth = VOID.lighting.sunAzimuth * Math.PI / 180;
+const elevation = VOID.lighting.sunElevation * Math.PI / 180;
+export const SUN_DIR = new Vector3(Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), -Math.cos(azimuth) * Math.cos(elevation));
 
 const NOISE = /* glsl */ `
 float hash13(vec3 p){ p = fract(p*0.1031); p += dot(p, p.zyx+31.32); return fract((p.x+p.y)*p.z); }
@@ -31,12 +34,19 @@ float fbm(vec3 p){ float a=.5, s=0.; for(int i=0; i<5; i++) { s+=a*vnoise(p); p=
 `;
 
 export function createSky(renderer, scene) {
+  const { skyBrightness, sunHaloStrength, sunHaloSpread } = VOID.lighting;
   const mat = new ShaderMaterial({
     side: BackSide,
-    uniforms: { uSun: { value: SUN_DIR }, uSunAmt: { value: 1 }},
+    uniforms: {
+      uSun: { value: SUN_DIR }, uSunAmt: { value: 1 },
+      skyBrightness: { value: skyBrightness },
+      sunHaloStrength: { value: sunHaloStrength },
+      sunHaloSpread: { value: sunHaloSpread },
+    },
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
     fragmentShader: /* glsl */ `
       varying vec3 vDir; uniform vec3 uSun; uniform float uSunAmt;
+      uniform float skyBrightness, sunHaloStrength, sunHaloSpread;
       ${NOISE}
       void main() {
         vec3 d = normalize(vDir);
@@ -55,10 +65,12 @@ export function createSky(renderer, scene) {
         col += band * vec3(0.06,0.055,0.085) * (0.3+1.4*n3);
         float dust = smoothstep(0.4,0.68,fbm(q*3.3+w*3.+4.));
         col *= 1.-0.8*dust*(0.35+band);
-        col *= (0.75+0.5*n3)*0.72;
+        col *= (0.75+0.5*n3)*0.72 * skyBrightness;
         float sd = max(dot(d, uSun), 0.);
         vec3 sc = vec3(1.,0.86,0.66);
-        col += sc * (pow(sd,900.) * 1.4 + pow(sd,60.) * 0.16 + pow(sd,7.) * 0.05);
+        float spread = max(0.01, sunHaloSpread);
+        float halo = pow(sd,900./spread)*1.4 + pow(sd,60./spread)*0.16 + pow(sd,7./spread)*0.05;
+        col += sc * uSunAmt * sunHaloStrength * halo;
         col += sc * smoothstep(0.99955, 0.99975, sd) * 16.0 * uSunAmt;
         gl_FragColor = vec4(col, 1.);
       }
@@ -169,8 +181,14 @@ export function createPlanet() {
   group.scale.setScalar(scale);
   group.position.set(-22, 12, -65);
   group.rotation.set(0.44, 0.3, -0.36);
-  const sunLocal = SUN_DIR.clone().applyQuaternion(group.quaternion.clone().invert());
-  const uniforms = { uTime: { value: 0 }, uSun: { value: sunLocal }, uR: { value: R }, uRI: { value: RI }, uRO: { value: RO } };
+  const uniforms = { uTime: { value: 0 }, uRI: { value: RI }, uRO: { value: RO } };
+  const palette = VOID.planet;
+  for (const name of ['abyss', 'violet', 'vapor', 'ringAmber', 'ringGold']) {
+    uniforms[name] = { value: new Color(palette[name]) };
+  }
+  for (const name of ['flowSpeed', 'turbulence', 'haze', 'rimFog', 'ringLight', 'violetGlow']) {
+    uniforms[name] = { value: palette[name] };
+  }
   const vs = /* glsl */ `
     varying vec3 vP; varying vec3 vN; varying vec3 vWN; varying vec3 vWP;
     void main() {
@@ -180,43 +198,51 @@ export function createPlanet() {
     }
   `;
 
-  const planet = new Mesh(new SphereGeometry(R, 160, 110), new ShaderMaterial({
+  const planet = new Mesh(new SphereGeometry(R, 96, 64), new ShaderMaterial({
     uniforms, vertexShader: vs,
     fragmentShader: /* glsl */ `
       varying vec3 vP; varying vec3 vN; varying vec3 vWN; varying vec3 vWP;
-      uniform float uTime, uR, uRI, uRO; uniform vec3 uSun;
-      ${NOISE} ${RING_FN}
+      uniform float uTime, flowSpeed, turbulence, ringLight, violetGlow;
+      uniform vec3 abyss, violet, vapor, ringGold;
+      ${NOISE}
+      // Rotate cloud parcels around several axes. The angular speed changes
+      // across each vortex, folding adjacent streams into long, thin filaments.
+      vec3 vortex(vec3 p, vec3 axis, float speed) {
+        axis = normalize(axis);
+        float k = dot(p, axis);
+        float a = speed * exp(-5.0 * (1.0-k)) * turbulence;
+        return p*cos(a) + cross(axis,p)*sin(a) + axis*k*(1.0-cos(a));
+      }
       void main() {
         vec3 n = normalize(vN);
-        float a = uTime * 0.004; float ca = cos(a), sa = sin(a);
-        vec3 s = vec3(n.x*ca - n.z*sa, n.y, n.x*sa + n.z*ca);
-        float lat = s.y;
-        float turb = fbm(vec3(s.x*2.2, s.y*10., s.z*2.2) + vec3(uTime*0.005,0.,0.));
-        float warp = fbm(s*6. + turb*1.8 + vec3(0.,0.,uTime*0.004));
-        float b = lat*15. + (warp-.5)*1.7 + (turb-.5)*1.1;
-        float bands = sin(b)*.5+.5, fine = sin(b*3.7+warp*5.)*.5+.5;
-        vec3 col = mix(vec3(0.36,0.13,0.06), vec3(0.78,0.47,0.22), smoothstep(0.15,0.85,bands));
-        col = mix(col, vec3(0.02,0.78,0.58), smoothstep(.55,.95,fine)*.4);
-        col = mix(col, vec3(0.2,0.08,0.07), smoothstep(.5,.8,fbm(s*vec3(2.,22.,2.)+7.))*.6);
-        vec3 sp = s - normalize(vec3(0.55,-0.32,0.77));
-        float storm = 1. - smoothstep(0.,0.26,length(sp*vec3(1.,2.1,1.)));
-        col = mix(col, vec3(0.95,0.42,0.2)*(0.6+0.8*fbm(sp*22.+warp*3.)), storm*.85);
-        col = mix(col, vec3(0.22,0.32,0.48), smoothstep(0.62,1.,abs(lat))*0.75);
-        float ndl = dot(n, uSun);
-        float diff = smoothstep(-0.12,0.75,ndl);
-        // ring shadow cast on planet
-        float sh = 1.;
-        float t = -vP.y/uSun.y;
-        if (t > 0.) {
-          vec3 h = vP+uSun *t;
-          float rt = (length(h.xz)-uRI)/(uRO-uRI);
-          if (rt > 0. && rt < 1.) sh = 1.-0.85 * ringDens(rt);
-        }
-        vec3 lit = col*diff*sh*vec3(1.05,0.93,0.8);
+        float t = uTime * flowSpeed;
+        vec3 p = vortex(n, vec3(0.35,-0.2,1.), 5.1 + sin(t)*0.7);
+        p = vortex(p, vec3(-0.55,0.6,0.9), -6.4 + sin(t*0.77)*1.1);
+        p = vortex(p, vec3(0.8,0.65,0.35), 5.6 + cos(t*0.63));
+        // Two air masses advect independently. Their moving boundary bunches
+        // filaments into a broken front, with eddies peeling off on either side.
+        vec3 wind = vec3(0.68, -0.27, 0.33) * t;
+        float roll = fbm(p * 3.7 + wind * 0.21);
+        float front = dot(n, normalize(vec3(0.68,0.72,-0.12))) + (roll-0.5)*1.7;
+        vec3 shear = vec3(roll,-roll,roll)*turbulence;
+        float incoming = fbm(p*vec3(6.,13.,7.) + shear*2.6 - wind);
+        float opposing = fbm(p.zxy*vec3(10.,5.,12.) - shear*3.1 + wind.zxy);
+        float contact = 1.-smoothstep(0.02,0.34,abs(front));
+        float fold = mix(incoming, opposing, smoothstep(-0.12,0.12,front));
+        float compression = 1.-smoothstep(0.02,0.19,abs(incoming-opposing));
+        float ribbons = 1.-smoothstep(0.018,0.16,abs(fold-0.5));
+        float vaporDensity = smoothstep(0.28,0.76,roll + contact*(opposing-0.4));
+        vec3 clouds = mix(abyss, violet, vaporDensity);
+        clouds = mix(clouds, vapor, clamp(ribbons*vaporDensity*0.48 + contact*compression*0.48,0.,1.));
+        // The equatorial clouds face the luminous annulus. Its light falls
+        // away steeply toward the poles and pools on the denser cloud banks.
+        float nearRing = exp(-5.0 * abs(n.y));
         vec3 V = normalize(cameraPosition - vWP);
-        float fres = pow(1. - clamp(dot(normalize(vWN), V), 0., 1.), 3.2);
-        lit += vec3(0.16,0.42,1.0)*fres*smoothstep(-0.3,0.35,ndl)*0.9;
-        lit += col*vec3(0.02,0.03,0.06)*0.5;
+        float limb = pow(1. - max(dot(normalize(vWN), V), 0.), 2.0);
+        float glow = vaporDensity * (0.34 + 0.40*ribbons) + contact*compression*0.50;
+        vec3 lit = clouds*(0.52 + 0.32*limb);
+        lit += mix(violet, vapor, contact*compression) * glow * violetGlow;
+        lit += ringGold * ringLight * nearRing * (0.025 + 0.15*vaporDensity) * (0.55 + fold);
         gl_FragColor = vec4(lit,1.);
         #include <colorspace_fragment>
       }
@@ -224,24 +250,78 @@ export function createPlanet() {
   }));
   group.add(planet);
 
+  // A separate cloud veil crosses the silhouette. Fade by the view ray's
+  // distance from the core so the outer edge dissolves into the star field.
+  const veilScale = 1. + palette.atmosphereThickness * 0.5;
+  const veil = new Mesh(planet.geometry, new ShaderMaterial({
+    uniforms, vertexShader: vs, transparent: true, depthWrite: false,
+    fragmentShader: /* glsl */ `
+      varying vec3 vN, vWN, vWP;
+      uniform vec3 vapor, violet, ringGold;
+      uniform float uTime, flowSpeed, ringLight, haze;
+      ${NOISE}
+      void main() {
+        vec3 n = normalize(vN);
+        float mu = clamp(dot(normalize(vWN),normalize(cameraPosition-vWP)),0.,1.);
+        float impact = sqrt(1.-mu*mu);
+        float veil = (0.33 + 0.67*smoothstep(0.32,0.96,impact))*(1.-smoothstep(0.97,1.,impact));
+        float t = uTime*flowSpeed;
+        float fog = fbm(n*6.5 + vec3(0.,sin(t*0.41),cos(t*0.35)));
+        float density = smoothstep(0.24,0.76,fog);
+        vec3 tint = mix(violet, vapor, fog);
+        tint += ringGold * ringLight * 0.24 * exp(-5.*abs(n.y));
+        gl_FragColor = vec4(tint, veil * (0.45 + density*0.55) * haze);
+        #include <colorspace_fragment>
+      }
+    `,
+  }));
+  veil.scale.setScalar(veilScale);
+  group.add(veil);
+
+  // Optical path length through a spherical shell peaks at the planet's
+  // horizon. Across the disc only the near segment is visible.
+  const outerScale = 1 + palette.atmosphereThickness;
+  const fog = new Mesh(planet.geometry, new ShaderMaterial({
+    uniforms: { ...uniforms, coreRatio: { value: 1 / outerScale } },
+    vertexShader: vs, transparent: true, depthWrite: false,
+    fragmentShader: /* glsl */ `
+      varying vec3 vN, vWN, vWP;
+      uniform float coreRatio, rimFog, uTime, flowSpeed;
+      ${NOISE}
+      void main() {
+        float mu = clamp(dot(normalize(vWN),normalize(cameraPosition-vWP)),0.,1.);
+        float impact2 = 1.-mu*mu;
+        float path = mu - sqrt(max(0., coreRatio*coreRatio-impact2));
+        float mist = vnoise(normalize(vN)*18. + uTime*flowSpeed*0.13);
+        float thickness = max(0.0001,1.-coreRatio);
+        float density = max(0.,path-thickness) / sqrt(thickness);
+        float alpha = (1.-exp(-density*1.55))*rimFog*(0.80+0.20*mist);
+        gl_FragColor = vec4(vec3(0.90,0.89,0.96),alpha);
+        #include <colorspace_fragment>
+      }
+    `,
+  }));
+  fog.scale.setScalar(outerScale);
+  fog.renderOrder = 1;
+  group.add(fog);
+
   const ring = new Mesh(new RingGeometry(RI, RO, 160), new ShaderMaterial({
     uniforms, side: DoubleSide, transparent: true, depthWrite: false,
     vertexShader: `varying vec3 vL; varying vec3 vWP; void main() { vL = vec3(position.x,0.,-position.y); vec4 wp = modelMatrix*vec4(position,1.); vWP = wp.xyz; gl_Position = projectionMatrix*viewMatrix*wp; }`,
     fragmentShader: /* glsl */ `
-      varying vec3 vL; varying vec3 vWP; uniform float uR, uRI, uRO; uniform vec3 uSun;
+      uniform vec3 ringAmber, ringGold; varying vec3 vL; varying vec3 vWP; uniform float uRI, uRO, ringLight;
       ${NOISE} ${RING_FN}
       void main() {
         float r = length(vL); float t = (r-uRI)/(uRO-uRI);
         float d = ringDens(clamp(t,0.,1.));
-        float b = dot(vL,uSun); float disc = b*b-(dot(vL,vL)-uR*uR);
-        float shadow = step(b,0.)*smoothstep(0.,uR*uR*0.06,disc);
-        vec3 tint = mix(vec3(0.9,0.66,0.4), vec3(0.5,0.68,0.95), smoothstep(0.3,0.7,vnoise(vec3(t*23.,4.,9.))));
-        vec3 col = tint*(0.03+0.8*(1.-shadow))*(0.5+0.6*d);
+        vec3 tint = mix(ringAmber, ringGold, smoothstep(0.3,0.7,vnoise(vec3(t*23.,4.,9.))));
+        vec3 col = tint * ringLight * (0.65 + 1.7*d);
         gl_FragColor = vec4(col, d*0.9);
         #include <colorspace_fragment>
       }
     `
   }));
+  ring.renderOrder = 2;
   ring.rotation.x = -Math.PI / 2;
   group.add(ring);
   return { group, uniforms };

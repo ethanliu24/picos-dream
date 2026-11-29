@@ -1,3 +1,4 @@
+import { ground, tiltToFloor } from './surface.js';
 import {
   BufferGeometry, DoubleSide, Float32BufferAttribute, Group, MathUtils, Mesh, MeshBasicMaterial,
   RingGeometry, Vector3,
@@ -64,9 +65,10 @@ export function createFinish(scene, wizard, { camera, controls, interactions, pl
 
   function showPickup() {
     setPhase('pickup');
-    pickup.set(0, 0, 1.38).applyAxisAngle(wizard.up, wizard.rotation.y).add(wizard.position).setY(0);
+    pickup.set(0, 0, 1.38).applyAxisAngle(wizard.up, wizard.rotation.y).add(wizard.position);
     keepInside(pickup);
-    essences.position.copy(pickup).setY(0.72);
+    ground(pickup);
+    essences.position.copy(pickup).y += 0.72;
     essences.rotation.y = wizard.rotation.y;
     essences.visible = true;
     ui.objective('Collect Sun and Moon Essence', pickup);
@@ -104,7 +106,7 @@ export function createFinish(scene, wizard, { camera, controls, interactions, pl
       );
       const snapshot = progress.read();
       if (snapshot.wizard === 'unconscious' || snapshot.wizard === 'home') {
-        wizard.position.set(0, 0, -1.8);
+        ground(wizard.position.set(0, 0, -1.8));
         wizard.rotation.z = WIZARD_COLLAPSE_ANGLE;
         if (snapshot.wizard === 'home') setPhase('return');
         else if (snapshot.completed.includes('moon')) showCapture();
@@ -117,10 +119,11 @@ export function createFinish(scene, wizard, { camera, controls, interactions, pl
       release = controls.acquire('story');
       player.setPose('interact');
       slash.position.copy(wizard.position).lerp(player.position, 0.24);
-      slash.position.y = 0.96;
+      slash.position.y = wizard.position.y + 0.96;
       const towardLens = viewCamera.position.clone().sub(slash.position).normalize();
       slash.position.addScaledVector(towardLens, 0.42);
-      echo.position.copy(wizard.position).setY(0.034);
+      echo.position.copy(wizard.position).y += 0.034;
+      tiltToFloor(echo, wizard.position.x, wizard.position.z);
       setPhase('slash');
     },
     update(dt) {
@@ -163,7 +166,7 @@ export function createFinish(scene, wizard, { camera, controls, interactions, pl
           if (!signal.aborted) console.error('Void finisher thought failed', error);
         });
       } else if (phase === 'pickup') {
-        essences.position.y = 0.72 + Math.sin(elapsed * 3) * 0.09;
+        essences.position.y = pickup.y + 0.72 + Math.sin(elapsed * 3) * 0.09;
         sun.root.position.y = Math.sin(elapsed * 2.4) * 0.045;
         moon.root.position.y = Math.sin(elapsed * 1.8 + 1.4) * 0.06;
         sun.animate(elapsed);

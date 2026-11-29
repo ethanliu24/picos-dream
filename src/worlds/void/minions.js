@@ -1,3 +1,4 @@
+import { ground, pushInside, tiltToFloor } from './surface.js';
 import {
   BoxGeometry, BufferGeometry, CircleGeometry, Group, LineBasicMaterial, LineSegments,
   MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3,
@@ -53,7 +54,7 @@ export function createMinions(scene, keepInside, shadowMap) {
       piece.visible = false;
       return piece;
     });
-    root.position.set(x, 0, z);
+    ground(root.position.set(x, 0, z));
     cube.position.y = HOVER_HEIGHT;
     root.add(shadow, cube, ...pieces);
     scene.add(root);
@@ -100,8 +101,8 @@ export function createMinions(scene, keepInside, shadowMap) {
         if (time >= hoverTime) start('telegraph');
       } else if (phase === 'telegraph' && time >= TELEGRAPH_TIME) {
         from.copy(root.position);
-        target.copy(player.position).setY(0);
-        direction.subVectors(target, from);
+        ground(target.copy(player.position));
+        direction.subVectors(target, from).setY(0);
         chargeTime = MathUtils.clamp(direction.length() / 11, 0.27, 0.85);
         if (direction.lengthSq() === 0) direction.set(0, 0, 1);
         direction.normalize();
@@ -117,6 +118,9 @@ export function createMinions(scene, keepInside, shadowMap) {
         }
       }
 
+      ground(root.position);
+      tiltToFloor(shadow, root.position.x, root.position.z);
+      const playerHeight = player.position.y - root.position.y;
       const windingUp = phase === 'telegraph';
       cube.rotation.x += dt * (hitTime > 0.16 ? 0 : 0.85);
       cube.rotation.y += dt * (windingUp ? 14 : phase === 'charge' ? 6 : 1.25);
@@ -130,7 +134,7 @@ export function createMinions(scene, keepInside, shadowMap) {
 
       offset.subVectors(root.position, player.position).setY(0);
       const distance = offset.length();
-      const withinHeight = Math.abs(player.position.y + 0.48 - cube.position.y) <= 0.54;
+      const withinHeight = Math.abs(playerHeight + 0.48 - cube.position.y) <= 0.54;
       if (strike.active && lastSwingId !== strike.swingId && withinHeight &&
           distance <= STRIKE_REACH && strike.forward.dot(offset) >= STRIKE_ARC * distance) {
         lastSwingId = strike.swingId;
@@ -146,13 +150,12 @@ export function createMinions(scene, keepInside, shadowMap) {
         }
       }
 
-      const bodyOverlap = player.position.y < cube.position.y + CUBE_HALF_HEIGHT &&
-        player.position.y + PLAYER_HEIGHT > cube.position.y - CUBE_HALF_HEIGHT;
+      const bodyOverlap = playerHeight < cube.position.y + CUBE_HALF_HEIGHT &&
+        playerHeight + PLAYER_HEIGHT > cube.position.y - CUBE_HALF_HEIGHT;
       if (bodyOverlap && distance <= CONTACT_RADIUS) {
         if (distance > 0) offset.multiplyScalar(-1 / distance);
         else offset.copy(strike.forward).negate();
-        player.position.addScaledVector(offset, CONTACT_RADIUS - distance);
-        keepInside(player.position);
+        pushInside(player.position, offset, CONTACT_RADIUS - distance);
         if (phase === 'charge' && !madeContact) {
           madeContact = true;
           player.knockback(direction, 0.7);

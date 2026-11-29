@@ -90,14 +90,14 @@ export function addWizardCombatPose(frog) {
       arms[1].rotation.z = 1.7 * cast;
       mouth.scale.y = 0.018 + 0.076 * open;
     },
-    animate(time, hit, fallen) {
+    animate(time, hit, fallen, waddle = 0) {
       const awake = fallen ? 0 : 1;
       const motion = awake * (reduced ? 0.38 : 1);
       const breath = Math.sin(time * 2.4);
       const croak = Math.max(0, Math.sin(time * 1.08 - 0.4)) ** 7;
       // Idle and recoil ride on the visual joints, leaving the attack and collapse roots free.
       body.position.y = motion * (0.008 + 0.008 * breath);
-      body.rotation.set(-hit * 0.18 * awake, 0, motion * Math.sin(time * 1.25) * 0.021 + hit * 0.075 * awake);
+      body.rotation.set(-hit * 0.18 * awake, 0, motion * (Math.sin(time * 1.25) * 0.021 + waddle * 0.065) + hit * 0.075 * awake);
       body.scale.set(1 + crouch * 0.15 + hit * 0.09, 1 - crouch * 0.3 - hit * 0.09, 1 + hit * 0.04);
       belly.scale.set(1 + 0.034 * breath * motion, 1 + 0.028 * breath * motion, 1 + 0.11 * croak * motion);
       hat.rotation.set(motion * (breath * 0.035 + croak * 0.06) + hit * 0.23, 0, motion * 0.045 * Math.sin(time * 1.25 - 0.65));

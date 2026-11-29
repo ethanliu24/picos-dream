@@ -1,11 +1,15 @@
+import { VOID } from './settings.js';
+import { addPillars } from './pillars.js';
+import { terraces } from './surface.js';
+import { NOISE_GLSL, exposeWorldPosition } from '../../shared/helpers/shader.js';
 import {
-  CanvasTexture, Color, Float32BufferAttribute, LatheGeometry, Mesh, MeshStandardMaterial,
+  BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, LatheGeometry, Mesh, MeshStandardMaterial,
   SRGBColorSpace, Vector2,
 } from 'three';
 
 const TAU = 2 * Math.PI;
-const SUN_GLOW = '#ff9409';
-const MOON_GLOW = '#9c32ff';
+const SUN_GLOW = VOID.arena.sunMark;
+const MOON_GLOW = VOID.arena.moonMark;
 
 // Paint the inlaid astronomical dial once in plan view. Mipmaps keep the far edge quiet.
 function porcelainDial() {
@@ -160,18 +164,65 @@ function porcelainDial() {
   return { map: texture, emissiveMap };
 }
 
-export const ARENA_SCALE = 1.1;
+// Wedge-shaped pavers seat in the middle terrace. Each course shares the
+// dial's plan-view UVs, so engravings continue across the bevelled joints.
+function pavingCourse(radius, relief, count) {
+  const positions = [], colors = [], uvs = [], indices = [];
+  const step = TAU / count;
+  const divisions = 6;
+  for (let tile = 0; tile < count; tile++) {
+    const base = positions.length / 3;
+    for (let i = 0; i <= divisions; i++) {
+      const t = i / divisions;
+      for (const [r, depth, tint, inset] of [
+        [0.622, -0.074, 0.48, 0], [0.626, -0.008, 0.89, 0.035],
+        [0.754, -0.008, 0.96, 0.035], [0.758, -0.074, 0.54, 0],
+      ]) {
+        const margin = (0.026 + inset) / radius;
+        const angle = tile * step + margin + (step - 2 * margin) * t;
+        const x = radius * r * Math.cos(angle), z = radius * r * Math.sin(angle);
+        positions.push(x, relief * 0.45 + depth, z);
+        colors.push(tint, tint, tint);
+        uvs.push(0.5 + x / (2.09 * radius), 0.5 + z / (2.09 * radius));
+      }
+      if (i === divisions) continue;
+      for (let k = 0; k < 3; k++) {
+        const a = base + i * 4 + k;
+        indices.push(a, a + 4, a + 1, a + 4, a + 5, a + 1);
+      }
+    }
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
+  geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
 
 export function addArena(scene) {
   // Each step in the turned lip catches a different strip of the sky.
-  const profile = [
+  const time = { value: 0 };
+  const { radius, relief, elevation, glow } = VOID.arena;
+  const lip = [
     [0, -0.93, 0x78668f], [6.8, -0.86, 0xbab0ca], [7.98, -0.66, 0xaca1c4],
     [8.43, -0.53, 0xd7c3e9], [8.55, -0.44, 0x846d9f], [8.63, -0.37, 0xb299cb],
     [8.71, -0.36, 0xe7ccff], [8.77, -0.32, 0xcab8e1], [8.78, -0.27, 0x91889c],
     [8.90, -0.24, 0xc5b69f], [8.96, -0.20, 0xf2e8d6], [9.0, -0.14, 0xe4dbe6],
-    [8.99, -0.09, 0xe4deeb], [8.93, -0.038, 0xfdf9f1], [8.76, 0, 0xffffff], [0, 0, 0xffffff],
+    [8.99, -0.09, 0xe4deeb], [8.93, -0.038, 0xfdf9f1],
   ];
-  const geometry = new LatheGeometry(profile.map(([r, h]) => new Vector2(r, h)), 384);
+  const profile = [
+    ...lip.map(([r, h, tint]) => [r / 9 * radius, relief + h * 2.4, tint]),
+    ...terraces.slice().reverse().flatMap(([r, h]) => {
+      const edge = [r * radius, h * relief, 0xffffff];
+      const bed = [r * radius, h * relief - 0.09, 0x706780];
+      if (r === 0.76) return [edge, bed];
+      if (r === 0.62) return [bed, edge];
+      return [edge];
+    }),
+  ];
+  const geometry = new LatheGeometry(profile.map(([r, h]) => new Vector2(r, h)), 192);
   const { position, uv } = geometry.attributes;
   const colors = [];
   const color = new Color();
@@ -180,31 +231,39 @@ export function addArena(scene) {
     const angle = Math.atan2(z, x);
     const row = i % profile.length;
     const flute = row > 1 && row < 7 ? 0.009 * Math.cos(48 * angle) : 0;
-    const ripple = 1 + 0.012 * Math.cos(3 * angle) + 0.008 * Math.sin(5 * angle);
-    position.setX(i, x * (ripple + flute) * ARENA_SCALE);
-    position.setZ(i, z * (ripple + flute) * ARENA_SCALE);
-    uv.setXY(i, 0.5 + x / 18.8, 0.5 + z / 18.8);
+    const rimWeight = Math.max(0, (Math.hypot(x, z) / radius - 0.96) / 0.04);
+    const ripple = rimWeight * (0.012 * Math.cos(3 * angle) + 0.008 * Math.sin(5 * angle));
+    position.setX(i, x * (1 + ripple + flute));
+    position.setZ(i, z * (1 + ripple + flute));
+    uv.setXY(i, 0.5 + x / (2.09 * radius), 0.5 + z / (2.09 * radius));
     color.setHex(profile[row][2]);
     colors.push(color.r, color.g, color.b);
   }
   geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
   // LatheGeometry supplies smooth analytic normals, including the coincident centre vertices.
   const stone = new MeshStandardMaterial({
-    ...porcelainDial(), emissive: 0xffffff, emissiveIntensity: 1.65,
+    ...porcelainDial(), emissive: 0xffffff, emissiveIntensity: glow,
     vertexColors: true, roughness: 0.41, metalness: 0.035,
   });
   // A broad reflection of the jade and violet sky follows the viewing angle across the glaze.
   stone.onBeforeCompile = shader => {
+    exposeWorldPosition(shader, time);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n' + NOISE_GLSL);
     shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
       vec3 glance = reflect(-normalize(vViewPosition), normal);
       vec3 worldGlance = inverseTransformDirection(glance, viewMatrix);
       float sheen = pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 2.0);
       vec3 skyTint = mix(vec3(0.14,0.35,0.32),vec3(0.32,0.17,0.39),smoothstep(-0.6,0.5,worldGlance.x));
-      outgoingLight += skyTint * sheen;
+      float drift = valueNoise(vWorld.xz * 0.42 + vec2(uTime * 0.12, 0.0));
+      outgoingLight += skyTint * sheen + totalEmissiveRadiance * (drift - 0.5) * 0.6;
       #include <opaque_fragment>`);
   };
   const disc = new Mesh(geometry, stone);
+  disc.position.y = elevation;
+  disc.add(new Mesh(pavingCourse(radius, relief, Math.max(6, Math.round(VOID.arena.pavingSegments))), stone));
+  addPillars(disc);
   scene.add(disc);
+  return time;
 }
 
 // A feathered contact patch ties each floating silhouette to its height above the dial.
