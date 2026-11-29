@@ -4,6 +4,7 @@ import { createReturnRing } from '../../shared/props/return-ring.js';
 import { canReturn } from '../../state/progress.js';
 import { IGNITION, INTRO, OFFER, PLAYER_REPLY, REQUEST, THANKS } from './lines.js';
 import { createFirePit } from './hearth.js';
+import { openKindling } from './kindling.js';
 import { createMallow } from './mallow.js';
 import { dressForest } from './scenery.js';
 
@@ -18,7 +19,7 @@ const WORLD_INFO = {
   objective: 'Obtain ignition source for brewing',
 };
 
-export function createWorld({ player, camera, controls, interactions, ui, signal, progress, travel }) {
+export function createWorld({ canvas, player, camera, controls, interactions, ui, signal, progress, travel }) {
   const scene = new Scene();
   scene.name = 'Wood';
   const animateForest = dressForest(scene);
@@ -36,6 +37,7 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
   let phase = 'arrival';
   let releaseOpening;
   let releaseIgnition;
+  let kindling;
   let openingTime = 0;
   let burn = 0;
 
@@ -79,10 +81,31 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
   }
 
   function light() {
-    phase = 'lighting';
-    burn = 0.01;
-    releaseIgnition = controls.acquire('story');
+    phase = 'kindling';
+    const releasePuzzle = controls.acquire('puzzle');
     shoulderShot(clearing.pit, new Vector3(0.28, 0.42, -1.48), 2.95, 1.32);
+    const challenge = openKindling(canvas.parentElement, {
+      onComplete() {
+        releaseIgnition = controls.acquire('story');
+        phase = 'lighting';
+        burn = 0.01;
+        kindling.close();
+      },
+      onCancel() {
+        phase = 'ready';
+        player.root.visible = true;
+        camera.releaseShot();
+        kindling.close();
+      },
+    });
+    kindling = {
+      update: challenge.update,
+      close() {
+        challenge.close();
+        releasePuzzle();
+        kindling = undefined;
+      },
+    };
   }
 
   async function reactToFire() {
@@ -161,6 +184,7 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
       if (!releaseOpening) ui.banner.activate(WORLD_INFO);
     },
     update(dt, { mode }) {
+      if (mode === 'puzzle') kindling?.update(dt);
       if (releaseOpening) {
         openingTime += dt;
         if (openingTime > 1) {
@@ -196,11 +220,12 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
         clearing.gift.position.copy(giftRest);
         clearing.gift.rotation.y = -.3;
       }
-      clearing.animate(elapsed, burn);
+      clearing.animate(elapsed, burn, phase === 'kindling');
       animateForest(elapsed, player.position);
     },
     exit() {
       for (const remove of unregister) remove();
+      kindling?.close();
       releaseOpening?.();
       releaseIgnition?.();
       player.root.visible = true;

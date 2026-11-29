@@ -23,8 +23,10 @@ Help Mallow light the fire outside her home.
 ### 2. Light the Fire
 
 - The player approaches the fire pit.
-- The player uses the Candle obtained from the Fire world.
-- The fire pit changes from unlit to lit.
+- The player uses Wick's Candle to start a short spark-catching challenge.
+- The player clicks or taps 32 glowing green sparks along a fixed path around the clearing. White dashed outlines preview up to three upcoming positions.
+- A solid white ring closes around each spark automatically. Click or tap the spark when the ring nears its edge and the spark brightens. The rings speed up quickly, then hold their top speed after 60% of the sparks are caught. A successful hit sends out a bright burst of green particles, or a fading halo with reduced motion.
+- The last spark lights the fire and triggers Mallow's reaction.
 
 This is the only gameplay interaction in the world.
 
@@ -39,8 +41,8 @@ This is the only gameplay interaction in the world.
 - The firewood is already arranged in the fire pit.
 - The player does not need to gather or arrange anything.
 - The player uses the existing Candle item to light the fire.
-- Lighting the fire is a single successful interaction.
-- There are no timers, failure states, or additional challenges.
+- An early hit or an expired ring restarts the current spark after a short pause. Progress carries through retries. Pressing Escape returns to the clearing and resets the path.
+- The path takes about 17 seconds when each spark is caught as its ring meets the edge. Ring travel starts at 0.88 seconds and holds at 0.42 seconds from spark 21 onward. The starting and top speeds, ramp curve and plateau threshold are configurable in [Woods settings](../../../../src/worlds/wood/settings.js). Timing comes from the rings, with no music cues.
 
 ## Reward
 
@@ -63,7 +65,7 @@ The fire pit inside the Wood dream is separate from the soup-cooking setup in th
 - No cooking minigame.
 - No exploration or ingredient collection.
 - No fire-building or wood-arranging puzzle.
-- No timing or rhythm mechanics.
+- Use timing for spark catches only.
 - No elaborate fire simulation.
 - Use simple character reactions and a clear fire-lighting effect.
 
@@ -71,8 +73,8 @@ The fire pit inside the Wood dream is separate from the soup-cooking setup in th
 
 - The player can meet and interact with Mallow.
 - Mallow explains that she needs help lighting her fire.
-- The player can use Wick's Candle on the prepared firewood.
-- The fire changes from unlit to lit.
+- After Mallow asks for help, the player can use Wick's Candle on the prepared firewood to start the challenge.
+- A missed spark retries at the same spot. The fire lights after all 32 sparks are caught.
 - Mallow reacts positively.
 - The player receives Firewood.
 - The player can return to the overworld with the Firewood.

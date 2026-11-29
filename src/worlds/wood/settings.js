@@ -25,6 +25,8 @@ export const WOOD = {
     colors: [0x91c8be, 0xb6b4dc, 0xa4d4cf] },
   habitats: { spacing: 17, separation: 12, margin: 6, clearing: 12 },
   particles: { count: 145, reach: 13, height: 4.8, speed: 1.4 },
+  // Ring travel times in seconds. A lower exponent speeds up the early ramp.
+  kindling: { startApproachSeconds: 1.15, endApproachSeconds: 0.58, rampExponent: 0.55, plateauProgress: 0.60 },
   butterflies: { perGrove: 2, pace: .78, flutterSpeed: 1.05, flapSpeed: 20 },
   roaming: { margin: 1.5, clearing: 7 },
   wildlifeViewDistance: 42,

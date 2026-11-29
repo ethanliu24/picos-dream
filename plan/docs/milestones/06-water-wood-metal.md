@@ -36,13 +36,13 @@ Read the [root instructions](../../../AGENTS.md) once. Each card lists its addit
 
 **Prerequisites** H2, S2
 **Required reading** [architecture/decisions.md](../architecture/decisions.md), [architecture/progression.md](../architecture/progression.md), [Visual design](../visual-design.md), [wood/scenary.md](../../../plan/game/worlds/wood/scenary.md), [wood/gameplay.md](../../../plan/game/worlds/wood/gameplay.md), [wood/character.md](../../../plan/game/worlds/wood/character.md), [wood/dialog.md](../../../plan/game/worlds/wood/dialog.md), [wood/story.md](../../../plan/game/worlds/wood/story.md)
-**Files in scope** `src/worlds/wood/index.js`, `src/worlds/wood/mallow.js`, `src/worlds/wood/lines.js`
+**Files in scope** `src/worlds/wood/index.js`, `src/worlds/wood/mallow.js`, `src/worlds/wood/lines.js`, `src/worlds/wood/hearth.js`, `src/worlds/wood/kindling.js`, `src/worlds/wood/kindling.css`
 **Interfaces** register, say, helpMallow
 
-**Requirements** Stage hollow, Mallow and prepared pit. Greet, receive request, light with Candle, then talk again for Firewood. Keep hub hearth independent.
+**Requirements** Stage hollow, Mallow and prepared pit. Greet, receive request, use the Candle and catch 32 timed sparks along a fixed path to light the pit, then talk again for Firewood. Keep hub hearth independent.
 
 **Acceptance** Clear the scene in about 30–60 s. Hub still requires manually placing the newly awarded bundle and lighting it.
-**Verify** Try pit before request and reward twice, watch bag and hub fire state.
+**Verify** Try the pit before Mallow's request. Click a spark early and let a ring expire. Both should replay the same spark. Follow the dashed previews and catch all 32. Check that the pace ramps up early and holds from spark 21 onward. Check for green bursts on successful hits, including the last one before the fire lights. Talk to Mallow for Firewood, try the reward again, and check the hub fire state.
 **Out of scope** Ingredient collection and shelf interactions.
 **Model** General · medium
 

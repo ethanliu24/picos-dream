@@ -76,7 +76,7 @@ export function createFirePit(scene) {
   return {
     pit: pit.position,
     gift,
-    animate(time, burn) {
+    animate(time, burn, kindling) {
       const growth = MathUtils.smoothstep(burn, 0.15, 0.75);
       fire.visible = burn > 0.15;
       fire.scale.setScalar(growth);
@@ -85,7 +85,7 @@ export function createFirePit(scene) {
         flame.scale.y = (i === 1 ? 0.47 : 0.39) + Math.sin(time * 13 + i * 2) * 0.063;
         flame.rotation.z = (i - 1) * 0.24 + Math.sin(time * 8 + i) * 0.12;
       });
-      candle.visible = burn > 0 && burn < 0.72;
+      candle.visible = (kindling || burn > 0) && burn < 0.72;
       if (candle.visible) candle.position.set(0.53 - burn * 0.57, 0.29 - burn * 0.15, 0.12);
     },
   };

@@ -1,0 +1,134 @@
+.wood-kindling {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.wood-kindling[open] {
+  display: grid;
+  place-items: center;
+}
+
+.wood-kindling::backdrop {
+  background: radial-gradient(ellipse at center, rgb(21 28 22 / 20%), rgb(13 20 18 / 72%));
+}
+
+.wood-kindling-field {
+  position: relative;
+  width: min(calc(100% - 3rem), 54rem);
+  height: min(calc(100% - 6rem), 30rem);
+  outline: none;
+  touch-action: none;
+}
+
+.wood-kindling-target,
+.wood-kindling-next,
+.wood-kindling-burst {
+  --spark-diameter: var(--spark-size);
+  position: absolute;
+  left: var(--spark-x);
+  top: var(--spark-y);
+  width: var(--spark-diameter);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.wood-kindling-spark,
+.wood-kindling-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.wood-kindling-spark {
+  border: 2px solid #8de994;
+  background: radial-gradient(circle, #c8fbdb 0 12%, #8de994 25%, #589652 63%, #396448 100%);
+  box-shadow: 0 0 20px rgb(141 233 148 / 68%), inset 0 0 0 3px rgb(200 251 219 / 28%);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.wood-kindling-ring {
+  border: 2px solid #fff;
+  box-shadow: 0 0 4px rgb(0 0 0 / 62%);
+  opacity: 0.84;
+}
+
+.wood-kindling-target[data-hittable] .wood-kindling-spark {
+  filter: brightness(1.25);
+}
+
+.wood-kindling-target[data-hittable] .wood-kindling-ring {
+  opacity: 1;
+}
+
+.wood-kindling-target[data-retrying] .wood-kindling-spark {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.wood-kindling-target[data-retrying] .wood-kindling-ring {
+  visibility: hidden;
+}
+
+.wood-kindling-next {
+  border: 2px dashed #fff;
+  opacity: 0.62;
+}
+
+.wood-kindling-next:nth-child(2) {
+  opacity: 0.42;
+}
+
+.wood-kindling-next:nth-child(3) {
+  opacity: 0.26;
+}
+
+.wood-kindling-ripple {
+  position: absolute;
+  inset: 0;
+  border: 3px solid #c8fbdb;
+  border-radius: 50%;
+  box-shadow: 0 0 24px rgb(141 233 148 / 82%), inset 0 0 12px rgb(200 251 219 / 45%);
+  opacity: 0;
+}
+
+.wood-kindling-particle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: #c8fbdb;
+  box-shadow: 0 0 11px #8de994;
+  opacity: 0;
+}
+
+.wood-kindling-particle:nth-child(odd) {
+  width: 4px;
+  background: #8de994;
+}
+
+@media (max-width: 32rem), (max-height: 28rem) {
+  .wood-kindling-target,
+  .wood-kindling-next,
+  .wood-kindling-burst {
+    --spark-diameter: max(44px, var(--spark-size) - 12px);
+  }
+}
+
+.dreamweek-stage:has(> .wood-kindling[open]) > :is(.dream-hud, [data-sound]) {
+  visibility: hidden;
+}
