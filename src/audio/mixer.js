@@ -255,7 +255,10 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
     nodes.forEach((node, index) => node.connect(nodes[index + 1] ?? gains[cue.category]));
 
     const envelope = createEnvelope(voiceGain.gain, now, 0);
-    const level = clamp((cue.gain ?? 1) * gain);
+    const fileVolume = buffer ? cue.volume : undefined;
+    const level = Number.isFinite(fileVolume)
+      ? Math.max(0, fileVolume * gain)
+      : clamp((cue.gain ?? 1) * gain);
     const duration = loop ? Infinity : buffer?.duration ?? cue.synth.duration ?? 0.3;
     const attackEnd = now + Math.min(fadeIn, duration / 2);
     envelope.to(level, attackEnd);
@@ -397,7 +400,7 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
       if (!Object.hasOwn(volumes, name) || !Number.isFinite(value)) return;
       volumes[name] = clamp(value);
       if (!context || disposed) return;
-      const param = gains[name].gain;
+      const param = gains[name].gain ?? 1;
       const now = context.currentTime;
       if (param.cancelAndHoldAtTime) param.cancelAndHoldAtTime(now);
       else {

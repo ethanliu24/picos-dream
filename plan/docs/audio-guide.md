@@ -12,15 +12,15 @@ Register each sound in the cue manifest, prepare file-backed cues in the world t
 These are example additions to the manifest. Supply the named exports before using the file entries.
 
 ```js
-'fire.score': { category: 'music', gain: 0.32, file: 'assets/audio/fire/score.ogg' },
+'fire.score': { category: 'music', volume: 0.32, file: 'assets/audio/fire/score.ogg' },
 'fire.festival-bed': {
   category: 'ambience',
-  gain: 0.4,
+  volume: 0.4,
   file: 'assets/audio/fire/festival-bed.ogg',
 },
 'fire.lantern-paper': {
   category: 'effects',
-  gain: 0.5,
+  volume: 0.5,
   file: 'assets/audio/fire/lantern-paper.ogg',
 },
 'fire.wick-voice-low': {
@@ -70,7 +70,7 @@ Use the world-scoped `audio` from `createWorld({ audio, ... })` or pass it to it
 
 - **`category`** routes the sound to `music`, `ambience`, or `effects`. Put UI, dialogue chirps, and combat in `effects`.
 - **`file` or `synth`** selects a recording or an oscillator recipe. Synth fields are `hz`, `type` such as `'sine'` or `'triangle'`, `duration` in seconds, and optional `filterHz` for a low-pass filter.
-- **`gain`** sets the cue’s level before the category and master gains. Choose a value between 0 and 1, start low, and listen with the other layers playing.
+- **`volume`** sets a file-backed cue’s level before category and master volume. Use 0 to mute, 1 for the original level, or a value above 1 to boost it. A file uses its `gain` if `volume` is missing or `null`. Synthesized cues use `gain`. The mixer uses 1 when no level is set.
 - **`loop`, `loopStart`, and `loopEnd`** set a cue’s default repeat behaviour and a file’s optional loop boundaries in seconds. Valid points satisfy `0 <= loopStart < loopEnd <= duration`. Profile music and ambience force looping. With no points the full file loops. Edit the seam in the export, since profile fades happen on travel and the loop itself repeats at the selected boundaries.
 - **`fallback`** is another manifest cue ID for a file that fails to load or decode. The mixer logs the unavailable cue and tries the fallback. Use a fallback in the intended category, with a suitable volume and loop behaviour.
 
