@@ -36,11 +36,22 @@ import tealWhistle from '../assets/water/audio/whistle.mp3?url';
 import tealExposed from '../assets/water/audio/teal-exposed.mp3?url';
 import tealHeartbeat from '../assets/water/audio/heartbeat.mp3?url';
 
+// wood
+import woodMusic from '../assets/wood/audio/music.mp3?url';
+import woodBirds from '../assets/wood/audio/birds.mp3?url';
+import woodCrickets from '../assets/wood/audio/crickets.mp3?url';
+import woodFireflies from '../assets/wood/audio/fireflies.mp3?url';
+import woodFrogs from '../assets/wood/audio/frogs.mp3?url';
+import woodWind from '../assets/wood/audio/wind.mp3?url';
+import woodHitSucceed from '../assets/wood/audio/hit-succeed.mp3?url';
+import woodHitFailed from '../assets/wood/audio/hit-failed.mp3?url';
+
 // shared
 import selection from '../assets/shared/audio/selection.mp3?url';
 import jump from '../assets/shared/audio/jump.mp3?url';
 import obtain from '../assets/shared/audio/obtain.mp3?url';
 import campfire from '../assets/shared/audio/campfire.mp3?url';
+import campfireLitUp from '../assets/shared/audio/campfire-litup.mp3?url';
 import river from '../assets/shared/audio/river.mp3?url';
 
 // File-backed cue volume uses 1 for the original level. Values above 1 boost it.
@@ -86,11 +97,23 @@ const waterManifest = {
   'teal.exposed': { category: 'effects', volume: 1.3, file: tealExposed },
 }
 
+const woodManifest = {
+  'wood.music': { category: 'music', volume: 0.85, file: woodMusic },
+  'wood.ambience.birds': { category: 'ambience', volume: 0.45, file: woodBirds },
+  'wood.ambience.crickets': { category: 'ambience', volume: 0.28, file: woodCrickets },
+  'wood.ambience.fireflies': { category: 'ambience', volume: 0.24, file: woodFireflies },
+  'wood.ambience.frogs': { category: 'ambience', volume: 0.65, file: woodFrogs },
+  'wood.ambience.wind': { category: 'ambience', volume: 0.4, file: woodWind },
+  'wood.game.hit.succeed': { category: 'effects', volume: 0.75, file: woodHitSucceed },
+  'wood.game.hit.failed': { category: 'effects', volume: 0.55, file: woodHitFailed },
+};
+
 const sharedManifest = {
   'shared.interaction': { category: 'effects', volume: 0.8, file: selection },
   'shared.jump': { category: 'effects', volume: 1, file: jump },
   'shared.obtain': { category: 'effects', file: obtain },
   'shared.campfire': { category: 'effects', volume: 1.26, file: campfire },
+  'shared.campfire.lit-up': { category: 'effects', file: campfireLitUp },
   'shared.river': { category: 'ambience', file: river },
 };
 
@@ -99,5 +122,6 @@ export const audioManifest = {
   ...fireManifest,
   ...earthManifest,
   ...waterManifest,
+  ...woodManifest,
   ...sharedManifest,
 };

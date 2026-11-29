@@ -20,6 +20,7 @@ export const WOOD = {
   ],
   // A winding trail runs from the arrival path to a loop through the outer glades.
   trail: { loopRadius: .78, width: 1.55, strength: .76, spawnZ: 22 },
+  underwaterFx: { lowpass: { frequency: 600 }, reverb: { duration: 1.5, decay: 1.2, mix: .8 } },
   pond: { x: 8, z: 70, radiusX: 29, radiusZ: 24, southBound: 104, waterLevel: -.16, depth: 4.4,
     color: 0x365c52, reflection: .76, resolution: 512, flowSpeed: .66,
     swimOpacity: .46, underwaterFog: 0x244e42, underwaterDensity: .128, bottomClusters: 85, lilyPatches: 17,

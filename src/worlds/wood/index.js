@@ -4,16 +4,30 @@ import { createReturnRing } from '../../shared/props/return-ring.js';
 import { canReturn } from '../../state/progress.js';
 import { ancientTreeColliders } from './ancient-tree.js';
 import { IGNITION, INTRO, OFFER, PLAYER_REPLY, REQUEST, THANKS } from './lines.js';
-import { createFirePit } from './hearth.js';
+import { createFirePit, FIRE_CATCH } from './hearth.js';
 import { openKindling } from './kindling.js';
 import { createMallow } from './mallow.js';
-import { floorHeight } from './pond.js';
+import { floorHeight, isPondUnderwater } from './pond.js';
 import { dressForest } from './scenery.js';
 
 import { WOOD, arrivalZ, trailSpurX } from './settings.js';
 
 const ARRIVAL = new Vector3(trailSpurX(arrivalZ), 0, arrivalZ);
 const WALK_BOUNDS = { minX: -WOOD.radius, maxX: WOOD.radius, minZ: -WOOD.radius, maxZ: WOOD.pond.southBound };
+const frogBank = new Vector3();
+const AUDIO = {
+  music: 'wood.music',
+  ambience: ['wood.ambience.wind', 'wood.ambience.birds', 'wood.ambience.crickets', 'wood.ambience.fireflies', 'wood.ambience.frogs'],
+  cues: ['wood.game.hit.succeed', 'wood.game.hit.failed', 'shared.campfire.lit-up', 'shared.campfire'],
+  ambiencePositions: {
+    'wood.ambience.frogs': listener => {
+      const pond = WOOD.pond;
+      const angle = Math.atan2((listener.z - pond.z) / pond.radiusZ, (listener.x - pond.x) / pond.radiusX);
+      return frogBank.set(pond.x + 1.1 * pond.radiusX * Math.cos(angle), .16,
+        pond.z + 1.1 * pond.radiusZ * Math.sin(angle));
+    },
+  },
+};
 
 const WORLD_INFO = {
   world: 'Wood',
@@ -21,11 +35,16 @@ const WORLD_INFO = {
   objective: 'Obtain ignition source for brewing',
 };
 
-export function createWorld({ canvas, player, camera, viewCamera, controls, interactions, ui, signal, progress, travel }) {
+export function createWorld({ canvas, player, camera, viewCamera, controls, interactions, ui, signal, progress, travel, audio }) {
   const scene = new Scene();
   scene.name = 'Wood';
   const animateForest = dressForest(scene);
   const clearing = createFirePit(scene);
+  const litAudio = {
+    ...AUDIO,
+    ambience: [...AUDIO.ambience, 'shared.campfire'],
+    ambiencePositions: { ...AUDIO.ambiencePositions, 'shared.campfire': () => clearing.pit },
+  };
   const giftRest = clearing.gift.position.clone();
   const offeredGift = new Vector3();
   let offerStart;
@@ -42,6 +61,7 @@ export function createWorld({ canvas, player, camera, viewCamera, controls, inte
   let kindling;
   let openingTime = 0;
   let burn = 0;
+  let underwater = false;
 
   const say = lines => ui.say({ speaker: 'Mallow', lines }, signal);
 
@@ -87,6 +107,8 @@ export function createWorld({ canvas, player, camera, viewCamera, controls, inte
     const releasePuzzle = controls.acquire('puzzle');
     shoulderShot(clearing.pit, new Vector3(0.28, 0.42, -1.48), 2.95, 1.32);
     const challenge = openKindling(canvas.parentElement, {
+      onHit: () => audio.play('wood.game.hit.succeed'),
+      onMiss: () => audio.play('wood.game.hit.failed'),
       onComplete() {
         releaseIgnition = controls.acquire('story');
         phase = 'lighting';
@@ -149,15 +171,17 @@ export function createWorld({ canvas, player, camera, viewCamera, controls, inte
     scene,
     bloom: WOOD.bloom,
     surfaces: { floorHeight, waterLevel: WOOD.pond.waterLevel, walkBounds: WALK_BOUNDS, safeSpawn: ARRIVAL, platforms: ancientTreeColliders },
-    prepare() {},
+    prepare: signal => audio.prepare(AUDIO, signal),
     enter() {
+      const alreadyLit = finished();
+      audio.enter(alreadyLit ? litAudio : AUDIO);
       player.teleport(ARRIVAL);
       player.root.rotation.set(0, Math.PI, 0);
       player.setPose('idle');
       camera.setFloorHeight(floorHeight);
       camera.resetOrbit({ pitch: 0.24 });
       scene.add(player.root);
-      if (finished()) {
+      if (alreadyLit) {
         burn = 1;
         showReturn();
       } else {
@@ -200,7 +224,14 @@ export function createWorld({ canvas, player, camera, viewCamera, controls, inte
           ui.banner.activate(WORLD_INFO);
         }
       }
-      if (burn > 0) burn = Math.min(1, burn + dt);
+      if (burn > 0) {
+        const wasBurning = burn > FIRE_CATCH;
+        burn = Math.min(1, burn + dt);
+        if (!wasBurning && burn > FIRE_CATCH) {
+          audio.enter(litAudio);
+          audio.play('shared.campfire.lit-up', { position: clearing.pit });
+        }
+      }
       if (phase === 'lighting' && burn >= 0.75) void reactToFire();
       if (mode === 'explore' && phase === 'arrival' && player.position.distanceToSquared(mallow.root.position) < 3.6) {
         phase = 'greeting';
@@ -228,6 +259,11 @@ export function createWorld({ canvas, player, camera, viewCamera, controls, inte
       }
       clearing.animate(elapsed, burn, phase === 'kindling');
       animateForest(elapsed, player.position, viewCamera.position);
+      const submerged = isPondUnderwater(viewCamera.position);
+      if (submerged !== underwater) {
+        underwater = submerged;
+        audio.setFx(underwater ? WOOD.underwaterFx : null);
+      }
     },
     exit() {
       for (const remove of unregister) remove();

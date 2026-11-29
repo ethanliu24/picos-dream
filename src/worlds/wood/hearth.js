@@ -7,6 +7,8 @@ import { createCandle } from '../../shared/props/candle.js';
 
 import { flameGeometry } from '../../shared/props/flame.js';
 
+export const FIRE_CATCH = 0.15;
+
 export function createFirePit(scene) {
   const sphere = new SphereGeometry(1, 12, 8);
   const standard = color => new MeshStandardMaterial({ color });
@@ -77,8 +79,8 @@ export function createFirePit(scene) {
     pit: pit.position,
     gift,
     animate(time, burn, kindling) {
-      const growth = MathUtils.smoothstep(burn, 0.15, 0.75);
-      fire.visible = burn > 0.15;
+      const growth = MathUtils.smoothstep(burn, FIRE_CATCH, 0.75);
+      fire.visible = burn > FIRE_CATCH;
       fire.scale.setScalar(growth);
       glow.intensity = growth * (3.2 + Math.sin(time * 12) * 0.37);
       flames.forEach((flame, i) => {

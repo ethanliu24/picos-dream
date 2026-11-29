@@ -23,7 +23,7 @@ const RETRY_DELAY = 0.15;
 const HIT_EFFECT_SECONDS = 0.28;
 const PARTICLE_COUNT = 14;
 
-export function openKindling(mount, { onComplete, onCancel }) {
+export function openKindling(mount, { onComplete, onCancel, onHit, onMiss }) {
   const dialog = document.createElement('dialog');
   dialog.className = 'wood-kindling';
   dialog.setAttribute('aria-label', 'Catch the sparks');
@@ -69,7 +69,10 @@ export function openKindling(mount, { onComplete, onCancel }) {
 
   function updateRing() {
     const scale = OUTER_SCALE - (OUTER_SCALE - 1) * attemptTime / SPARKS[current].seconds;
-    if (scale < HIT_INNER_SCALE) attemptTime = -RETRY_DELAY;
+    if (scale < HIT_INNER_SCALE) {
+      attemptTime = -RETRY_DELAY;
+      onMiss();
+    }
     const retrying = attemptTime < 0;
     hittable = !retrying && scale <= HIT_OUTER_SCALE;
     target.toggleAttribute('data-retrying', retrying);
@@ -114,10 +117,12 @@ export function openKindling(mount, { onComplete, onCancel }) {
     if (!dialog.open || current === SPARKS.length || !event.isPrimary || event.button !== 0 || attemptTime < 0) return;
     if (!hittable) {
       attemptTime = -RETRY_DELAY;
+      onMiss();
       updateRing();
       return;
     }
 
+    onHit();
     playHit(current);
     current++;
     if (current === SPARKS.length) {

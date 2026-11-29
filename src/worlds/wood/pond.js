@@ -21,6 +21,10 @@ export function floorHeight(x, z) {
   return MathUtils.lerp(pond.waterLevel - pond.depth, 0, bank);
 }
 
+export function isPondUnderwater({ x, y, z }) {
+  return y < pond.waterLevel && floorHeight(x, z) < pond.waterLevel;
+}
+
 // A padded ellipse keeps ground wildlife off the sloping bank and out of the mirror.
 export function crossesPond(x, z, toX, toZ) {
   const u = (x - pond.x) / pond.radiusX, v = (z - pond.z) / pond.radiusZ;
@@ -57,7 +61,7 @@ export function addPond(scene) {
     const swimming = pondDistance(player.x, player.z) < 1.04 ? MathUtils.smoothstep(depth, .1, .65) : 0;
     surface.material.uniforms.elapsed.value = elapsed * pond.flowSpeed;
     surface.material.uniforms.surfaceOpacity.value = MathUtils.lerp(1, pond.swimOpacity, swimming);
-    const submerged = pondDistance(eye.x, eye.z) < 1.04 && eye.y < pond.waterLevel;
+    const submerged = isPondUnderwater(eye);
     scene.fog.color.copy(submerged ? underwaterFog : airFog);
     scene.fog.density = submerged ? pond.underwaterDensity : airDensity;
   };
