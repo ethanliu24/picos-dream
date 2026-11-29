@@ -8,12 +8,13 @@ import { createSeagull, createWick } from './wick.js';
 
 const RISE_SECONDS = 2;
 const PASS_SECONDS = 2.7;
+const FRIGHT_AT = 2.2;
 const SHAKE_SECONDS = 0.38;
 const RISE_DISTANCE = 4.5;
 
 export function createFireStory({
   scene, summit, summitLantern, safeSpawn, walkBounds,
-  camera, player, ui, controls, interactions, progress, travel, audio, signal, showBanner,
+  camera, player, ui, controls, interactions, progress, travel, audio, signal, showBanner, setScaredLoop,
 }) {
   const perch = new Vector3((summit.minX + summit.maxX) / 2, summit.y, (summit.minZ + summit.maxZ) / 2);
   const wickCloseup = perch.clone().add(new Vector3(0, 0.75, 0.35));
@@ -90,6 +91,7 @@ export function createFireStory({
 
   function resolve() {
     phase = 'resolution';
+    setScaredLoop();
     ui.objective('');
     player.setHeld(null);
     scene.add(wick.root);
@@ -112,7 +114,7 @@ export function createFireStory({
       candle.visible = true;
       await say(gift);
       candle.visible = false;
-      if (progress.apply('earnCandle').changed) audio.play('shared.obtain', { position: wick.root.position });
+      if (progress.apply('earnCandle').changed) audio.play('shared.obtain', { position: candle.position });
       camera.releaseShot();
       if (complete()) showReturn();
     });
@@ -145,6 +147,7 @@ export function createFireStory({
       if (phase === 'complete') showBanner();
     },
     update(dt) {
+      const previousTime = time;
       time += dt;
       switch (phase) {
         case 'arrival':
@@ -152,7 +155,7 @@ export function createFireStory({
           time = 0;
           releaseOpening = controls.acquire('story');
           shot(perch.clone().add(new Vector3(0, -1.5, -1.5)), -6.2, 3.4, 6.4, 0);
-          audio.play('latern.move', { position: wick.root.getWorldPosition(new Vector3()) });
+          audio.play('latern.move');
           break;
         case 'rise': {
           const remaining = 1 - MathUtils.smoothstep(time, 0, RISE_SECONDS);
@@ -172,8 +175,10 @@ export function createFireStory({
           gull.fly(perch, time);
           const descentLook = MathUtils.smoothstep(time, 1.05, 2.06);
           const sideLook = MathUtils.lerp(0.9, -0.25, MathUtils.smoothstep(time, 0, 1.05));
-          wick.pose(time > 2.2 ? 'scared' : 'proud', time, sideLook * (1 - descentLook), descentLook);
-          const shakeTime = Math.max(0, time - 2.2);
+          const scared = time > FRIGHT_AT;
+          wick.pose(scared ? 'scared' : 'proud', time, sideLook * (1 - descentLook), descentLook);
+          if (scared && previousTime <= FRIGHT_AT) setScaredLoop(wick.root);
+          const shakeTime = Math.max(0, time - FRIGHT_AT);
           if (shakeTime > 0 && !reducedMotion.matches) {
             const strength = 0.14 * (1 - MathUtils.smoothstep(shakeTime, 0, SHAKE_SECONDS));
             shot(wickCloseup, 1.95 + Math.sin(shakeTime * 63) * strength,

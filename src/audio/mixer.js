@@ -406,7 +406,8 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
     if (music) music.owner = current;
     for (const id of new Set(profile.ambience ?? [])) {
       if (![...voices].some(voice => voice.owner === current && voice.id === id && voice.profileLoop && !voice.stopping)) {
-        playFor(current, id, { loop: true }, RELEASE, true);
+        const position = profile.ambiencePositions?.[id]?.(cameraPosition);
+        playFor(current, id, { loop: true, position }, RELEASE, true);
       }
     }
   }
@@ -514,6 +515,15 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
       setVector(context.listener, 'position', cameraPosition, now);
       setVector(context.listener, 'forward', cameraForward, now);
       setVector(context.listener, 'up', cameraUp, now);
+      const positions = current?.profile?.ambiencePositions;
+      if (positions) {
+        for (const voice of voices) {
+          const locate = positions[voice.id];
+          if (voice.owner === current && voice.profileLoop && !voice.stopping && locate) {
+            voice.setPosition(locate(cameraPosition));
+          }
+        }
+      }
     },
     leave,
     ensureProfile(id) {

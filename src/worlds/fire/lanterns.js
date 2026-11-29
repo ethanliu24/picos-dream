@@ -67,6 +67,8 @@ function paperTexture() {
 }
 
 // Rounded square sections swell between the neck and foot like folded paper.
+export const LANTERN_HALF_SPAN = 0.53;
+
 function envelope() {
   const positions = [], uv = [], indices = [];
   const rings = [[0, 0.58], [0.12, 0.74], [0.47, 1], [0.8, 0.98], [1, 0.79]];
@@ -76,8 +78,8 @@ function envelope() {
     for (const [y, r] of rings) {
       for (let k = 0; k <= 10; k++) {
         const t = (k / 10 - 0.5) * Math.PI / 2;
-        const x = Math.sign(t) * Math.pow(Math.abs(Math.sin(t)), 0.56) * 0.53 * r;
-        const z = Math.pow(Math.cos(t), 0.56) * 0.53 * r;
+        const x = Math.sign(t) * Math.pow(Math.abs(Math.sin(t)), 0.56) * LANTERN_HALF_SPAN * r;
+        const z = Math.pow(Math.cos(t), 0.56) * LANTERN_HALF_SPAN * r;
         positions.push(x * Math.cos(angle) + z * Math.sin(angle), y, z * Math.cos(angle) - x * Math.sin(angle));
         uv.push(k / 10, y);
       }
@@ -151,5 +153,6 @@ export function lanternKit() {
     }
 
     batch.add(tube,flame,x,bottom+0.035,z,0.055,0.13,0.055);
+    return y - by + 0.035 / 2;
   };
 }

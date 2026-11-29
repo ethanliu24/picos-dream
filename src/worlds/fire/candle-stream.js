@@ -9,9 +9,12 @@ export const streamCenter = z => river.bends.reduce((x, [amount, frequency]) => 
 export const streamWidth = z => river.width + river.widthVariation * Math.sin(z * river.widthFrequency);
 
 // Continue past the walking boundary so the river ends out of view.
+export const streamNearZ = walkBounds.maxZ + fireStyle.grounds.border;
+export const streamFarZ = walkBounds.minZ - fireStyle.grounds.border;
+
 export function addCandleStream(scene, add, height) {
-  const near = walkBounds.maxZ + fireStyle.grounds.border;
-  const far = walkBounds.minZ - fireStyle.grounds.border;
+  const near = streamNearZ;
+  const far = streamFarZ;
   const positions = [], uvs = [], indices = [];
   const rows = Math.ceil((near - far) / 0.25), columns = 16;
   for (let i = 0; i <= rows; i++) {

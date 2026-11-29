@@ -11,6 +11,7 @@ const STRIKE_START = 0.12;
 const STRIKE_END = 0.25;
 const KNOCKBACK_DAMPING = 14;
 const EPSILON = 1e-6;
+const BODY_HEIGHT = 1;
 
 function submersion(y, waterLevel) {
   return waterLevel === undefined ? 0 : MathUtils.smoothstep(waterLevel - y, SWIM_CENTER_HEIGHT, 1.05);
@@ -29,6 +30,44 @@ function platformTop(platforms, x, z, fromY, toY) {
     }
   }
   return top;
+}
+
+function crossesPlatformSide(platform, feetY) {
+  return platform.bodyDepth !== undefined && feetY < platform.y - EPSILON &&
+    feetY + BODY_HEIGHT > platform.y - platform.bodyDepth + EPSILON;
+}
+
+function clipPlatformSpan(from, to, min, max) {
+  if (from < min && to >= min) return min - EPSILON;
+  if (from > max && to <= max) return max + EPSILON;
+  return to;
+}
+
+function clipPlatformSides(platforms, position, fromX, fromZ, feetY) {
+  for (const platform of platforms) {
+    if (fromZ >= platform.minZ && fromZ <= platform.maxZ && crossesPlatformSide(platform, feetY)) {
+      position.x = clipPlatformSpan(fromX, position.x, platform.minX, platform.maxX);
+    }
+  }
+  for (const platform of platforms) {
+    if (position.x >= platform.minX && position.x <= platform.maxX && crossesPlatformSide(platform, feetY)) {
+      position.z = clipPlatformSpan(fromZ, position.z, platform.minZ, platform.maxZ);
+    }
+  }
+}
+
+function platformCeiling(platforms, x, z, feetY) {
+  let ceiling = Infinity;
+  for (const platform of platforms) {
+    if (platform.bodyDepth === undefined || !withinPlatform(platform, x, z)) continue;
+    const clearance = platform.bodyDepth + BODY_HEIGHT;
+    const current = platform.y - clearance;
+    const previous = (platform.previousY ?? platform.y) - clearance;
+    if (feetY <= Math.max(current, previous) + EPSILON) {
+      ceiling = Math.min(ceiling, Math.max(feetY, current));
+    }
+  }
+  return ceiling;
 }
 
 function swingAngle(time) {
@@ -83,7 +122,7 @@ export function createPlayer() {
     present(0, false);
   }
 
-  // Platforms are one-way tops { y, minX, maxX, minZ, maxZ }.
+  // Platforms are one-way tops { y, minX, maxX, minZ, maxZ }, with optional solid bodyDepth.
   // Moving surfaces advance once per step and record previousY for landing checks.
   // walkBounds uses the same X/Z extents; floorHeight describes a continuous floor.
   // constrainMovement can clip the horizontal step before the floor and platform checks.
@@ -161,6 +200,7 @@ export function createPlayer() {
     pushVelocity.multiplyScalar(pushDecay);
     velocity.y = swimming ? MathUtils.lerp(velocity.y, move.y, blend) : velocity.y - GRAVITY * dt;
     const nextY = previousY + velocity.y * dt;
+    clipPlatformSides(platforms, position, previousX, previousZ, Math.max(previousY, nextY));
     let landed = false;
     if (swimming) {
       const floor = floorHeight(position.x, position.z);
@@ -182,7 +222,9 @@ export function createPlayer() {
         position.y = nextY;
       }
     } else {
-      position.y = nextY;
+      const ceiling = platformCeiling(platforms, position.x, position.z, previousY);
+      position.y = Math.min(nextY, ceiling);
+      if (nextY >= ceiling) velocity.y = 0;
     }
 
     swim = submersion(position.y, waterLevel);

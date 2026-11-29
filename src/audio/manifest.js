@@ -10,6 +10,7 @@ import fireCrowd from '../assets/fire/audio/crowd.mp3?url';
 import seagullFly from '../assets/fire/audio/seagull.mp3?url';
 import seagullDrop from '../assets/fire/audio/poop-falling.mp3?url';
 import laternPlatform from '../assets/fire/audio/platform.mp3?url';
+import wickScared from '../assets/fire/audio/scared.mp3?url';
 
 // earth
 import earthMusic from '../assets/earth/audio/music.mp3?url';
@@ -38,6 +39,7 @@ import selection from '../assets/shared/audio/selection.mp3?url';
 import jump from '../assets/shared/audio/jump.mp3?url';
 import obtain from '../assets/shared/audio/obtain.mp3?url';
 import campfire from '../assets/shared/audio/campfire.mp3?url';
+import river from '../assets/shared/audio/river.mp3?url';
 
 // File-backed cue volume uses 1 for the original level. Values above 1 boost it.
 const overworldManifest = {
@@ -48,11 +50,12 @@ const overworldManifest = {
 };
 
 const fireManifest = {
-  'fire.music': { category: 'music', file: fireMusic },
+  'fire.music': { category: 'music', volume: 0.9, file: fireMusic },
   'fire.ambience.crowd': { category: 'ambience', file: fireCrowd },
   'seagull.fly': { category: 'effects', file: seagullFly },
   'seagull.drop': { category: 'effects', file: seagullDrop },
   'latern.move': { category: 'effects', file: laternPlatform },
+  'wick.scared': { category: 'effects', volume: 0.9, file: wickScared },
 };
 
 const earthManifest = {
@@ -62,7 +65,7 @@ const earthManifest = {
   'earth.ambience.vultures': { category: 'ambience', file: vultures },
   'bob.touch': { category: 'effects', volume: 1.3, file: bobTouch },
   'bob.drop': { category: 'effects', volume: 0.85, file: bobDrop },
-  'pot.ignite': { category: 'effects', file: potIgnition },
+  'pot.ignite': { category: 'effects', volume: 1.3, file: potIgnition },
 }
 
 const waterManifest = {
@@ -81,9 +84,10 @@ const waterManifest = {
 
 const sharedManifest = {
   'shared.interaction': { category: 'effects', volume: 0.8, file: selection },
-  'shared.jump': { category: 'effects', volume: 0.8, file: jump },
+  'shared.jump': { category: 'effects', volume: 1, file: jump },
   'shared.obtain': { category: 'effects', file: obtain },
   'shared.campfire': { category: 'effects', volume: 1.26, file: campfire },
+  'shared.river': { category: 'ambience', file: river },
 };
 
 export const audioManifest = {

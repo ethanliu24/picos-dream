@@ -4,7 +4,7 @@ import {
   DirectionalLight, Group, HemisphereLight, PointLight, Scene,
 } from 'three';
 import { dressFestival } from './festival.js';
-import { batches, lanternKit } from './lanterns.js';
+import { batches, lanternKit, LANTERN_HALF_SPAN } from './lanterns.js';
 
 // [min, max]: amplitude in world units, speed in radians per second.
 // Keep the amplitude small so consecutive jumps stay within the player's reach.
@@ -44,13 +44,15 @@ export function createScenery() {
     const depth = summit ? 2.2 : between(1.25, 1.8);
     const body = summit ? 0.95 : between(0.26, 0.42);
 
-    const platform = { y, minX: x - width / 2, maxX: x + width / 2, minZ: z - depth / 2, maxZ: z + depth / 2 };
+    const halfWidth = width * LANTERN_HALF_SPAN;
+    const halfDepth = depth * LANTERN_HALF_SPAN;
+    const platform = { y, minX: x - halfWidth, maxX: x + halfWidth, minZ: z - halfDepth, maxZ: z + halfDepth };
     if (summit) {
-      lantern(ceremonial, x, y, z, width, body * 1.5, depth);
+      platform.bodyDepth = lantern(ceremonial, x, y, z, width, body * 1.5, depth);
     } else {
       const group = new Group();
       const batch = batches(group);
-      lantern(batch, 0, 0, 0, width, body * 1.5, depth);
+      platform.bodyDepth = lantern(batch, 0, 0, 0, width, body * 1.5, depth);
       batch.finish();
       group.position.set(x, y, z);
       scene.add(group);
