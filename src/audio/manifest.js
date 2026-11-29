@@ -1,6 +1,7 @@
 // overworld
 import overworldMusic from '../assets/overworld/audio/music.mp3?url';
-import overworldWind from '../assets/overworld/audio/wind-ambience.mp3?url';
+import overworldWind from '../assets/overworld/audio/wind.mp3?url';
+import overworldGrass from '../assets/overworld/audio/grass.mp3?url';
 import overworldSleep from '../assets/overworld/audio/sleep.mp3?url';
 
 // fire
@@ -15,24 +16,26 @@ import selection from '../assets/shared/audio/selection.mp3?url';
 import jump from '../assets/shared/audio/jump.mp3?url';
 import obtain from '../assets/shared/audio/obtain.mp3?url';
 
+// File-backed cue volume uses 1 for the original level. Values above 1 boost it.
 const overworldManifest = {
-  'overworld.music': { category: 'music', gain: 1.2, file: overworldMusic },
-  'overworld.ambience.wind': { category: 'ambience', gain: 0.1, file: overworldWind },
-  'hammock.sleep': { category: 'effects', gain: 1, file: overworldSleep },
+  'overworld.music': { category: 'music', volume: 1.4, file: overworldMusic },
+  'overworld.ambience.wind': { category: 'ambience', volume: 2.2, file: overworldWind },
+  'overworld.ambience.grass': { category: 'ambience', volume: 1.5, file: overworldGrass },
+  'hammock.sleep': { category: 'effects', file: overworldSleep },
 };
 
 const fireManifest = {
-  'fire.music': { category: 'music', gain: 0.87, file: fireMusic },
-  'fire.ambience.crowd': { category: 'ambience', gain: 1, file: fireCrowd },
-  'seagull.fly': { category: 'effects', gain: 1, file: seagullFly },
-  'seagull.drop': { category: 'effects', gain: 1, file: seagullDrop },
-  'latern.move': { category: 'effects', gain: 1, file: laternPlatform },
+  'fire.music': { category: 'music', file: fireMusic },
+  'fire.ambience.crowd': { category: 'ambience', file: fireCrowd },
+  'seagull.fly': { category: 'effects', file: seagullFly },
+  'seagull.drop': { category: 'effects', file: seagullDrop },
+  'latern.move': { category: 'effects', file: laternPlatform },
 };
 
 const sharedManifest = {
-  'shared.interaction': { category: 'effects', gain: 0.55, file: selection },
-  'shared.jump': { category: 'effects', gain: 0.55, file: jump },
-  'shared.obtain': { category: 'effects', gain: 0.55, file: obtain },
+  'shared.interaction': { category: 'effects', volume: 0.8, file: selection },
+  'shared.jump': { category: 'effects', volume: 0.8, file: jump },
+  'shared.obtain': { category: 'effects', file: obtain },
 };
 
 export const audioManifest = {

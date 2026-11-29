@@ -10,7 +10,7 @@ const SLEEP_SECONDS = 0.75;
 const WAKE_PITCH = 0.19;
 const AUDIO = {
   music: 'overworld.music',
-  ambience: ['overworld.ambience.wind'],
+  ambience: ['overworld.ambience.wind', 'overworld.ambience.grass'],
   cues: ['hammock.sleep'],
 };
 

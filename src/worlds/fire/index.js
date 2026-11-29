@@ -7,7 +7,7 @@ import { createFireStory } from './story.js';
 const AUDIO = {
   music: 'fire.music',
   ambience: ['fire.ambience.crowd'],
-  cues: ['shared.obtain', 'seagull.fly', 'seagull.drop', 'latern.move'],
+  cues: ['seagull.fly', 'seagull.drop', 'latern.move'],
 };
 
 const WORLD_INFO = {

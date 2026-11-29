@@ -20,7 +20,7 @@ export function createFireStory({
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const wick = createWick();
   const candle = createCandle();
-  const gull = createSeagull({ onDrop: () => audio.play('seagull.drop') });
+  const gull = createSeagull({ onFly: () => audio.play('seagull.fly'), onDrop: () => audio.play('seagull.drop') });
   const ring = createReturnRing(safeSpawn);
   const ringColor = ring.material.color.clone();
   summitLantern.add(wick.root);
