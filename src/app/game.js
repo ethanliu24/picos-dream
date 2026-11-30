@@ -19,8 +19,7 @@ import './game.css';
 
 const SHARED_AUDIO = { cues: ['shared.interaction', 'shared.jump', 'shared.sword.swing'] };
 
-// Intro fade timings in milliseconds.
-const TITLE_FADE_IN_MS = 1500;
+// Intro plate fade timings in milliseconds.
 const INTRO_FADE_IN_MS = 450;
 const INTRO_FADE_OUT_MS = 1000;
 
@@ -43,8 +42,6 @@ export function createGame({ mount, registry = createWorldRegistry(), initialPro
 
   if (liveTitle) {
     shell.classList.add('has-live-title', 'is-title');
-    shell.style.setProperty('--title-fade-in', `${TITLE_FADE_IN_MS}ms`);
-    shell.style.setProperty('--intro-fade-out', `${INTRO_FADE_OUT_MS}ms`);
     startButton.textContent = 'Start';
     startButton.disabled = true;
   }
@@ -209,8 +206,7 @@ export function createGame({ mount, registry = createWorldRegistry(), initialPro
       if (!atTitle) return;
       atTitle = false;
       shell.classList.remove('is-title');
-      menu.classList.add('is-waking');
-      menu.inert = true;
+      menu.hidden = true;
       canvas.focus({ preventScroll: true });
       void enableSound();
       loadFirstWorld();
@@ -246,7 +242,6 @@ export function createGame({ mount, registry = createWorldRegistry(), initialPro
       }
       if (disposed) return;
       startButton.disabled = false;
-      shell.classList.add('title-ready');
     }
 
     loop.resume();

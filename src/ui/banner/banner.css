@@ -34,7 +34,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .world-banner {
+  .world-banner-announcement {
     transition: opacity 1000ms ease-out;
   }
 }
