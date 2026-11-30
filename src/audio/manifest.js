@@ -85,7 +85,7 @@ import river from '../assets/shared/audio/river.mp3?url';
 
 // File-backed cue volume uses 1 for the original level. Values above 1 boost it.
 const overworldManifest = {
-  'overworld.music': { category: 'music', volume: 1.4, file: overworldMusic },
+  'overworld.music': { category: 'music', volume: 1.14, file: overworldMusic },
   'overworld.ambience.wind': { category: 'ambience', volume: 2.2, file: overworldWind },
   'overworld.ambience.grass': { category: 'ambience', volume: 1.5, file: overworldGrass },
   'overworld.ambience.fountain': { category: 'effects', volume: 0.72, file: overworldFountain },
@@ -117,8 +117,8 @@ const earthManifest = {
 }
 
 const waterManifest = {
-  'water.music': { category: 'music', file: waterMusic },
-  'water.ambience.waves': { category: 'ambience', file: waterWaves },
+  'water.music': { category: 'music', volume: 0.8, file: waterMusic },
+  'water.ambience.waves': { category: 'ambience', volume: 0.8, file: waterWaves },
   'water.ambience.seagulls': { category: 'ambience', file: waterSeagulls },
   'water.ambience.seal': { category: 'ambience', file: seal },
   'water.ambience.sail-boat': { category: 'ambience', file: sailBoat },
@@ -133,12 +133,12 @@ const waterManifest = {
 const woodManifest = {
   'wood.music': { category: 'music', volume: 0.85, file: woodMusic },
   'wood.ambience.birds': { category: 'ambience', volume: 0.45, file: woodBirds },
-  'wood.ambience.crickets': { category: 'ambience', volume: 0.28, file: woodCrickets },
-  'wood.ambience.fireflies': { category: 'ambience', volume: 0.24, file: woodFireflies },
+  'wood.ambience.crickets': { category: 'ambience', volume: 0.6, file: woodCrickets },
+  'wood.ambience.fireflies': { category: 'ambience', volume: 0.5, file: woodFireflies },
   'wood.ambience.frogs': { category: 'ambience', volume: 0.65, file: woodFrogs },
-  'wood.ambience.wind': { category: 'ambience', volume: 0.4, file: woodWind },
-  'wood.game.hit.succeed': { category: 'effects', volume: 0.75, file: woodHitSucceed },
-  'wood.game.hit.failed': { category: 'effects', volume: 0.55, file: woodHitFailed },
+  'wood.ambience.wind': { category: 'ambience', volume: 0.8, file: woodWind },
+  'wood.game.hit.succeed': { category: 'effects', volume: 1, file: woodHitSucceed },
+  'wood.game.hit.failed': { category: 'effects', volume: 0.75, file: woodHitFailed },
 };
 
 const metalManifest = {
@@ -153,7 +153,7 @@ const metalManifest = {
 };
 
 const voidManifest = {
-  'void.music': { category: 'music', volume: 1, file: voidMusic },
+  'void.music': { category: 'music', volume: 0.8, file: voidMusic },
   'void.ambience.planet': { category: 'ambience', file: voidPlanet },
   'minions.spread': { category: 'effects', volume: 1.2, file: minionsSpread },
   'minions.swarm': { category: 'effects', volume: 0.8, file: minionsSwarm },

@@ -16,7 +16,7 @@ export const CAVE = {
     fireOpal: [0xc64124, 0xff9859],
   },
   // Facing the arrival ring. Height matches the pipe-wall masonry; yaw is in radians.
-  statue: { x: 0, z: 24, yOffset: 0, height: 20, yaw: Math.PI, gold: 0xffc052, emission: 1.02, spillRadius: 5 },
+  statue: { x: 0, z: 28, yOffset: 0, height: 40, yaw: Math.PI, gold: 0xffc052, emission: 1.02, spillRadius: 5 },
   pipeFlow: { color: 0xffc44c, emission: 1.8, pulse: 0.18 },
   groundWater: { streamWidth: 0.57, flowSpeed: 0.85, wetSheen: 0.85, basinReflection: 0.63 },
   ponds: {
