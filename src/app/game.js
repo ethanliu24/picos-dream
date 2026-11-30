@@ -16,7 +16,7 @@ import { createSword } from '../shared/props/sword.js';
 import markup from './game.html?raw';
 import './game.css';
 
-const SHARED_AUDIO = { cues: ['shared.interaction', 'shared.jump'] };
+const SHARED_AUDIO = { cues: ['shared.interaction', 'shared.jump', 'shared.sword.swing'] };
 
 // Intro fade timings in milliseconds.
 const TITLE_FADE_IN_MS = 1500;
@@ -136,6 +136,7 @@ export function createGame({ mount, registry = createWorldRegistry(), initialPro
         if (world.surfaces) {
           frame.playerMotion = player.step(dt, { ...actions, mode, yaw: camera.yaw, pitch: camera.viewPitch }, world.surfaces);
           if (frame.playerMotion?.jumped) audio.play('shared.jump', { position: player.position });
+          if (frame.playerMotion?.swingStarted) audio.play('shared.sword.swing', { position: player.position });
         }
         world.update(dt, frame);
         const target = controls.mode === 'explore' ? interactions.select(player.position) : null;

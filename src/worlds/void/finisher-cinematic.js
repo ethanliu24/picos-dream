@@ -201,8 +201,8 @@ export function createFinisherCinematic(scene, wizard, { audio, camera, player, 
     ground(airborne).y += tuning.leapHeight;
     if (reduced) collapseShot();
     else introShot();
-    audio?.play('void.finisher.charge');
     begin('intro');
+    audio?.play('void.finisher');
   }
 
   function stop() {
@@ -226,7 +226,6 @@ export function createFinisherCinematic(scene, wizard, { audio, camera, player, 
         if (reduced) begin('swing');
         else {
           roarShot();
-          audio?.play('void.finisher.impact', { gain: 0.65 });
           begin('roar');
         }
       }
@@ -237,7 +236,6 @@ export function createFinisherCinematic(scene, wizard, { audio, camera, player, 
       setGrip(0.75 + 0.25 * t, 0);
       if (t === 1) {
         solarShot();
-        audio?.play('void.finisher.charge');
         begin('solar');
       }
     } else if (phase === 'solar') {
@@ -268,7 +266,6 @@ export function createFinisherCinematic(scene, wizard, { audio, camera, player, 
       const travel = reduced ? t : flightEase(t);
       if (!reduced) {
         const speed = 0.08 + 0.92 * travel ** 1.35;
-        if (flightProgress < 0.55 && travel >= 0.55) audio?.play('void.finisher.sweep');
         flightProgress = travel;
         player.position.lerpVectors(airborne, end, travel);
         player.position.y = Math.max(player.position.y, floorHeight(player.position.x, player.position.z));
@@ -323,7 +320,6 @@ export function createFinisherCinematic(scene, wizard, { audio, camera, player, 
     grade.set(1, -0.95, 0, 0);
     wizard.rotation.z = WIZARD_COLLAPSE_ANGLE * 0.052;
     fx.contact(strikePoint, 2, 0.53);
-    audio?.play('void.finisher.crack');
     begin('hit');
   }
 
@@ -336,7 +332,6 @@ export function createFinisherCinematic(scene, wizard, { audio, camera, player, 
       gradeCenter.copy(strikePoint);
       grade.set(1, 0, 1, 1);
     }
-    audio?.play('void.finisher.impact');
     begin('collapse');
   }
 

@@ -1,4 +1,5 @@
 export const VOID = {
+  music: { nonCombatGain: 1, combatGain: 0.6 },
   arena: {
     radius: 16, elevation: -2.6, relief: 0.85, glow: 1.65, pavingSegments: 36,
     pillarCount: 16, pillarHeight: 4.3, pillarWidth: 1.15,
@@ -44,7 +45,7 @@ export const VOID = {
     ],
   },
   boss: {
-    maxHealth: 200, finisherHealth: 10,
+    maxHealth: 300, finisherHealth: 10,
     attackOrder: ['bounce', 'burst', 'tongue'],
     scale: 4.68, // 2.4 times the previous Void scale of 1.95.
     bodyRadius: 0.49,
@@ -70,7 +71,8 @@ export const VOID = {
     },
     ultimate: {
       firstDelay: 9.5, interval: 16.5, focusDuration: 0.78, focusIn: 0.23, focusOut: 0.28,
-      warning: 0.70, pulseSpacing: 0.96, waveSpeed: 14.6, waveRadius: 15.2, waveWidth: 0.86,
+      warning: 0.70, jumpCount: 5, jumpSpacing: 0.78, jumpDuration: 0.32, jumpHeight: 0.85,
+      waveSpeed: 14.6, waveRadius: 15.2, waveWidth: 0.86,
       jumpClearance: 0.32, recovery: 0.35, knockback: 3.6, backgroundDim: 0.72,
       impact: { color: 0xefbaff, size: 1.8, pitch: 0.062, yaw: 0.042, seconds: 0.33, frequency: 9 },
     },

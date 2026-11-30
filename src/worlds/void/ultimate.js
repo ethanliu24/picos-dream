@@ -8,10 +8,17 @@ import { floorHeight } from './surface.js';
 const MOTE_COUNT = 36;
 
 export function createWizardUltimate(scene, wizard, pose, ctx, tuning, bodyRadius, strikePlayer) {
-  const { camera, controls, player, viewCamera } = ctx;
+  const { audio, camera, controls, player, viewCamera } = ctx;
   const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const sigil = createShockRing(scene, 0xe6b5ff);
-  const pulses = [0xe195ff, 0xc99aff].map(color => ({ ring: createShockRing(scene, color), hit: false }));
+  const jumpSpacing = Math.max(0.01, tuning.jumpSpacing);
+  const jumpDuration = Math.max(0.01, Math.min(tuning.jumpDuration, tuning.warning, jumpSpacing));
+  const colors = [0xe195ff, 0xc99aff];
+  const pulses = Array.from({ length: Math.max(1, Math.floor(tuning.jumpCount)) }, (_, index) => ({
+    landingTime: tuning.warning + index * jumpSpacing,
+    ring: createShockRing(scene, colors[index % colors.length]),
+    hit: false,
+  }));
   const magic = new Group();
   const core = new Mesh(new SphereGeometry(1, 24, 16), new MeshBasicMaterial({ color: 0xffd7ff, toneMapped: false }));
   const orbitGeometry = new TorusGeometry(1, 0.028, 8, 56);
@@ -37,6 +44,7 @@ export function createWizardUltimate(scene, wizard, pose, ctx, tuning, bodyRadiu
   let release;
   let playerWasVisible;
   let elapsed = 0;
+  let groundY;
 
   function leaveFocus() {
     if (!release) return;
@@ -77,6 +85,7 @@ export function createWizardUltimate(scene, wizard, pose, ctx, tuning, bodyRadiu
     },
     start() {
       elapsed = 0;
+      groundY = wizard.position.y;
       for (const pulse of pulses) pulse.hit = false;
       release = controls.acquire('story');
       playerWasVisible = player.root.visible;
@@ -88,8 +97,10 @@ export function createWizardUltimate(scene, wizard, pose, ctx, tuning, bodyRadiu
       eye.copy(lookAt).add(offset.set(Math.sin(angle) * distance, scale * 0.11, Math.cos(angle) * distance));
       camera.shot({ eye, lookAt, seconds: reducedMotion ? 0 : tuning.focusIn });
       gather(0, 0);
+      audio.play('frog.ult.charge', { position: wizard.position });
     },
     update(dt) {
+      const previousElapsed = elapsed;
       elapsed += dt;
       if (release) {
         gather(MathUtils.smoothstep(elapsed, 0, tuning.focusDuration), elapsed);
@@ -100,15 +111,17 @@ export function createWizardUltimate(scene, wizard, pose, ctx, tuning, bodyRadiu
         return false;
       }
 
-      const secondPulse = tuning.warning + tuning.pulseSpacing;
-      const nextPulse = elapsed < tuning.warning ? tuning.warning : secondPulse;
-      if (elapsed < nextPulse && nextPulse - elapsed < tuning.warning) {
-        const charge = MathUtils.smoothstep(elapsed, nextPulse - tuning.warning, nextPulse);
-        gather(nextPulse === tuning.warning ? 0.64 + charge * 0.36 : charge, elapsed + tuning.focusDuration);
+      const nextPulse = pulses.find(pulse => elapsed < pulse.landingTime);
+      const timeToLand = nextPulse ? nextPulse.landingTime - elapsed : Infinity;
+      const jumpProgress = 1 - Math.min(timeToLand / jumpDuration, 1);
+      wizard.position.y = groundY + Math.sin(Math.PI * jumpProgress) * tuning.jumpHeight;
+      if (timeToLand < tuning.warning) {
+        const charge = MathUtils.smoothstep(tuning.warning - timeToLand, 0, tuning.warning);
+        gather(nextPulse === pulses[0] ? 0.64 + charge * 0.36 : charge, elapsed + tuning.focusDuration);
       } else {
         magic.visible = false;
         sigil.hide();
-        const lastPulse = elapsed < secondPulse ? tuning.warning : secondPulse;
+        const lastPulse = pulses.findLast(pulse => pulse.landingTime <= elapsed)?.landingTime ?? tuning.warning;
         const releaseAmount = 1 - MathUtils.smoothstep(elapsed, lastPulse, lastPulse + 0.21);
         pose.set({ crouch: 0.72 * releaseAmount, open: 0.85 * releaseAmount });
       }
@@ -116,8 +129,15 @@ export function createWizardUltimate(scene, wizard, pose, ctx, tuning, bodyRadiu
       offset.subVectors(player.position, wizard.position).setY(0);
       const distance = offset.length();
       const grounded = player.position.y - floorHeight(player.position.x, player.position.z) < tuning.jumpClearance;
-      for (const [index, pulse] of pulses.entries()) {
-        const age = elapsed - tuning.warning - index * tuning.pulseSpacing;
+      for (const pulse of pulses) {
+        const takeoff = pulse.landingTime - jumpDuration;
+        if (previousElapsed <= takeoff && elapsed > takeoff) {
+          audio.play('frog.jump', { position: wizard.position });
+        }
+        const age = elapsed - pulse.landingTime;
+        if (previousElapsed < pulse.landingTime && age >= 0) {
+          audio.play('frog.stomp', { position: wizard.position });
+        }
         if (age < 0 || age > waveDuration) {
           pulse.ring.hide();
           continue;
@@ -130,10 +150,12 @@ export function createWizardUltimate(scene, wizard, pose, ctx, tuning, bodyRadiu
           strikePlayer(distance > 0.001 ? offset : wizard.getWorldDirection(offset), tuning.impact, tuning.knockback);
         }
       }
-      return elapsed >= tuning.warning + tuning.pulseSpacing + waveDuration + tuning.recovery;
+      return elapsed >= pulses.at(-1).landingTime + waveDuration + tuning.recovery;
     },
     stop() {
       leaveFocus();
+      if (groundY !== undefined) wizard.position.y = groundY;
+      groundY = undefined;
       magic.visible = false;
       sigil.hide();
       for (const pulse of pulses) pulse.ring.hide();

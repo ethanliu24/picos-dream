@@ -54,9 +54,26 @@ import woodWind from '../assets/wood/audio/wind.mp3?url';
 import woodHitSucceed from '../assets/wood/audio/hit-succeed.mp3?url';
 import woodHitFailed from '../assets/wood/audio/hit-failed.mp3?url';
 
+// void
+import voidMusic from '../assets/void/audio/music.mp3?url';
+import voidPlanet from '../assets/void/audio/planet.mp3?url';
+import playerUltimate from '../assets/void/audio/player-ultimate.mp3?url';
+import minionsSwarm from '../assets/void/audio/minions-swarm.mp3?url';
+import minionsSpread from '../assets/void/audio/minions-spread.mp3?url';
+import minionsSpin from '../assets/void/audio/minions-spin.mp3?url';
+import minionsHit from '../assets/void/audio/minions-hit.mp3?url';
+import frogJump from '../assets/void/audio/frog-jump.mp3?url';
+import frogStomp from '../assets/void/audio/frog-stomp.mp3?url';
+import frogBurst from '../assets/void/audio/frog-burst.mp3?url';
+import frogTongue from '../assets/void/audio/frog-tongue.mp3?url';
+import frogTeleport from '../assets/void/audio/frog-teleport.mp3?url';
+import frogUltimateCharge from '../assets/void/audio/frog-ultimate-charge.mp3?url';
+
 // shared
 import selection from '../assets/shared/audio/selection.mp3?url';
 import jump from '../assets/shared/audio/jump.mp3?url';
+import swordSwing from '../assets/shared/audio/sword-swing.mp3?url';
+import playerHit from '../assets/shared/audio/player-hit.mp3?url';
 import obtain from '../assets/shared/audio/obtain.mp3?url';
 import campfire from '../assets/shared/audio/campfire.mp3?url';
 import campfireLitUp from '../assets/shared/audio/campfire-litup.mp3?url';
@@ -128,20 +145,31 @@ const metalManifest = {
   'pipe.move': { category: 'effects', file: metalPipe },
 };
 
+const voidManifest = {
+  'void.music': { category: 'music', volume: 1, file: voidMusic },
+  'void.ambience.planet': { category: 'ambience', file: voidPlanet },
+  'minions.spread': { category: 'effects', volume: 1.2, file: minionsSpread },
+  'minions.swarm': { category: 'effects', volume: 0.8, file: minionsSwarm },
+  'minions.spin': { category: 'effects', file: minionsSpin },
+  'minions.hit': { category: 'effects', volume: 1, file: minionsHit },
+  'frog.jump': { category: 'effects', volume: 2, file: frogJump },
+  'frog.stomp': { category: 'effects', volume: 2.5, file: frogStomp },
+  'frog.burst': { category: 'effects', volume: 4, file: frogBurst },
+  'frog.tongue': { category: 'effects', volume: 1.4, file: frogTongue },
+  'frog.teleport': { category: 'effects', volume: 3.46, file: frogTeleport },
+  'frog.ult.charge': { category: 'effects', volume: 2.4, file: frogUltimateCharge },
+  'void.finisher': { category: 'effects', volume: 1.15, file: playerUltimate },
+};
+
 const sharedManifest = {
   'shared.interaction': { category: 'effects', volume: 0.8, file: selection },
   'shared.jump': { category: 'effects', volume: 1, file: jump },
+  'shared.sword.swing': { category: 'effects', volume: 1.2, file: swordSwing },
+  'shared.player.hit': { category: 'effects', volume: 2, file: playerHit },
   'shared.obtain': { category: 'effects', file: obtain },
   'shared.campfire': { category: 'effects', volume: 1.26, file: campfire },
   'shared.campfire.lit-up': { category: 'effects', file: campfireLitUp },
   'shared.river': { category: 'ambience', file: river },
-};
-
-const voidManifest = {
-  'void.finisher.charge': { category: 'effects', gain: 0.10, synth: { type: 'triangle', hz: 196, duration: 0.84 } },
-  'void.finisher.sweep': { category: 'effects', gain: 0.10, synth: { type: 'sine', hz: 466, duration: 0.16 } },
-  'void.finisher.crack': { category: 'effects', gain: 0.13, synth: { type: 'sawtooth', hz: 140, filterHz: 980, duration: 0.09 } },
-  'void.finisher.impact': { category: 'effects', gain: 0.20, synth: { type: 'triangle', hz: 54, duration: 0.40 } },
 };
 
 export const audioManifest = {

@@ -19,6 +19,19 @@ import { floorHeight, ground, keepInside, tiltToFloor, walkRadius } from './surf
 
 const ARRIVAL = ground(new Vector3(0, 0, 5));
 
+const AUDIO = {
+  music: 'void.music',
+  musicGain: VOID.music.nonCombatGain,
+  ambience: ['void.ambience.planet'],
+  cues: [
+    'minions.spread', 'minions.spin', 'minions.swarm', 'minions.hit', 'shared.player.hit',
+    'frog.jump', 'frog.stomp', 'frog.burst', 'frog.tongue', 'frog.teleport', 'frog.ult.charge',
+    'void.finisher',
+  ],
+};
+
+const BATTLE_AUDIO = { ...AUDIO, musicGain: VOID.music.combatGain };
+
 const WORLD_INFO = {
   world: 'Void',
   name: 'Umbra Gap',
@@ -26,7 +39,7 @@ const WORLD_INFO = {
 };
 
 export function createWorld(ctx) {
-  const { camera, viewCamera, renderer, player, interactions, progress, signal, ui, previewStage } = ctx;
+  const { camera, viewCamera, renderer, player, interactions, progress, signal, ui, previewStage, audio } = ctx;
   const scene = new Scene();
   scene.name = 'Void';
   const light = VOID.lighting;
@@ -77,7 +90,8 @@ export function createWorld(ctx) {
   }
 
   function startWave() {
-    minions = createMinions(scene, keepInside, shadowMap, camera);
+    audio.enter(BATTLE_AUDIO);
+    minions = createMinions(scene, keepInside, shadowMap, camera, audio);
     phase = 'wave';
     ui.objective('Defeat the cubes with the Sword');
     ui.banner.activate(WORLD_INFO);
@@ -85,6 +99,7 @@ export function createWorld(ctx) {
 
   function startBoss() {
     phase = 'boss';
+    audio.enter(BATTLE_AUDIO);
     boss.start();
     ui.bossHealth(boss.health, { max: boss.maxHealth });
   }
@@ -99,8 +114,9 @@ export function createWorld(ctx) {
       safeSpawn: ARRIVAL,
       walkBounds: { minX: -walkRadius, maxX: walkRadius, minZ: -walkRadius, maxZ: walkRadius },
     },
-    prepare() {
+    prepare(signal) {
       disposeSky = createSky(renderer, scene);
+      return audio.prepare(AUDIO, signal);
     },
     enter() {
       player.teleport(ARRIVAL);
@@ -128,7 +144,9 @@ export function createWorld(ctx) {
         ui.bossHealth(boss.health, { max: boss.maxHealth });
       } else if (previewStage === 'boss' || (previewStage !== 'arrival' && progress.read().completed.includes('sun'))) {
         startBoss();
+        return;
       }
+      audio.enter(AUDIO);
     },
     reveal() {
       if (phase !== 'arrival') ui.banner.activate(WORLD_INFO, { announce: previewStage !== 'finisher' });
@@ -151,10 +169,12 @@ export function createWorld(ctx) {
         if (elapsed < 0.65) return;
         phase = 'reaction';
         say(VOID_AFTER_MINIONS, startBoss);
+        audio.enter(AUDIO);
       } else if (phase === 'boss') {
         const previousHealth = boss.health;
         const wasFocusing = boss.focusing;
         boss.update(dt);
+        if (boss.health !== previousHealth && boss.finisherReady) audio.enter(AUDIO);
         if (boss.health !== previousHealth || boss.focusing !== wasFocusing) {
           ui.bossHealth(boss.focusing ? null : boss.health, { max: boss.maxHealth });
         }

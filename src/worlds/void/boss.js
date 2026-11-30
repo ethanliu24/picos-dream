@@ -12,7 +12,7 @@ import { createWizardUltimate } from './ultimate.js';
 const UP = new Vector3(0, 1, 0);
 
 export function createBoss(scene, wizard, ctx, shadowMap) {
-  const { player, camera } = ctx;
+  const { player, camera, audio } = ctx;
   const tuning = VOID.boss;
   const restingScale = wizard.scale.x;
   const bodyRadius = tuning.bodyRadius * restingScale;
@@ -84,6 +84,7 @@ export function createBoss(scene, wizard, ctx, shadowMap) {
     }
     groundBoss(target);
     enter('teleport');
+    audio.play('frog.teleport', { position: wizard.position });
   }
 
   function teleport() {
@@ -130,6 +131,7 @@ export function createBoss(scene, wizard, ctx, shadowMap) {
   }
 
   function strikePlayer(push, impact, knockback = tuning.knockback) {
+    audio.play('shared.player.hit', { position: player.position });
     player.knockback(push, knockback);
     playerImpact.show(player.position, impact);
     camera.shake(impact);
@@ -159,12 +161,14 @@ export function createBoss(scene, wizard, ctx, shadowMap) {
     const distance = Math.hypot(player.position.x - from.x, player.position.z - from.z);
     if (name === 'bounce') {
       groundBoss(target.copy(from).addScaledVector(forward, Math.max(0, distance - attack.landingGap)));
+      audio.play('frog.jump', { position: wizard.position });
     } else if (name === 'burst') {
       from.copy(orb.position);
       direction.subVectors(player.position, from);
       direction.y += 0.55;
       direction.normalize();
-    }
+      audio.play('frog.burst', { position: wizard.position });
+    } else audio.play('frog.tongue', { position: wizard.position });
     enter('attack');
   }
 
@@ -175,6 +179,7 @@ export function createBoss(scene, wizard, ctx, shadowMap) {
     const wave = Math.max(0, (time - attack.landingTime) / (attack.duration - attack.landingTime));
     pose.set({ crouch: jump === 1 ? 0.85 * Math.max(0, 1 - wave * 4) : 0 });
     if (time < attack.landingTime) return;
+    if (elapsed - dt < attack.landingTime) audio.play('frog.stomp', { position: wizard.position });
     const startRadius = 0.5;
     const radius = MathUtils.lerp(startRadius, attack.waveRadius, wave);
     const inner = radius - attack.waveWidth - (attack.waveRadius - startRadius) * dt / (attack.duration - attack.landingTime);
@@ -294,6 +299,7 @@ export function createBoss(scene, wizard, ctx, shadowMap) {
       from.copy(wizard.position);
       groundBoss(target.set(0, 0, -1.8));
       enter('approach');
+      audio.play('frog.jump', { position: wizard.position });
     },
     finish() {
       enter('finisher');

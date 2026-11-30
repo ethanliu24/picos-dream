@@ -314,9 +314,10 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
 
     const envelope = createEnvelope(voiceGain.gain, now, 0);
     const fileVolume = buffer ? cue.volume : undefined;
-    const level = Number.isFinite(fileVolume)
-      ? Math.max(0, fileVolume * gain)
-      : clamp((cue.gain ?? 1) * gain);
+    const levelFor = multiplier => Number.isFinite(fileVolume)
+      ? Math.max(0, fileVolume * multiplier)
+      : clamp((cue.gain ?? 1) * multiplier);
+    let level = levelFor(gain);
     const duration = loop ? Infinity : buffer?.duration ?? cue.synth.duration ?? 0.3;
     const attackEnd = now + Math.min(fadeIn, duration / 2);
     envelope.to(level, attackEnd);
@@ -346,6 +347,14 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
 
     const voice = {
       id, owner, loop, profileLoop, finish,
+      setMusicGain(multiplier) {
+        const nextLevel = levelFor(multiplier);
+        if (nextLevel === level) return;
+        level = nextLevel;
+        const time = context.currentTime;
+        envelope.hold(time);
+        envelope.to(level, time + CROSSFADE);
+      },
       moveTo(nextOwner) {
         if (voice.owner === nextOwner) return;
         const output = nodes.at(-1);
@@ -421,12 +430,14 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
   function syncProfile() {
     if (!isRunning() || !current) return;
     const { profile } = current;
+    const musicGain = Number.isFinite(profile.musicGain) ? Math.max(0, profile.musicGain) : 1;
     if (music && music.id !== profile.music) retireMusic();
     if (profile.music && !music) {
-      const voice = playFor(current, profile.music, { loop: true }, CROSSFADE);
+      const voice = playFor(current, profile.music, { loop: true, gain: musicGain }, CROSSFADE);
       if (voice !== NO_VOICE) music = voice;
     }
     music?.moveTo(current);
+    music?.setMusicGain(musicGain);
     for (const id of new Set(profile.ambience ?? [])) {
       if (![...voices].some(voice => voice.owner === current && voice.id === id && voice.profileLoop && !voice.stopping)) {
         const position = profile.ambiencePositions?.[id]?.(cameraPosition);

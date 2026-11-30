@@ -24,7 +24,7 @@ function createRuneGeometry() {
   ));
 }
 
-export function createMinions(scene, keepInside, shadowMap, camera) {
+export function createMinions(scene, keepInside, shadowMap, camera, audio) {
   const tuning = VOID.minions;
   const impact = createPlayerImpact(scene);
   const core = new MeshBasicMaterial({ color: 0xb572ff });
@@ -40,6 +40,7 @@ export function createMinions(scene, keepInside, shadowMap, camera) {
   function strikePlayer(player, direction) {
     if (impactCooldown > 0) return;
     impactCooldown = tuning.impactCooldown;
+    audio.play('shared.player.hit', { position: player.position });
     player.knockback(direction, tuning.knockback);
     impact.show(player.position, tuning.impact);
     camera.shake(tuning.impact);
@@ -154,6 +155,7 @@ export function createMinions(scene, keepInside, shadowMap, camera) {
           distance <= VOID.sword.minionReach && strike.forward.dot(offset) >= SWORD_ARC_COSINE * distance) {
         lastSwingId = strike.swingId;
         hits++;
+        audio.play('minions.hit', { position: root.position });
         hitTime = 0.22;
         recoil.copy(strike.forward);
         feedback.show(root.position, cube.position.y, strike.forward, hits === tuning.hitsToDefeat ? 1.25 : 0.95);
@@ -229,6 +231,7 @@ export function createMinions(scene, keepInside, shadowMap, camera) {
     }
     round++;
     enter('formation');
+    audio.play('minions.spread');
   }
 
   return {
@@ -245,9 +248,13 @@ export function createMinions(scene, keepInside, shadowMap, camera) {
       const strike = player.strikeWindow();
       for (const cube of cubes) cube.update(dt, player, strike, phase, elapsed, aimPoint);
 
-      if (phase === 'formation' && elapsed >= tuning.formationTime) enter('telegraph');
-      else if (phase === 'telegraph' && elapsed >= tuning.telegraph) enter('charge');
-      else if (phase === 'charge' && elapsed >= volleyDuration) enter('recovery');
+      if (phase === 'formation' && elapsed >= tuning.formationTime) {
+        enter('telegraph');
+        if (cubes.some(cube => !cube.defeated)) audio.play('minions.spin');
+      } else if (phase === 'telegraph' && elapsed >= tuning.telegraph) {
+        enter('charge');
+        if (cubes.some(cube => !cube.defeated)) audio.play('minions.swarm');
+      } else if (phase === 'charge' && elapsed >= volleyDuration) enter('recovery');
       return cubes.every(cube => cube.defeated);
     },
     present(viewCamera) { impact.face(viewCamera); },
