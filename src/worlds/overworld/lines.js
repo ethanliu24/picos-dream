@@ -1,5 +1,6 @@
 export const intro = {
   speaker: 'Narrator',
+  narration: true,
   lines: [
     'Beyond the sky lies a multiverse of interconnected worlds reachable in dreams.',
     'Each world represents a day of the week, shaped by its own element.',
@@ -30,6 +31,6 @@ export const ending = [
   { speaker: 'Grand Wizard', lines: ["NOOO! MONDAY'S BACK!"] },
   { speaker: 'Grand Wizard', lines: ["NOW I HAVE TO GO BACK TO WORK!"] },
   { speaker: 'Grand Wizard', lines: ["I HAVE CHRONIC KNEE PAIN!"] },
-  { speaker: 'Narrator', lines: ['Surely, nobody cares about the wizard\'s knee.'] },
-  { speaker: 'Narrator', lines: ['Well... at least the week is whole again.'] },
+  { speaker: 'Narrator', narration: true, lines: ['Surely, nobody cares about the wizard\'s knee.'] },
+  { speaker: 'Narrator', narration: true, lines: ['Well... at least the week is whole again.'] },
 ];

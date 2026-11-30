@@ -160,9 +160,11 @@ Use mono exports for positional emitters. A one-shot samples its position when p
 
 For a menu or shell button, the mixer in [`src/app/game.js`](../../src/app/game.js) is app-owned, so a short cue can cross a world transition. Use its existing accepted activation handler to avoid double-playing on keydown and click. A synthesized cue can play as soon as the Start gesture unlocks sound. For file-backed app UI cues, prepare an app-owned `{ cues: [...] }` after a successful unlock and before the first button that uses them. An effect needed on the very first Start press is easiest to keep synthesized.
 
-## Add character speech chirps
+## Character speech
 
-Pass an optional `voice(grapheme)` function in the object you give to `ui.say`. The function should return the handle from the world’s `audio.play` call. Keep it synchronous. Each voiced character can have a small bank of original short sounds or synth cues, varied by pitch or timbre. Put file-backed variants in the world profile.
+The live game gives character dialogue one shared Animalese voice. Animalese uses the first and last letter of each word and fits those sounds into the original text reveal duration. Spirit, narration, and reduced-motion instant reveals are silent. Skipping a reveal or leaving a scene stops the active line. Tune the voice’s own loudness with `GAIN` in [animalese.js](../../src/audio/animalese.js). Master and Effects volume both apply.
+
+To override a line with custom chirps, pass a `voice(grapheme)` function in the object you give to `ui.say`. The function should return the handle from the world’s `audio.play` call. Keep it synchronous. Each voiced character can have a small bank of original short sounds or synth cues, varied by pitch or timbre. Put file-backed variants in the world profile.
 
 In [`src/worlds/fire/story.js`](../../src/worlds/fire/story.js), this version of Fire’s `say` helper gives Wick two short synth pitches while keeping the existing world signal and authored lines.
 
@@ -180,7 +182,9 @@ const say = (...lines) => ui.say({
 }, signal);
 ```
 
-Start with variants around 30–60 ms. Dialogue checks newly revealed letters and numbers and calls the function at most once every 65 ms per line. Whitespace and punctuation alone stay quiet. The callback receives a whole displayed character, including any accent marks, if you want to choose variants by character. The UI stops the active chirp when the line completes or is skipped, when dialogue is canceled, or when a subsequent chirp starts. With reduced motion the full line appears immediately and the voice callback is skipped. Omitting `voice` keeps a line silent, which suits narration or selected quiet moments. Choices use `ui.choose`; put any confirmation sound in the accepted choice handling.
+Start with variants around 30–60 ms. Dialogue checks newly revealed letters and numbers and calls the function at most once every 65 ms per line. Whitespace and punctuation alone stay quiet. The callback receives a whole displayed character, including any accent marks, if you want to choose variants by character. The UI stops the active chirp when the line completes or is skipped, when dialogue is canceled, or when a subsequent chirp starts. With reduced motion the full line appears immediately and the voice callback is skipped. Set `narration: true` for narration or `lineVoice: null` for a quiet character line. Choices use `ui.choose`; put any confirmation sound in the accepted choice handling.
+
+In `?qa=audio`, select **Start sound** and **Play Animalese** to hear a full sentence synthesized by animalese.js. In `?qa=dialogue`, select **Animalese dialogue** to hear the same voice follow Bob’s text reveal. Skip a line halfway through and switch scenes mid-line to check that speech stops. The [vendored dependency](../../vendors/animalese/README.md) includes the sample and its license.
 
 ## Listen, mix, and check the release
 

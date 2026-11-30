@@ -1,7 +1,9 @@
+import { createMixer } from '../audio/mixer.js';
 import { createControls } from '../runtime/controls.js';
 import { createInput } from '../runtime/input.js';
 import { createWorldHost } from '../runtime/world-host.js';
 import { createHud } from '../ui/hud/hud.js';
+import { createAnimaleseVoice } from '../audio/animalese.js';
 
 const LONG_LINE = 'The light on the island looks close enough to touch, but every time I take a step toward it, the whole horizon seems to drift a little farther away. I think I’ll stay here a moment and watch the sky change before I decide where to go.';
 const CHOICES = [
@@ -32,6 +34,7 @@ export function createUiPreview({ mount }) {
     <p>
       <button type="button" data-action="speak">Long dialogue</button>
       <button type="button" data-action="spirit">Spirit dialogue</button>
+      <button type="button" data-action="animalese">Animalese dialogue</button>
       <button type="button" data-action="choose">Choices</button>
       <button type="button" data-action="travel">Switch scene</button>
     </p>
@@ -46,9 +49,13 @@ export function createUiPreview({ mount }) {
   const canvas = fixture.querySelector('canvas');
   const stage = fixture.querySelector('[data-stage]');
   const status = fixture.querySelector('[data-status]');
+  const animaleseButton = fixture.querySelector('[data-action="animalese"]');
   const input = createInput(canvas);
   const controls = createControls(input);
   const ui = createHud({ mount: stage, canvas, controls });
+  const mixer = createMixer();
+  const animalese = createAnimaleseVoice(mixer);
+  let disposed = false;
   let current;
 
   const host = createWorldHost({
@@ -79,7 +86,7 @@ export function createUiPreview({ mount }) {
     if (host.request({ id, spawn: 'arrival' })) status.textContent = 'Switching scene…';
   }
 
-  function onClick(event) {
+  async function onClick(event) {
     const action = event.target.closest('[data-action]')?.dataset.action;
     if (action === 'travel') {
       travel();
@@ -95,6 +102,29 @@ export function createUiPreview({ mount }) {
       response = ui.say({ speaker: 'Spirit', lines: [LONG_LINE, 'The stars are coming out.', 'Time to go.'] }, signal);
     } else if (action === 'spirit') {
       response = ui.say({ speaker: 'Spirit', lines: ['Where did the Moon go?'] }, signal);
+    } else if (action === 'animalese') {
+      animaleseButton.disabled = true;
+      status.textContent = 'Preparing Animalese…';
+      try {
+        if (!await mixer.unlock()) throw new Error('Audio is unavailable');
+        if (disposed || signal.aborted) return;
+        await animalese.prepare();
+        if (disposed || signal.aborted || controls.mode !== 'explore') return;
+        status.textContent = 'Animalese dialogue';
+        response = ui.say({
+          speaker: 'Bob',
+          lines: ['Where did the Moon go?', 'Maybe it’s hiding behind the clouds.'],
+          lineVoice: animalese.speak,
+        }, signal);
+      } catch (error) {
+        if (!disposed && !signal.aborted && controls.mode === 'explore') {
+          status.textContent = 'Animalese is unavailable. Try again.';
+          console.error(error);
+        }
+        return;
+      } finally {
+        animaleseButton.disabled = false;
+      }
     } else {
       response = ui.choose({ prompt: 'Which clue would you show Teal?', options: CHOICES }, signal);
     }
@@ -111,8 +141,11 @@ export function createUiPreview({ mount }) {
 
   return {
     dispose() {
+      disposed = true;
       host.dispose();
       ui.dispose();
+      animalese.dispose();
+      mixer.dispose();
       input.dispose();
       fixture.remove();
     },

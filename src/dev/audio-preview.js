@@ -2,6 +2,7 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { audioManifest } from '../audio/manifest.js';
 import { createMixer } from '../audio/mixer.js';
 import { createAssets } from '../runtime/assets.js';
+import { createAnimaleseVoice } from '../audio/animalese.js';
 
 const QA_CUES = {
   'qa.music.a': { category: 'music', gain: 0.16, synth: { type: 'sine', hz: 196 } },
@@ -28,6 +29,11 @@ export function createAudioPreview({ mount }) {
     <button type="button" data-start>Start sound</button>
     <p role="status" data-status>Sound is locked.</p>
     <p data-counts></p>
+    <fieldset>
+      <legend>Animalese</legend>
+      <button type="button" data-action="animalese" disabled>Play Animalese</button>
+      <p data-animalese-status role="status"></p>
+    </fieldset>
     <fieldset>
       <legend>World profile</legend>
       <label><input type="radio" name="audio-profile" value="a" checked> A</label>
@@ -81,11 +87,13 @@ export function createAudioPreview({ mount }) {
   const manifest = { ...audioManifest, ...QA_CUES };
   const assets = createAssets();
   const mixer = createMixer({ assets, manifest });
+  const animalese = createAnimaleseVoice(mixer);
   const listeners = new AbortController();
   const options = { signal: listeners.signal };
   const start = panel.querySelector('[data-start]');
   const status = panel.querySelector('[data-status]');
   const counts = panel.querySelector('[data-counts]');
+  const animaleseStatus = panel.querySelector('[data-animalese-status]');
   const fileInput = panel.querySelector('[data-file]');
   const fxControls = panel.querySelector('[data-fx]');
   const orbit = panel.querySelector('[data-orbit]');
@@ -102,6 +110,8 @@ export function createAudioPreview({ mount }) {
   let loop;
   let paused = false;
   let started = false;
+  let preparingAnimalese = false;
+  let animaleseVoice;
 
   function positionListener() {
     const angle = Number(orbit.value) * Math.PI / 180;
@@ -126,6 +136,7 @@ export function createAudioPreview({ mount }) {
     buttons.emitter.textContent = emitter ? 'Stop emitter' : 'Start emitter';
     buttons.missing.disabled = !available;
     buttons.jump.disabled = !available;
+    buttons.animalese.disabled = mixer.state !== 'running' || preparingAnimalese;
     start.disabled = mixer.state === 'running';
     start.textContent = started ? 'Enable sound' : 'Start sound';
   }
@@ -205,6 +216,25 @@ export function createAudioPreview({ mount }) {
     if (event.target.name === 'audio-profile') void changeProfile();
     if (fxControls.contains(event.target)) owner?.scope.setFx(fxSettings());
   }, options);
+  buttons.animalese.addEventListener('click', async () => {
+    preparingAnimalese = true;
+    refreshButtons();
+    animaleseStatus.textContent = 'Preparing Animalese…';
+    try {
+      await animalese.prepare();
+      if (listeners.signal.aborted) return;
+      animaleseVoice?.stop(0.01);
+      animaleseVoice = animalese.speak('Where did the Moon go?');
+      animaleseStatus.textContent = '';
+    } catch (error) {
+      if (listeners.signal.aborted) return;
+      animaleseStatus.textContent = 'Animalese could not load. Try again.';
+      console.error(error);
+    } finally {
+      preparingAnimalese = false;
+      if (!listeners.signal.aborted) refreshButtons();
+    }
+  }, options);
   panel.addEventListener('click', event => {
     const action = event.target.closest('[data-action]')?.dataset.action;
     if (!action || !owner) return;
@@ -264,6 +294,7 @@ export function createAudioPreview({ mount }) {
       listeners.abort();
       cancelAnimationFrame(frame);
       pending = undefined;
+      animalese.dispose();
       mixer.dispose();
       if (url) URL.revokeObjectURL(url);
       panel.remove();

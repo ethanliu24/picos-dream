@@ -1,13 +1,13 @@
+import { GRAPHEMES_PER_SECOND } from '../../shared/dialogue-timing.js';
 import markup from './dialogue.html?raw';
 import './dialogue.css';
 
-const CHARACTERS_PER_SECOND = 55;
 const VOICE_INTERVAL_MS = 65;
 const VOICE_RELEASE_SECONDS = 0.01;
 const VOICED_GRAPHEME = /[\p{L}\p{N}]/u;
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
-export function createDialogue({ mount, controls, onVisibility }) {
+export function createDialogue({ mount, controls, onVisibility, speakLine }) {
   mount.insertAdjacentHTML('beforeend', markup);
   const panel = mount.querySelector('[data-dialogue]');
   const label = panel.querySelector('[data-dialogue-label]');
@@ -98,13 +98,14 @@ export function createDialogue({ mount, controls, onVisibility }) {
     focus() { if (active) focus(); },
     get active() { return Boolean(active); },
     cancel,
-    say({ speaker, lines, voice }, signal) {
+    say({ speaker, lines, voice, narration = false, lineVoice = speakLine }, signal) {
       if (!lines.length) return signal?.aborted ? Promise.reject(signal.reason) : Promise.resolve();
       return run(signal, (done, options) => {
         let index = 0;
         let frame;
         let text;
         let chirp;
+        let speech;
         label.textContent = speaker || 'Dreamweek';
         advance.hidden = false;
         line.hidden = false;
@@ -114,10 +115,16 @@ export function createDialogue({ mount, controls, onVisibility }) {
           chirp = undefined;
         }
 
+        function stopSound() {
+          stopChirp();
+          speech?.stop(VOICE_RELEASE_SECONDS);
+          speech = undefined;
+        }
+
         function completeLine() {
           cancelAnimationFrame(frame);
           frame = undefined;
-          stopChirp();
+          stopSound();
           revealed.textContent = text;
           unrevealed.textContent = '';
         }
@@ -132,6 +139,8 @@ export function createDialogue({ mount, controls, onVisibility }) {
           }
 
           const graphemes = Array.from(segmenter.segment(text));
+          speech = !narration && !voice && !document.hidden ? lineVoice?.(text, speaker) : undefined;
+          const duration = speech ? speech.duration * 1000 : 0;
           const start = performance.now();
           let visibleCount = 0;
           let nextChirpAt = start;
@@ -139,12 +148,15 @@ export function createDialogue({ mount, controls, onVisibility }) {
           unrevealed.textContent = text;
 
           function reveal(now) {
-            const count = Math.max(0, Math.floor((now - start) * CHARACTERS_PER_SECOND / 1000));
-            if (motion.matches || count >= graphemes.length) {
+            const elapsed = Math.max(0, now - start);
+            const count = duration
+              ? Math.min(graphemes.length, 1 + Math.floor(elapsed * graphemes.length / duration))
+              : Math.floor(elapsed * GRAPHEMES_PER_SECOND / 1000);
+            if (motion.matches || (duration ? elapsed >= duration : count >= graphemes.length)) {
               completeLine();
               return;
             }
-            const end = graphemes[count].index;
+            const end = graphemes[count]?.index ?? text.length;
             revealed.textContent = text.slice(0, end);
             unrevealed.textContent = text.slice(end);
             if (voice && !document.hidden && now >= nextChirpAt && count > visibleCount) {
@@ -174,7 +186,7 @@ export function createDialogue({ mount, controls, onVisibility }) {
 
         options.signal.addEventListener('abort', () => {
           cancelAnimationFrame(frame);
-          stopChirp();
+          stopSound();
           announcement.textContent = '';
         }, { once: true });
         showLine();

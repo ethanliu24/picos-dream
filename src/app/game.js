@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import { createAnimaleseVoice } from '../audio/animalese.js';
 import { createMixer } from '../audio/mixer.js';
 import { createCameraRig } from '../player/camera.js';
 import { createPlayer } from '../player/controller.js';
@@ -74,6 +75,7 @@ export function createGame({ mount, registry = createWorldRegistry(), initialPro
     }
     const assets = createAssets();
     const audio = createMixer({ assets });
+    const animalese = createAnimaleseVoice(audio);
     const input = createInput(canvas);
     const controls = createControls(input);
     const player = createPlayer();
@@ -94,6 +96,7 @@ export function createGame({ mount, registry = createWorldRegistry(), initialPro
 
     const ui = createHud({
       mount: stage, canvas, controls,
+      speakLine: animalese.speak,
       plateFadeInMs: INTRO_FADE_IN_MS,
       plateFadeOutMs: INTRO_FADE_OUT_MS,
       onPlateCovered: disposeTitleScenery,
@@ -189,6 +192,9 @@ export function createGame({ mount, registry = createWorldRegistry(), initialPro
       const enabled = await unlocking;
       if (disposed) return;
       if (enabled) {
+        void animalese.prepare().catch(error => {
+          if (error?.name !== 'AbortError') console.warn('Dialogue audio is unavailable', error);
+        });
         void audio.prepare(SHARED_AUDIO).catch(error => {
           if (error?.name !== 'AbortError') console.error(error);
         });
@@ -218,6 +224,7 @@ export function createGame({ mount, registry = createWorldRegistry(), initialPro
       input.dispose();
       player.dispose();
       if (sword) disposeScene(sword);
+      animalese.dispose();
       audio.dispose();
       display.dispose();
     };

@@ -1,4 +1,4 @@
-export const intro = "When wick sees something to climb, ";
+export const intro = "When Wick sees something to climb, he will conquer it, obviously!";
 export const fright = "GAH! I climbed THAT high?! I CAN'T GET DOWN!!!";
 export const rescue = 'AHHHH! SOMEBODY HELP ME!!!';
 export const descent = "Are we down yet??? PLEASE!";

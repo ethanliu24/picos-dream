@@ -5,7 +5,7 @@ import { createBanner } from '../banner/banner.js';
 import markup from './hud.html?raw';
 import './hud.css';
 
-export function createHud({ mount, canvas, controls, onPlateCovered, plateFadeInMs = 450, plateFadeOutMs = 450 }) {
+export function createHud({ mount, canvas, controls, speakLine, onPlateCovered, plateFadeInMs = 450, plateFadeOutMs = 450 }) {
   const overlay = document.createElement('div');
   overlay.className = 'dream-hud';
   const content = document.createElement('div');
@@ -34,6 +34,7 @@ export function createHud({ mount, canvas, controls, onPlateCovered, plateFadeIn
   const dialogue = createDialogue({
     mount: content,
     controls,
+    speakLine,
     onVisibility(visible) {
       updateGuidanceVisibility();
       canvas.inert = covered || visible;

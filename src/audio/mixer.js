@@ -247,7 +247,10 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
 
   function playFor(owner, id, options = {}, fadeIn = ATTACK, profileLoop = false) {
     if (!isRunning()) return NO_VOICE;
-    const resolved = resolveCue(owner, id);
+    return playResolved(owner, id, resolveCue(owner, id), options, fadeIn, profileLoop);
+  }
+
+  function playResolved(owner, id, resolved, options = {}, fadeIn = ATTACK, profileLoop = false) {
     if (!resolved || !CATEGORIES.includes(resolved.cue.category)) return NO_VOICE;
     const { cue, buffer, url, load } = resolved;
     const { position, loop = cue.loop ?? false, gain = 1, delay = 0 } = options;
@@ -277,10 +280,12 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
       source.buffer = gap ? extendLoop(context, buffer, source.loopEnd || buffer.duration, gap) : buffer;
       if (gap) source.loopEnd = source.buffer.duration;
       // Keep the canonical asset resident until this particular source has ended.
-      void assets.acquire(url, load).then(lease => {
-        if (finished) lease.release();
-        else bufferLease = lease;
-      }).catch(() => {});
+      if (url) {
+        void assets.acquire(url, load).then(lease => {
+          if (finished) lease.release();
+          else bufferLease = lease;
+        }).catch(() => {});
+      }
     } else {
       source.type = cue.synth.type ?? 'sine';
       source.frequency.value = cue.synth.hz;
@@ -522,6 +527,14 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
     ...scope(appOwner),
     scope,
     unlock,
+    playSamples(samples, sampleRate, { gain = 1 } = {}) {
+      if (!isRunning() || !samples.length) return;
+      const buffer = context.createBuffer(1, samples.length, sampleRate);
+      buffer.copyToChannel(samples, 0);
+      const prepared = { cue: { category: 'effects', volume: gain }, buffer };
+      const voice = playResolved(getOwner(appOwner), 'dialogue', prepared);
+      if (voice !== NO_VOICE) return { duration: buffer.duration, stop: voice.stop };
+    },
     get state() { return context?.state ?? 'locked'; },
     get voiceCount() { return voices.size; },
     setVolume(name, value) {
