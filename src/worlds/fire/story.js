@@ -4,7 +4,8 @@ import { canReturn } from '../../state/progress.js';
 import { descent, fright, gift, intro, relief, rescue } from './lines.js';
 import { createCandle } from '../../shared/props/candle.js';
 import { FIRE } from './settings.js';
-import { createSeagull, createWick } from './wick.js';
+import { createRavenFlyby } from './ravens.js';
+import { createWick } from './wick.js';
 
 const OPENING_SECONDS = 1.8;
 const LAST_JUMP_SECONDS = 0.8;
@@ -19,23 +20,19 @@ export function createFireStory({
 }) {
   const perch = summitRock.position.clone();
   const wickPoint = perch.clone().add(WICK_PERCH_OFFSET);
-  const { cameraEye, cameraTarget } = FIRE.seagull;
+  const { cameraEye, cameraTarget, edgeClearance } = FIRE.ravens.flyby;
   const [birdEyeX, birdEyeY, birdEyeZ] = cameraEye;
   const birdShotTarget = wickPoint.clone().add(new Vector3(...cameraTarget));
-  const birdForward = FIRE.platforms.summit.depth / 2 + FIRE.seagull.edgeClearance - WICK_PERCH_OFFSET.z;
+  const birdForward = FIRE.platforms.summit.depth / 2 + edgeClearance - WICK_PERCH_OFFSET.z;
   const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   const wick = createWick();
   const candle = createCandle();
-  const gull = createSeagull({
-    forward: birdForward,
-    onFly: () => audio.play('seagull.fly'),
-    onDrop: position => audio.play('seagull.drop', { position }),
-  });
+  const raven = createRavenFlyby({ forward: birdForward, audio });
   const ring = createReturnRing(safeSpawn);
   const ringColor = ring.material.color.clone();
   summitRock.add(wick.root);
-  scene.add(ring, candle, gull.root, gull.speck);
-  candle.visible = gull.root.visible = gull.speck.visible = false;
+  scene.add(ring, candle, raven.root, raven.speck);
+  candle.visible = raven.root.visible = raven.speck.visible = false;
 
   let phase = 'arrival';
   let time = 0;
@@ -170,14 +167,14 @@ export function createFireStory({
           shot(birdShotTarget, ...cameraEye);
           void play(async () => {
             await say(intro);
-            phase = 'gull';
+            phase = 'flyby';
             time = 0;
-            gull.root.visible = true;
+            raven.root.visible = true;
           });
           break;
         }
-        case 'gull': {
-          gull.fly(wickPoint, time);
+        case 'flyby': {
+          raven.fly(wickPoint, time);
           const descentLook = MathUtils.smoothstep(time, 1.05, 2.06);
           const sideLook = MathUtils.lerp(0.9, -0.25, MathUtils.smoothstep(time, 0, 1.05));
           const scared = time > FRIGHT_AT;
@@ -190,7 +187,7 @@ export function createFireStory({
               birdEyeY + Math.sin(shakeTime * 87) * strength * 0.55, birdEyeZ, 0);
           }
           if (time < PASS_SECONDS) break;
-          gull.root.visible = gull.speck.visible = false;
+          raven.root.visible = raven.speck.visible = false;
           phase = 'fright';
           void play(async () => {
             await say(fright);

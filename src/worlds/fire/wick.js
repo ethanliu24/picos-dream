@@ -1,4 +1,4 @@
-import { Group, Mesh, MeshStandardMaterial, SphereGeometry, Vector3 } from 'three';
+import { Group, Mesh, MeshStandardMaterial, SphereGeometry } from 'three';
 
 export function createWick() {
   const root = new Group();
@@ -77,53 +77,6 @@ export function createWick() {
         pupil.position.x = gazeX * 0.018;
         pupil.position.y = -gazeDown * 0.021;
       });
-    },
-  };
-}
-
-export function createSeagull({ forward, onFly, onDrop }) {
-  const root = new Group();
-  root.name = 'Seagull';
-  const feather = new MeshStandardMaterial({ color: 0xfff8df });
-  const tip = new MeshStandardMaterial({ color: 0x292637 });
-  const sphere = new SphereGeometry(1, 12, 8);
-  const body = new Mesh(sphere, feather);
-  body.scale.set(0.18, 0.085, 0.095);
-  root.add(body);
-  const wings = [-1, 1].map(side => {
-    const pivot = new Group();
-    for (const [material, distance, length] of [[feather, 0.16, 0.22], [tip, 0.35, 0.095]]) {
-      const mesh = new Mesh(sphere, material);
-      mesh.scale.set(0.11, 0.031, length);
-      mesh.position.z = side * distance;
-      pivot.add(mesh);
-    }
-    root.add(pivot);
-    return pivot;
-  });
-  const speck = new Mesh(sphere, feather);
-  speck.name = 'Falling speck';
-  speck.scale.setScalar(0.047);
-  let flyTriggered = false;
-  let dropTriggered = false;
-  return {
-    root, speck,
-    fly(origin, time) {
-      root.position.set(origin.x + 3.1 - time * 2.8, origin.y + 1.62, origin.z + forward);
-      if (!flyTriggered) {
-        flyTriggered = true;
-        onFly?.();
-      }
-
-      wings.forEach((wing, i) => { wing.rotation.x = (i === 0 ? -1 : 1) * Math.sin(time * 21) * 0.72; });
-      const fall = Math.max(0, time - 0.95);
-      speck.visible = fall > 0 && fall < 1.22;
-      speck.position.set(origin.x + 0.44, origin.y + 1.53 - fall * fall * 2.5, origin.z + forward);
-
-      if (speck.visible && !dropTriggered) {
-        dropTriggered = true;
-        onDrop?.(speck.position);
-      }
     },
   };
 }

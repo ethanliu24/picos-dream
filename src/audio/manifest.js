@@ -3,7 +3,7 @@ import metalGrowl from '../assets/metal/audio/growl.mp3';
 import metalRockfall from '../assets/metal/audio/rockfall.mp3';
 import metalWaterdrops from '../assets/metal/audio/waterdrops.mp3';
 import metalBats from '../assets/metal/audio/bat-swarm.mp3';
-import metalLava from '../assets/metal/audio/flowing-lava.mp3';
+import metalLava from '../assets/shared/audio/flowing-lava.mp3?url';
 import metalStatue from '../assets/metal/audio/statue.mp3';
 import metalPipe from '../assets/metal/audio/pipe-move.mp3';
 // overworld
@@ -18,10 +18,13 @@ import overworldSoupStir from '../assets/overworld/audio/soup-stir.mp3?url';
 
 // fire
 import fireMusic from '../assets/fire/audio/music.mp3?url';
-import fireCrowd from '../assets/fire/audio/crowd.mp3?url';
-import seagullFly from '../assets/fire/audio/seagull.mp3?url';
-import seagullDrop from '../assets/fire/audio/poop-falling.mp3?url';
-import laternPlatform from '../assets/fire/audio/platform.mp3?url';
+import fireLava from '../assets/shared/audio/flowing-lava.mp3?url';
+import fireHeartbeat from '../assets/shared/audio/heartbeat.mp3?url';
+import fireCampfire from '../assets/shared/audio/campfire.mp3?url';
+import fireLightning from '../assets/fire/audio/lightning.mp3?url';
+import fireRavens from '../assets/fire/audio/raven.mp3?url';
+import ravenFlyby from '../assets/fire/audio/raven-flyby.mp3?url';
+import ravenDrop from '../assets/fire/audio/poop-falling.mp3?url';
 import wickScared from '../assets/fire/audio/scared.mp3?url';
 
 // earth
@@ -46,7 +49,7 @@ import faucetFill from '../assets/water/audio/water-fill.mp3?url';
 import clamBubble from '../assets/water/audio/bubbles.mp3?url';
 import tealWhistle from '../assets/water/audio/whistle.mp3?url';
 import tealExposed from '../assets/water/audio/teal-exposed.mp3?url';
-import tealHeartbeat from '../assets/water/audio/heartbeat.mp3?url';
+import tealHeartbeat from '../assets/shared/audio/heartbeat.mp3?url';
 
 // wood
 import woodMusic from '../assets/wood/audio/music.mp3?url';
@@ -96,11 +99,14 @@ const overworldManifest = {
 };
 
 const fireManifest = {
-  'fire.music': { category: 'music', volume: 0.9, file: fireMusic },
-  'fire.ambience.crowd': { category: 'ambience', file: fireCrowd },
-  'seagull.fly': { category: 'effects', file: seagullFly },
-  'seagull.drop': { category: 'effects', file: seagullDrop },
-  'latern.move': { category: 'effects', file: laternPlatform },
+  'fire.music': { category: 'music', volume: 0.8, file: fireMusic },
+  'fire.ambience.lava': { category: 'ambience', volume: 1.23, file: fireLava },
+  'fire.ambience.lightning': { category: 'ambience', file: fireLightning },
+  'fire.ambience.ravens': { category: 'ambience', file: fireRavens },
+  'fire.heartbeat': { category: 'effects', volume: 5.5, file: fireHeartbeat },
+  'fire.campfire': { category: 'effects', volume: 0.7, file: fireCampfire },
+  'fire.raven.flyby': { category: 'effects', file: ravenFlyby },
+  'fire.raven.drop': { category: 'effects', file: ravenDrop },
   'wick.scared': { category: 'effects', volume: 0.9, file: wickScared },
 };
 

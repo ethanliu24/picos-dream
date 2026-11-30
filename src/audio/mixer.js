@@ -487,6 +487,10 @@ export function createMixer({ assets = createAssets(), manifest = audioManifest 
       return !disposed && worldOwners.get(id) === owner ? owner : null;
     }
     return {
+      isReady() {
+        const active = activeOwner();
+        return Boolean(active && !active.pending && !active.needsDecode && isRunning());
+      },
       prepare(profile, signal) {
         const active = activeOwner();
         return active ? prepareFor(active, profile, signal) : Promise.resolve();

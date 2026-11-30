@@ -446,20 +446,23 @@ function createHeart(temple, { time, lava, runes, random }) {
 
   heart.add(createBeam(time));
 
-  return (elapsed) => {
-    heart.position.y = HEART_HEIGHT + Math.sin(elapsed * 0.7) * 0.6;
-    core.rotation.y = elapsed * 0.15;
+  return {
+    heart,
+    animate(elapsed) {
+      heart.position.y = HEART_HEIGHT + Math.sin(elapsed * 0.7) * 0.6;
+      core.rotation.y = elapsed * 0.15;
 
-    rings.forEach((ring, i) => {
-      ring.rotation.x += 0.004 * (i + 1);
-      ring.rotation.y = elapsed * (0.3 + i * 0.17) * (i % 2 ? -1 : 1);
-    });
+      rings.forEach((ring, i) => {
+        ring.rotation.x += 0.004 * (i + 1);
+        ring.rotation.y = elapsed * (0.3 + i * 0.17) * (i % 2 ? -1 : 1);
+      });
 
-    runeBand.rotation.y = -elapsed * 0.22;
-    shell.rotation.y = elapsed * 0.2;
-    shell.rotation.x = Math.sin(elapsed * 0.3) * 0.2;
-    rubble.rotation.y = -elapsed * 0.07;
-    light.intensity = intensity * (0.85 + 0.15 * Math.sin(elapsed * 1.4));
+      runeBand.rotation.y = -elapsed * 0.22;
+      shell.rotation.y = elapsed * 0.2;
+      shell.rotation.x = Math.sin(elapsed * 0.3) * 0.2;
+      rubble.rotation.y = -elapsed * 0.07;
+      light.intensity = intensity * (0.85 + 0.15 * Math.sin(elapsed * 1.4));
+    },
   };
 }
 
@@ -819,7 +822,7 @@ export function createTemple(scene, { time, lava, fires }) {
   createOrnaments(temple, kit);
   createGate(temple, kit);
 
-  const animateHeart = createHeart(temple, kit);
+  const heart = createHeart(temple, kit);
 
   createCauseway(scene, kit);
 
@@ -833,5 +836,5 @@ export function createTemple(scene, { time, lava, fires }) {
     );
   }
 
-  return { runes, animate: animateHeart };
+  return { runes, ...heart };
 }

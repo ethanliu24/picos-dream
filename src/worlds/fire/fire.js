@@ -380,5 +380,11 @@ export function createFires(scene, { time, random, glowTexture }) {
       createFlames(scene, time, flames);
       createSparks(scene, time, fountains, random, glowTexture);
     },
+
+    startAudio(audio) {
+      for (const { position } of flames) {
+        audio.play('fire.campfire', { position, loop: true });
+      }
+    },
   };
 }

@@ -6,6 +6,7 @@ import { createAtmosphere } from './atmosphere.js';
 import { createFires } from './fire.js';
 import { createLava } from './lava.js';
 import { createRockPlatforms } from './platforms.js';
+import { createSkyRavens } from './ravens.js';
 import { createScenery } from './scenery.js';
 import { FIRE } from './settings.js';
 import { createSky } from './sky.js';
@@ -16,7 +17,11 @@ import { createTerrain, heightAt, isLava } from './terrain.js';
 const { camera: CAMERA, lighting: { bloom: BLOOM }, places: PLACES } = FIRE;
 const { seeds: RANDOM_SEEDS } = FIRE.effects;
 const { roam: ROAM } = FIRE.terrain;
-const AUDIO = { cues: ['seagull.fly', 'seagull.drop', 'wick.scared', 'shared.obtain'] };
+const AUDIO = {
+  music: 'fire.music',
+  ambience: ['fire.ambience.lava', 'fire.ambience.ravens', 'fire.ambience.lightning'],
+  cues: ['fire.heartbeat', 'fire.campfire', 'fire.raven.flyby', 'fire.raven.drop', 'wick.scared', 'shared.obtain'],
+};
 const WORLD_INFO = {
   world: 'Fire',
   name: 'Amber Chapel',
@@ -46,14 +51,18 @@ export function createWorld(context) {
   const [x, z] = PLACES.spawn;
   const safeSpawn = new Vector3(x, heightAt(x, z), z);
   const time = { value: 0 };
+  const heartPosition = new Vector3();
   const entryClipDistance = viewCamera.far;
   let glowTexture;
   let atmosphere;
+  let fires;
   let lava;
+  let animateRavens;
   let sky;
   let temple;
   let scenery;
   let story;
+  let heartbeat;
   const surfaces = { floorHeight: heightAt, walkBounds, constrainMovement, safeSpawn };
   let startedAt;
 
@@ -68,13 +77,14 @@ export function createWorld(context) {
       atmosphere = createAtmosphere(scene, { time, glowTexture });
       const { heightMap } = createTerrain(scene, time, renderer.capabilities.getMaxAnisotropy());
       lava = createLava(scene, { time, heightMap });
-      const fires = createFires(scene, { time, random, glowTexture });
+      fires = createFires(scene, { time, random, glowTexture });
       sky = createSky(scene, { time, fires, random });
       temple = createTemple(scene, { time, lava, fires });
       scenery = createScenery(scene, { time, lava, fires, runes: temple.runes });
       fires.finish();
 
       const rocks = createRockPlatforms(scene);
+      animateRavens = createSkyRavens(scene, temple.heart.getWorldPosition(heartPosition), rocks.summit.y);
       surfaces.platforms = rocks.platforms;
       surfaces.advancePlatforms = rocks.advancePlatforms;
       story = createFireStory({
@@ -102,6 +112,17 @@ export function createWorld(context) {
       startedAt ??= elapsed;
       time.value = elapsed - startedAt;
       temple.animate(time.value);
+      animateRavens(time.value);
+      temple.heart.getWorldPosition(heartPosition);
+      if (!heartbeat && audio.isReady()) {
+        heartbeat = audio.play('fire.heartbeat', {
+          position: heartPosition,
+          loop: true,
+          delay: FIRE.audio.heartbeatDelayMs,
+        });
+        fires.startAudio(audio);
+      }
+      heartbeat?.setPosition(heartPosition);
       scenery.animate(time.value);
       sky.update(time.value, viewCamera.position);
       lava.update(viewCamera.position);

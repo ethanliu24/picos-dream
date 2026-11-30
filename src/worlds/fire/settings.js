@@ -9,6 +9,7 @@ const causeway = {
 
 export const FIRE = {
   camera: { far: 3200, pitch: 0.18 },
+  audio: { heartbeatDelayMs: 2500 },
   lighting: {
     bloom: { strength: 0.5, radius: 0.8, threshold: 1 },
     fog: { color: new Color('#1d0b0c'), density: 0.0017 },
@@ -160,7 +161,16 @@ export const FIRE = {
     palette: { top: '#68575b', shelf: '#8a685d', upper: '#493a43', lower: '#26212b', seam: '#b66845' },
     seed: 3109,
   },
-  seagull: { edgeClearance: 1.05, cameraEye: [1.4, 0.85, 7], cameraTarget: [0, 0.85, 1.25] },
+  ravens: {
+    flyby: { edgeClearance: 1.05, cameraEye: [1.4, 0.4, 7], cameraTarget: [0, 0.4, 1.25] },
+    minSummitClearance: 5,
+    heightSpacing: 4,
+    bobHeight: 2.5,
+    orbits: [
+      { count: 5, radius: 36, heightAboveSummit: 44, scale: 9, speed: 0.86, phase: 0.8 },
+      { count: 5, radius: 128, heightAboveSummit: 78, scale: 15, speed: -0.38, phase: 0.15 },
+    ],
+  },
   causeway,
   places: {
     spawn: [causeway.x, causeway.endZ + causeway.arrivalDistance],
