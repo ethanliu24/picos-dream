@@ -116,6 +116,8 @@ export function createWorld({ canvas, player, camera, controls, interactions, ui
       }));
       audio.enter(AUDIO);
     },
+    get skipCheckpoint() { return phase === 'shape' ? 'earth-sculpture' : undefined; },
+    skip: wheel.skip,
     reveal() {
       ui.banner.activate(WORLD_INFO);
     },

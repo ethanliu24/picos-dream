@@ -39,7 +39,8 @@ export function openKindling(mount, { onComplete, onCancel, onHit, onMiss }) {
         <span class="wood-kindling-spark"></span>
         <span class="wood-kindling-ring"></span>
       </div>
-    </div>`;
+    </div>
+    <button type="button" data-skip aria-keyshortcuts="L"><kbd aria-hidden="true">[L]</kbd> Skip Stage <span aria-hidden="true">›››</span></button>`;
 
   const target = dialog.querySelector('.wood-kindling-target');
   const spark = dialog.querySelector('.wood-kindling-spark');

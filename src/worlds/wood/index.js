@@ -102,6 +102,13 @@ export function createWorld({ canvas, player, camera, viewCamera, controls, inte
     }
   }
 
+  function finishKindling() {
+    releaseIgnition = controls.acquire('story');
+    phase = 'lighting';
+    burn = 0.01;
+    kindling.close();
+  }
+
   function light() {
     phase = 'kindling';
     const releasePuzzle = controls.acquire('puzzle');
@@ -109,12 +116,7 @@ export function createWorld({ canvas, player, camera, viewCamera, controls, inte
     const challenge = openKindling(canvas.parentElement, {
       onHit: () => audio.play('wood.game.hit.succeed'),
       onMiss: () => audio.play('wood.game.hit.failed'),
-      onComplete() {
-        releaseIgnition = controls.acquire('story');
-        phase = 'lighting';
-        burn = 0.01;
-        kindling.close();
-      },
+      onComplete: finishKindling,
       onCancel() {
         phase = 'ready';
         player.root.visible = true;
@@ -168,6 +170,11 @@ export function createWorld({ canvas, player, camera, viewCamera, controls, inte
   }
 
   return {
+    get skipCheckpoint() { return phase === 'kindling' ? 'wood-kindling' : undefined; },
+    skip() {
+      finishKindling();
+      return true;
+    },
     scene,
     bloom: WOOD.bloom,
     surfaces: { floorHeight, waterLevel: WOOD.pond.waterLevel, walkBounds: WALK_BOUNDS, safeSpawn: ARRIVAL, platforms: ancientTreeColliders },

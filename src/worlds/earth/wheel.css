@@ -1,5 +1,5 @@
 .earth-wheel-controls {
-  overflow-y: hidden;
+  z-index: 1;
 }
 
 .earth-wheel-controls [data-continue] {

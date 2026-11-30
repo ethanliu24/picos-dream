@@ -76,12 +76,15 @@
   place-content: center;
 }
 
-[data-hud-dialogue] > .dream-dialogue {
+.dream-dialogue {
   position: absolute;
   inset: auto 0.75rem 0.75rem;
-  max-width: 48rem;
-  max-height: calc(100% - 1.5rem);
+  max-height: calc(100% - 2.3rem);
   margin-inline: auto;
+  margin-bottom: 0.8rem;
+}
+
+[data-hud-dialogue] > .dream-dialogue {
   z-index: 2;
   pointer-events: auto;
 }

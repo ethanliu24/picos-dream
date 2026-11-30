@@ -191,6 +191,14 @@ export function createInvestigation({ scene, shore, player, camera, ui, signal, 
 
   return {
     guide,
+    get hasMissingClues() { return found.size < EVIDENCE.length; },
+    skipExploration() {
+      if (found.size === EVIDENCE.length) return false;
+      for (const { id } of EVIDENCE) found.add(id);
+      whistle.visible = false;
+      guide();
+      return true;
+    },
     register(interactions, locked, hasBubble) {
       const available = () => locked() && hasBubble();
       return [

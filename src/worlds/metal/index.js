@@ -156,11 +156,16 @@ export function createWorld({ canvas, viewCamera, camera, controls, interactions
 
   function click(event) {
     if (phase !== 'puzzle' || elapsed < 0.45 || !board.rotateAtPointer(event, canvas, viewCamera, playPipe)) return;
+    beginFlow();
+  }
+
+  function beginFlow() {
     route = board.connectedPath();
-    if (!route) return;
+    if (!route) return false;
     phase = 'flow';
     elapsed = 0;
     ui.objective('Watch the flow reach the forge');
+    return true;
   }
 
   function showFlow() {
@@ -185,6 +190,11 @@ export function createWorld({ canvas, viewCamera, camera, controls, interactions
   }
 
   return {
+    get skipCheckpoint() { return phase === 'puzzle' ? 'metal-pipes' : undefined; },
+    skip() {
+      board.solve();
+      return beginFlow();
+    },
     scene,
     bloom: CAVE.bloom,
     get postProcess() {

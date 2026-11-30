@@ -32,6 +32,15 @@ export const TILES = GRID.flatMap((line, row) => line.split(' ').flatMap(([shape
     turns: Number(turns),
   }]));
 
+// A connected route from the inlet to the forge, in clockwise quarter turns.
+export const SOLUTION = [
+  [4, 1, 0], [4, 2, 0], [4, 3, 3], [3, 3, 1], [2, 3, 1], [2, 4, 0],
+  [2, 5, 0], [2, 6, 2], [3, 6, 1], [4, 6, 1], [5, 6, 3], [5, 5, 0],
+  [5, 4, 1], [6, 4, 1], [7, 4, 1], [8, 4, 0], [8, 5, 0], [8, 6, 0],
+  [8, 7, 3], [7, 7, 1], [6, 7, 1], [6, 8, 0], [6, 9, 2], [7, 9, 1],
+  [8, 9, 1], [9, 9, 0], [9, 10, 0],
+];
+
 export const cellKey = (row, column) => (row - 1) * COLUMNS + column - 1;
 
 export function tracePath(portsAt) {

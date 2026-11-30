@@ -3,7 +3,7 @@ import {
   Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Raycaster, SphereGeometry,
   SRGBColorSpace, TubeGeometry, Vector2, Vector3,
 } from 'three';
-import { COLUMNS, DIRECTIONS, OUTLET, PORTS, ROWS, SOURCE, TILES, cellKey, tracePath } from './layout.js';
+import { COLUMNS, DIRECTIONS, OUTLET, PORTS, ROWS, SOLUTION, SOURCE, TILES, cellKey, tracePath } from './layout.js';
 
 import { CAVE } from './settings.js';
 
@@ -125,6 +125,13 @@ export function createPipeBoard() {
     outletPoint: () => outlet.getWorldPosition(new Vector3()),
     animateFlow(time) { energy.emissiveIntensity = CAVE.pipeFlow.emission * (1 + Math.sin(time * 8) * CAVE.pipeFlow.pulse); },
     rotate,
+    solve() {
+      for (const [row, column, turns] of SOLUTION) {
+        const tile = tiles.get(cellKey(row, column));
+        tile.turns = turns;
+        tile.pivot.rotation.z = -turns * QUARTER_TURN;
+      }
+    },
     rotateAtPointer(event, canvas, camera, onRotate) {
       const rect = canvas.getBoundingClientRect();
       if (event.clientX < rect.left || event.clientX >= rect.right ||

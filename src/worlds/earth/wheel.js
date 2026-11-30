@@ -41,7 +41,7 @@ export function createWheel({ canvas, controls, camera, onFinish, onShape }) {
   const panel = document.createElement('section');
   panel.className = 'earth-wheel-controls dream-dialogue overlay-glass-dark';
   panel.hidden = true;
-  panel.innerHTML = '<p data-dialogue-label></p><p></p><button type="button" data-continue>Finish stage <span aria-hidden="true">›››</span></button>';
+  panel.innerHTML = '<p data-dialogue-label></p><p data-line></p><button type="button" data-continue>Finish stage <span aria-hidden="true">›››</span></button>';
   const [title, hint, finish] = panel.children;
   canvas.parentElement.append(panel);
 
@@ -55,7 +55,7 @@ export function createWheel({ canvas, controls, camera, onFinish, onShape }) {
 
   function focus() {
     camera.shot({ eye: root.position.clone().add({ x: 0.91, y: 1.57, z: 1.92 }),
-      lookAt: root.position.clone().add({ x: 0, y: 0.88, z: 0 }) });
+      lookAt: root.position.clone().add({ x: 0, y: 0.48, z: 0 }) });
   }
 
   function refresh() {
@@ -71,6 +71,21 @@ export function createWheel({ canvas, controls, camera, onFinish, onShape }) {
     canvas.focus({ preventScroll: true });
   }
 
+  function finishPot() {
+    stage = STAGES.length;
+    compression = 1;
+    lift = 1;
+    refresh();
+    bob.visible = false;
+    clay.visible = true;
+    panel.hidden = true;
+    release();
+    release = undefined;
+    camera.releaseShot();
+    onFinish({ ...shape });
+    canvas.focus({ preventScroll: true });
+  }
+
   finish.addEventListener('click', () => {
     if (finish.disabled || !release) return;
     stage++;
@@ -78,18 +93,18 @@ export function createWheel({ canvas, controls, camera, onFinish, onShape }) {
       showStage();
       return;
     }
-    compression = 1;
-    refresh();
-    panel.hidden = true;
-    release();
-    release = undefined;
-    camera.releaseShot();
-    onFinish({ ...shape });
-    canvas.focus({ preventScroll: true });
+    finishPot();
   });
 
   return {
     root, turntable, clay, focus,
+    skip() {
+      if (!release) return false;
+      if (stage === 0 && compression <= 0.42) shape.base = 0.35;
+      if (stage < 2 && shape.height === 0) shape.height = 0.75;
+      finishPot();
+      return true;
+    },
     keepOutside(position) {
       if (position.y >= root.position.y + DISK_HEIGHT) return;
       const x = position.x - root.position.x;

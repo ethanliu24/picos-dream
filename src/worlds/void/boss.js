@@ -302,6 +302,8 @@ export function createBoss(scene, wizard, ctx, shadowMap) {
       audio.play('frog.jump', { position: wizard.position });
     },
     finish() {
+      ultimate.stop();
+      hideAttacks();
       enter('finisher');
       pose.set();
     },

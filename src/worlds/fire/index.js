@@ -106,6 +106,8 @@ export function createWorld(context) {
       audio.enter(AUDIO);
       story.enter();
     },
+    get skipCheckpoint() { return story.skipCheckpoint; },
+    skip(checkpointId) { return story.skip(checkpointId); },
     reveal() { story.reveal(); },
     update(dt) { story.update(dt); },
     present(elapsed) {
