@@ -175,7 +175,6 @@ export function createHud({ mount, canvas, controls, speakLine, onPlateCovered, 
     showEnding() {
       ending.hidden = false;
       canvas.inert = true;
-      replay.focus({ preventScroll: true });
     },
     iris,
     showLoadError: iris.showLoadError,

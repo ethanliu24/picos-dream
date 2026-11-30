@@ -158,7 +158,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .dream-ending:not([hidden]) {
-    animation: dream-ending-fade 900ms ease-in-out both;
+    animation: dream-ending-fade 5s ease-in-out both;
   }
 }
 
