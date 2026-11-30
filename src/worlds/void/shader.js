@@ -122,7 +122,8 @@ export const FinalShader = {
             col = mix(col, impactFrame, abs(uFinisher.y));
         }
         col += vec3(0.15, 0.063, 0.013) * uFinisher.z * (1.0 - focusEdge);
-        float bars = 0.058 * uFinisher.x;
+        // Leave 80% of the full-height canvas visible at peak letterboxing.
+        float bars = (1.0 - 0.80) * 0.5 * uFinisher.x;
         col *= smoothstep(bars - 0.001, bars + 0.001, min(vUv.y, 1.0 - vUv.y));
     }
 
