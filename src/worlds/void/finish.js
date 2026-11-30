@@ -97,12 +97,12 @@ export function createFinish(scene, wizard, ctx, keepInside) {
       if (phase === 'slash') {
         if (!cinematic.update(dt)) return;
         stopPose();
-        setPhase('thought');
+        setPhase('dialogue');
         if (!progress.apply('defeatWizard').changed) return;
         void ui.say(VOID_BOSS_END, signal).then(() => {
           if (!signal.aborted) showPickup();
         }).catch(error => {
-          if (!signal.aborted) console.error('Void finisher thought failed', error);
+          if (!signal.aborted) console.error('Void finisher dialogue failed', error);
         });
       } else if (phase === 'pickup') {
         essences.position.y = pickup.y + 0.72 + Math.sin(elapsed * 3) * 0.09;

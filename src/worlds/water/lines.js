@@ -6,8 +6,8 @@ export const LOCKDOWN = {
   ],
 };
 
-export const LOCKDOWN_THOUGHT = {
-  kind: 'thought',
+export const SPIRIT_LOCKDOWN_RESPONSE = {
+  speaker: 'Spirit',
   lines: [
     'Oh no! I need to get out of here...',
     'I should go in the ocean to interview others to find out who, but I don\'t want to swim in piss.',
@@ -16,12 +16,12 @@ export const LOCKDOWN_THOUGHT = {
 };
 
 export const PRE_LOCKDOWN_SHORE = {
-  kind: 'thought',
+  speaker: 'Spirit',
   lines: ["The ocean is dangerous, I don't want to get wet."],
 };
 
 export const NO_BUBBLE = {
-  kind: 'thought',
+  speaker: 'Spirit',
   lines: ["Someone peed in it, I probably shouldn't go in like this."],
 };
 

@@ -6,7 +6,7 @@ Use a single in-memory progress record for the entire play session. It survives 
 
 - completed is a set of chapter IDs fire, earth, water, wood, metal, sun, moon. Current world and origin are host state. No day index is incremented on travel.
 - Chapter completion records earned rewards. The pot record holds its phase (absent, empty, filled or placed) and the three normalized shape parameters from Earth. Hearth phase tracks which ingredients have been added and whether the soup has been collected. The Void boss owns finisher availability.
-- hearth advances through empty, potPlaced, woodPlaced, lit, boiled, sunAdded, moonAdded, stirred, served. Wizard state is distant, unconscious, home or fed. ended becomes true on feeding; UI completes its final exchange before terminal idle. Intro and return thoughts are shown once per relevant beat. Clock, active target, cooldowns, witness choices and poses remain local.
+- hearth advances through empty, potPlaced, woodPlaced, lit, boiled, sunAdded, moonAdded, stirred, served. Wizard state is distant, unconscious, home or fed. ended becomes true on feeding; UI completes its final exchange before terminal idle. Intro and Spirit’s return dialogue are shown once per relevant beat. Clock, active target, cooldowns, witness choices and poses remain local.
 
 ## Destination selection
 
@@ -20,7 +20,7 @@ For ordinary dreams canReturn becomes true only after that chapter is complete. 
 |---|---|---|
 | earnCandle | Fire resolution with Wick on ground | Candle + fire complete. E at ring, then hammock → Earth. |
 | collectPot(shape) | Earth shaping and local firing finished, Candle owned | Empty pot + shape + earth complete. E at ring, hammock → Water. |
-| fillPot | Water faucet with empty pot | Pot filled. The clam’s bubble, lockdown and evidence flags are local to Water. An early attempt to enter water gives the supplied thought. |
+| fillPot | Water faucet with empty pot | Pot filled. The clam’s bubble, lockdown and evidence flags are local to Water. An early attempt to enter water gives a spoken line from Spirit. |
 | clearBeach | Filled pot and local confession | water complete. E at reopened exit ring. Hub needs placePot before Wood. |
 | placePot | water complete, filled pot, empty hearth | Pot placed, hearth potPlaced. |
 | helpMallow | Wood thank-you after Candle lit local pit | Firewood + wood complete. Ring then hub. |

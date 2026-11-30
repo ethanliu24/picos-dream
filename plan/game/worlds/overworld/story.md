@@ -4,7 +4,7 @@
 
 The Overworld is the central hub of Dreamweek. It serves as the starting and ending point of the adventure, connecting the player's journey through the seven dream worlds.
 
-The story is presented primarily through short narration, internal monologues, character interactions, and simple animations.
+The story is presented primarily through short narration, character dialogue, and simple animations.
 
 The introduction and ending use a single representative image each, rather than elaborate cinematic sequences.
 
@@ -53,13 +53,13 @@ The player must travel through the dream worlds, gather both essences, prepare t
 
 **Scene ID:** `OVERWORLD_JOURNEY`
 
-**Presentation:** Gameplay with occasional short internal monologues.
+**Presentation:** Gameplay with occasional short lines from Spirit.
 
 The player uses the hammock to enter the different dream worlds.
 
-After returning from certain worlds, the protagonist has a brief internal monologue reflecting on the materials collected and what is needed next.
+After returning from certain worlds, Spirit speaks briefly on the materials collected and what is needed next.
 
-These thoughts should be very short, usually one line. They serve as gentle reminders of the player's objective and help connect the different worlds into one continuous journey.
+These lines should be very short, usually one line. They serve as gentle reminders of the player's objective and help connect the different worlds into one continuous journey.
 
 ### After Fire — `OVERWORLD_FIRE_RETURN`
 
@@ -148,7 +148,7 @@ The image should depict the result of the adventure:
 
 The precise image composition is tentative and can be decided later.
 
-The ending dialogue provides a final comedic reaction from the Frog Wizard and a closing thought from the protagonist.
+The ending dialogue provides a final comedic reaction from the Frog Wizard and a closing line from Spirit.
 
 The Moon's return signifies that Monday has been restored and the calendar is whole again.
 
@@ -164,7 +164,7 @@ The Moon's return signifies that Monday has been restored and the calendar is wh
 
 1. A single-image introduction establishes the multiverse, seven dream worlds, Grand Wizard, missing Moon, and the solution.
 2. The player travels through the dream worlds, collecting materials.
-3. Short internal monologues connect the journey and remind the player of the next objective.
+3. Short lines from Spirit connect the journey and remind the player of the next objective.
 4. Sun and Moon encounters happen consecutively.
 5. The player returns with both essences and the Frog Wizard.
 6. The player prepares and feeds him the magical soup.
@@ -174,7 +174,7 @@ The Moon's return signifies that Monday has been restored and the calendar is wh
 
 - Keep the narrative presentation simple and concise.
 - The introduction and ending are image-based, not fully animated cinematics.
-- Actual narration, dialogue, and internal monologue text belong in `dialogs.md`.
+- Actual narration and dialogue belong in `dialogs.md`.
 - Individual dream-world stories belong in their respective world documents.
 - Story scenes do not necessarily correspond to separate Three.js scenes.
 - Dream entrance and return interactions, cooking station mechanics, and item progression are documented in `gameplay.md`.

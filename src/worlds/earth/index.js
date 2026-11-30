@@ -57,7 +57,7 @@ export function createWorld({ canvas, player, camera, controls, interactions, ui
     void (async () => {
       try {
         await ui.say({ speaker: 'Bob', lines: ['Hiii my name is Bob, nice to meet you :)'] }, signal);
-        await ui.say({ kind: 'thought', lines: ["This thing would make a great pot."] }, signal);
+        await ui.say({ speaker: 'Spirit', lines: ["This thing would make a great pot."] }, signal);
         phase = 'pickup';
         ui.objective('Pick up Bob', bob.root.position);
       } catch (error) {

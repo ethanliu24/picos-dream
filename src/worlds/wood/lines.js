@@ -11,7 +11,7 @@ export const IGNITION = ['Yay! It worked!', 'So warm...'];
 
 export const THANKS = ['Thank you so much for helping me!', 'Oh, by the way... what brings you here?'];
 export const PLAYER_REPLY = {
-  speaker: 'Player',
+  speaker: 'Spirit',
   lines: ["I'm looking for firewood. I need it to light a fire and brew some soup."],
 };
 export const OFFER = ['Oh! I have some you can take. Please, take it!'];

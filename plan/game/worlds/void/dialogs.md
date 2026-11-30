@@ -42,7 +42,7 @@
 
 **Presentation:** The Frog Wizard collapses unconscious after the ultimate.
 
-**Protagonist (internal monologue):**
+**Spirit:**
 
 "Finally... Now I can buy my washing machine on sale."
 

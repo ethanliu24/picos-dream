@@ -1,5 +1,4 @@
 export const intro = {
-  kind: 'narration',
   speaker: 'Narrator',
   lines: [
     'Beyond the sky lies a multiverse of interconnected worlds reachable in dreams.',
@@ -18,7 +17,7 @@ export const intro = {
   ],
 };
 
-export const wakeThoughts = {
+export const wakeLines = {
   OVERWORLD_FIRE_RETURN: 'I have a fire source... now I need something to cook in.',
   OVERWORLD_EARTH_RETURN: 'Now I need some water to fill this pot.',
   OVERWORLD_WATER_RETURN: 'Now I need some firewood to get this going.',

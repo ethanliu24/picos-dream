@@ -132,7 +132,7 @@ const panelMarkup = `
       <dt>Hearth</dt><dd data-value="hearth"></dd>
       <dt>Wizard</dt><dd data-value="wizard"></dd>
       <dt>Ended</dt><dd data-value="ended"></dd>
-      <dt>Thoughts seen</dt><dd data-value="thoughts"></dd>
+      <dt>Wake lines seen</dt><dd data-value="wakeLines"></dd>
     </dl>
   </section>
 
@@ -167,7 +167,7 @@ const panelMarkup = `
     </fieldset>
     <fieldset>
       <legend>Story</legend>
-      <button type="button" data-command="markThoughtSeen">markThoughtSeen</button>
+      <button type="button" data-command="markWakeLineSeen">markWakeLineSeen</button>
     </fieldset>
   </section>
 </div>
@@ -176,7 +176,7 @@ const panelMarkup = `
 const POT_SHAPE = { base: 0.35, height: 0.75, rim: 0.5 };
 const PAYLOADS = {
   collectPot: POT_SHAPE,
-  markThoughtSeen: 'QA_THOUGHT',
+  markWakeLineSeen: 'QA_WAKE_LINE',
 };
 
 // Replay committed steps so every starting snapshot uses the same rules as live commands.
@@ -225,7 +225,7 @@ export function createProgressPreview({ mount }) {
       hearth: snapshot.hearth,
       wizard: snapshot.wizard,
       ended: snapshot.ended ? 'Yes' : 'No',
-      thoughts: list(snapshot.thoughtsSeen),
+      wakeLines: list(snapshot.wakeLinesSeen),
     };
     for (const [key, value] of Object.entries(values)) fields[key].textContent = value;
   }

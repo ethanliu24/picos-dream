@@ -92,7 +92,7 @@ Evaluate and establish the responsibility and boundaries of the following system
 - Camera controller.
 - Interaction detection and interaction prompts.
 - Persistent progression.
-- Dialogue and internal monologue.
+- Spoken dialogue and narration.
 - UI and HUD.
 - Circular screen transitions.
 - World management and lifecycle.

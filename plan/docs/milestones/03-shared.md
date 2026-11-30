@@ -25,7 +25,7 @@ Read the [root instructions](../../../AGENTS.md) once. Each card lists its addit
 **Files in scope** `src/ui/hud/`, `src/ui/dialogue/`, `src/ui/iris/`, `src/dev/ui-preview.js`\
 **Interfaces** say, choose, iris.close/open, clearWorld
 
-**Requirements** Add text, Thought, choices, focus handling and reduced motion. Wire host cover to iris. Include a long line and delayed load fixture.
+**Requirements** Add dialogue with speaker labels, choices, focus handling and reduced motion. Wire host cover to iris. Include a long line and delayed load fixture.
 
 **Acceptance** One press finishes the current reveal or advances one fully visible line; choices retain focus; the fully closed iris covers all corners on resize.\
 **Verify** Try keyboard and pointer, cancel a line by a QA scene switch and inspect delayed travel.  

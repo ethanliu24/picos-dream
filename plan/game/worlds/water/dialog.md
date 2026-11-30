@@ -32,7 +32,7 @@ Keep dialogue short and let character animations communicate most of the humour.
 **Teal:**
 "Beach is CLOSED until we find the culprit!"
 
-**Player monolog:**
+**Spirit:**
 "Hmmm I need to get out of here..."
 
 **Delivery:** Serious and authoritative.

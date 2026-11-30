@@ -12,6 +12,6 @@ export const VOID_AFTER_MINIONS = [
 ];
 
 export const VOID_BOSS_END = {
-  kind: 'thought',
+  speaker: 'Spirit',
   lines: ['Finally... Now I can buy my washing machine on sale.'],
 };

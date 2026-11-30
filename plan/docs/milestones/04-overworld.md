@@ -39,9 +39,9 @@ Read the [root instructions](../../../AGENTS.md) once. Each card lists its addit
 **Files in scope** `src/worlds/overworld/story.js`, `src/worlds/overworld/lines.js`, `src/worlds/overworld/plates.js`
 **Interfaces** say, plate, feed, ended
 
-**Requirements** Use one composition each for the intro and ending. Deliver the intro narration, wake thoughts at their specified triggers, and feed sequence. Reuse a basic unconscious Wizard prop until his final model arrives. Reserve OVERWORLD_SUN_RETURN for Void.
+**Requirements** Use one composition each for the intro and ending. Deliver the intro narration, Spirit’s wake lines at their specified triggers, and feed sequence. Reuse a basic unconscious Wizard prop until his final model arrives. Reserve OVERWORLD_SUN_RETURN for Void.
 
-**Acceptance** Feeding ends control; the final exchange leaves one concluding image. Wake thoughts appear once after their correct action.
+**Acceptance** Feeding ends control; the final exchange leaves one concluding image. Spirit’s wake lines appear once at their specified triggers.
 **Verify** Start normally, then load each hub QA seed. Feed and keep pressing E.
 **Out of scope** Extra narration or epilogue.
 **Model** General · medium

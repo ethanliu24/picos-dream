@@ -17,7 +17,7 @@ The registry maps overworld, fire, earth, water, wood, metal and void to literal
 
 ctx provides player, camera, input through frame, controls, interactions, ui, audio, assets, progress and travel. Calls go directly to the service that owns the data. Interaction registrations and audio are scoped to the world instance. Progress writes are accepted from the active instance after reveal. ctx.travel.enterNext() computes destination from progression; ctx.travel.returnHome() requires the active world's return predicate. Neither takes an arbitrary destination from gameplay. The host validates active instance and ignores duplicate travel requests. A dev-only registry selector may seed a valid entry snapshot for an isolated local world.
 
-The Overworld owns the text for its Sun-pickup thought even though it is shown in Void. Register that single line in the shared journey text data at composition time. Void requests it by ID through UI. Shared props and this line can cross world boundaries without either world loading another world's scene.
+The Overworld owns Spirit’s Sun pickup line, which is spoken in Void. Register that single line in the shared journey text data at composition time. Void requests it by ID through UI. Shared props and this line can cross world boundaries without either world loading another world's scene.
 
 ## Transaction under the iris
 

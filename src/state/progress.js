@@ -138,7 +138,7 @@ function freezeSnapshot(snapshot) {
   Object.freeze(snapshot.completed);
   Object.freeze(snapshot.pot.shape);
   Object.freeze(snapshot.pot);
-  Object.freeze(snapshot.thoughtsSeen);
+  Object.freeze(snapshot.wakeLinesSeen);
   return Object.freeze(snapshot);
 }
 
@@ -149,7 +149,7 @@ export function createProgress({ getActiveWorld = () => null, seed } = {}) {
     hearth: 'empty',
     wizard: 'distant',
     ended: false,
-    thoughtsSeen: [],
+    wakeLinesSeen: [],
     ...structuredClone(seed),
   });
 
@@ -157,9 +157,9 @@ export function createProgress({ getActiveWorld = () => null, seed } = {}) {
     const world = getActiveWorld();
     if (snapshot.ended || !WORLDS.includes(world)) return;
 
-    if (command === 'markThoughtSeen') {
-      if (typeof payload === 'string' && payload.trim() && !snapshot.thoughtsSeen.includes(payload)) {
-        return { thoughtsSeen: [...snapshot.thoughtsSeen, payload] };
+    if (command === 'markWakeLineSeen') {
+      if (typeof payload === 'string' && payload.trim() && !snapshot.wakeLinesSeen.includes(payload)) {
+        return { wakeLinesSeen: [...snapshot.wakeLinesSeen, payload] };
       }
       return;
     }

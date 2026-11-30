@@ -6,7 +6,7 @@ import { createSky, SKY_COLORS } from './sky.js';
 import { createReturnRing } from '../../shared/props/return-ring.js';
 import { canReturn } from '../../state/progress.js';
 import { createInvestigation } from './investigation.js';
-import { LOCKDOWN, LOCKDOWN_THOUGHT, NO_BUBBLE, PRE_LOCKDOWN_SHORE } from './lines.js';
+import { LOCKDOWN, SPIRIT_LOCKDOWN_RESPONSE, NO_BUBBLE, PRE_LOCKDOWN_SHORE } from './lines.js';
 import { buildShore, LOCKDOWN_HALF_WIDTH } from './shore.js';
 import { coastDistance, createTerrain, heightAt, MAP, PLACES, SEA_LEVEL } from './terrain.js';
 import { createLandmarks, PIER_PLATFORMS } from './landmark.js';
@@ -146,7 +146,7 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
     }
   }
 
-  async function sayThought(line) {
+  async function saySpiritLine(line) {
     const lookAt = player.position.clone().add(new Vector3(0, 0.65, 0));
     const eye = new Vector3(-2.35, 1.75, 2.6)
       .applyAxisAngle(player.root.up, player.root.rotation.y)
@@ -204,7 +204,7 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
         lookAt: shore.station.clone().add(new Vector3(0, 1.35, 0)),
       });
       await ui.say(LOCKDOWN, signal);
-      await sayThought(LOCKDOWN_THOUGHT);
+      await saySpiritLine(SPIRIT_LOCKDOWN_RESPONSE);
     } finally {
       if (!signal.aborted) {
         announcing = false;
@@ -261,8 +261,8 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
       unregister.push(interactions.register({
         id: 'beach-exit', point: ring.position,
         label: () => complete() ? 'Return to the Overworld' : 'Check beach exit',
-        run: () => complete() ? travel.returnHome() : sayThought({
-          kind: 'thought',
+        run: () => complete() ? travel.returnHome() : saySpiritLine({
+          speaker: 'Spirit',
           lines: [shore.barrier.visible ? 'The beach is closed.' : 'I still need to fill the pot.'],
         }),
       }));
@@ -301,8 +301,8 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
       if (coastDistance(player.position.x, player.position.z) > 1.2) warned = false;
       if (warned || !blocked || (!actions.moveX && !actions.moveZ)) return;
       warned = true;
-      const thought = shore.barrier.visible ? NO_BUBBLE : PRE_LOCKDOWN_SHORE;
-      void sayThought(thought).catch(error => {
+      const line = shore.barrier.visible ? NO_BUBBLE : PRE_LOCKDOWN_SHORE;
+      void saySpiritLine(line).catch(error => {
         if (!signal.aborted) console.error('Water shoreline dialogue failed', error);
       });
     },

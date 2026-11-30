@@ -1,4 +1,4 @@
-import { ending, intro, wakeThoughts } from './lines.js';
+import { ending, intro, wakeLines } from './lines.js';
 import { endingPlate, openingPlate } from './plates.js';
 
 function reminder(snapshot) {
@@ -58,9 +58,9 @@ export function createOverworldStory({ ui, controls, progress, signal, showBanne
         });
       } else {
         const id = reminder(snapshot);
-        if (!id || snapshot.thoughtsSeen.includes(id)) return;
-        progress.apply('markThoughtSeen', id);
-        play(() => ui.say({ kind: 'thought', lines: [wakeThoughts[id]] }, signal));
+        if (!id || snapshot.wakeLinesSeen.includes(id)) return;
+        progress.apply('markWakeLineSeen', id);
+        play(() => ui.say({ speaker: 'Spirit', lines: [wakeLines[id]] }, signal));
       }
     },
   };

@@ -6,7 +6,6 @@ Use the game's retro-inspired dialogue box at the bottom of the screen.
 
 - Character animations play before dialogue appears.
 - Keep dialogue short, ideally one line at a time.
-- The protagonist's internal monologue uses the same dialogue box, but is visually distinguished from spoken dialogue.
 - No voice acting or lip-sync is required.
 - Most of the humour should come from the situation and animations rather than dialogue.
 
@@ -21,12 +20,10 @@ Use the game's retro-inspired dialogue box at the bottom of the screen.
 
 **Trigger:** Bob finishes speaking.
 
-**Presentation:** The protagonist's internal monologue appears.
-
-**Internal Monologue:**
+**Spirit:**
 "Wait... he's made of mud."
 
-**Internal Monologue:**
+**Spirit:**
 "He'd make a perfect pot."
 
 ## EARTH_INTERACTION

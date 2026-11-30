@@ -4,8 +4,7 @@
 
 - Use the standard retro-inspired dialogue and narration box at the bottom of the screen.
 - Character animations should play before dialogue appears when applicable.
-- Internal monologues are presented as text, without spoken dialogue.
-- Keep internal monologues very short, usually one sentence.
+- Keep Spirit’s reminders short, usually one sentence.
 - Avoid excessive narration.
 
 ## OVERWORLD_INTRO
@@ -38,7 +37,7 @@
 
 Transition: The introduction fades into the Overworld. The player gains control after the opening presentation.
 
-**Player:**
+**Spirit:**
 
 "Wait... no Monday means no Cyber Monday?!"
 
@@ -54,9 +53,9 @@ Transition: The introduction fades into the Overworld. The player gains control 
 
 **Trigger:** Player returns from Fire.
 
-**Presentation:** Internal monologue.
+**Presentation:** Spoken dialogue.
 
-**Protagonist:**
+**Spirit:**
 
 "I have a Candle... now I need something to cook in."
 
@@ -64,9 +63,9 @@ Transition: The introduction fades into the Overworld. The player gains control 
 
 **Trigger:** Player returns from Earth.
 
-**Presentation:** Internal monologue.
+**Presentation:** Spoken dialogue.
 
-**Protagonist:**
+**Spirit:**
 
 "Now I need some water to fill this pot."
 
@@ -74,9 +73,9 @@ Transition: The introduction fades into the Overworld. The player gains control 
 
 **Trigger:** Player places the filled pot onto the cooking station.
 
-**Presentation:** Internal monologue.
+**Presentation:** Spoken dialogue.
 
-**Protagonist:**
+**Spirit:**
 
 "Now I need some firewood to get this going."
 
@@ -84,9 +83,9 @@ Transition: The introduction fades into the Overworld. The player gains control 
 
 **Trigger:** Player successfully lights the fire beneath the cooking pot.
 
-**Presentation:** Internal monologue.
+**Presentation:** Spoken dialogue.
 
-**Protagonist:**
+**Spirit:**
 
 "The fire's ready. Now I just need something to stir it with."
 
@@ -94,9 +93,9 @@ Transition: The introduction fades into the Overworld. The player gains control 
 
 **Trigger:** Player returns from Metal with the Sword.
 
-**Presentation:** Internal monologue.
+**Presentation:** Spoken dialogue.
 
-**Protagonist:**
+**Spirit:**
 
 "A sword... well, I suppose that'll work."
 
@@ -104,9 +103,9 @@ Transition: The introduction fades into the Overworld. The player gains control 
 
 **Trigger:** Player obtains Sun Essence during the Sun encounter.
 
-**Presentation:** Internal monologue or brief thought during the continuous Sun-to-Moon sequence.
+**Presentation:** Spoken dialogue during the continuous Sun-to-Moon sequence.
 
-**Protagonist:**
+**Spirit:**
 
 "One down. One more to go."
 
@@ -114,9 +113,9 @@ Transition: The introduction fades into the Overworld. The player gains control 
 
 **Trigger:** Player returns to the Overworld with Moon Essence and the Frog Wizard.
 
-**Presentation:** Internal monologue.
+**Presentation:** Spoken dialogue.
 
-**Protagonist:**
+**Spirit:**
 
 "That's everything. Time to finish the soup."
 
@@ -130,7 +129,7 @@ Transition: The introduction fades into the Overworld. The player gains control 
 
 "NOOO! MONDAY'S BACK!"
 
-**Protagonist:**
+**Spirit:**
 
 "Well... at least the week is whole again."
 
@@ -139,6 +138,6 @@ Transition: The introduction fades into the Overworld. The player gains control 
 - The introduction uses one image of the multiverse, with narration appearing sequentially.
 - The ending uses one image showing the Moon's return.
 - The Frog Wizard's reaction should be comedic.
-- Internal monologues should be brief and guide the player towards the next objective.
-- The Sun and Moon encounters are continuous, so the Sun monologue should not trigger a return to the Overworld.
+- Spirit’s reminders should be brief and guide the player towards the next objective.
+- The Sun and Moon encounters are continuous, so the Sun pickup line should not trigger a return to the Overworld.
 - The ending concludes immediately after the final exchange. No additional epilogue or gameplay.

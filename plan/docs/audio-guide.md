@@ -180,7 +180,7 @@ const say = (...lines) => ui.say({
 }, signal);
 ```
 
-Start with variants around 30–60 ms. Dialogue checks newly revealed letters and numbers and calls the function at most once every 65 ms per line. Whitespace and punctuation alone stay quiet. The callback receives a whole displayed character, including any accent marks, if you want to choose variants by character. The UI stops the active chirp when the line completes or is skipped, when dialogue is canceled, or when a subsequent chirp starts. With reduced motion the full line appears immediately and the voice callback is skipped. Omitting `voice` keeps a line silent, which suits thoughts, narration, or selected quiet moments. Choices use `ui.choose`; put any confirmation sound in the accepted choice handling.
+Start with variants around 30–60 ms. Dialogue checks newly revealed letters and numbers and calls the function at most once every 65 ms per line. Whitespace and punctuation alone stay quiet. The callback receives a whole displayed character, including any accent marks, if you want to choose variants by character. The UI stops the active chirp when the line completes or is skipped, when dialogue is canceled, or when a subsequent chirp starts. With reduced motion the full line appears immediately and the voice callback is skipped. Omitting `voice` keeps a line silent, which suits narration or selected quiet moments. Choices use `ui.choose`; put any confirmation sound in the accepted choice handling.
 
 ## Listen, mix, and check the release
 

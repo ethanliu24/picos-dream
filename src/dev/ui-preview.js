@@ -31,7 +31,7 @@ export function createUiPreview({ mount }) {
     <h1>Dialogue</h1>
     <p>
       <button type="button" data-action="speak">Long dialogue</button>
-      <button type="button" data-action="think">Thought</button>
+      <button type="button" data-action="spirit">Spirit dialogue</button>
       <button type="button" data-action="choose">Choices</button>
       <button type="button" data-action="travel">Switch scene</button>
     </p>
@@ -93,8 +93,8 @@ export function createUiPreview({ mount }) {
     let response;
     if (action === 'speak') {
       response = ui.say({ speaker: 'Spirit', lines: [LONG_LINE, 'The stars are coming out.', 'Time to go.'] }, signal);
-    } else if (action === 'think') {
-      response = ui.say({ kind: 'thought', lines: ['Where did the Moon go?'] }, signal);
+    } else if (action === 'spirit') {
+      response = ui.say({ speaker: 'Spirit', lines: ['Where did the Moon go?'] }, signal);
     } else {
       response = ui.choose({ prompt: 'Which clue would you show Teal?', options: CHOICES }, signal);
     }

@@ -46,7 +46,7 @@
 
 "Oh, by the way... what brings you here?"
 
-**Player:**
+**Spirit:**
 "I'm looking for firewood. I need it to light a fire and brew some soup."
 
 **Mallow:**

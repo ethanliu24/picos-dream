@@ -43,15 +43,14 @@ The story is intentionally simple and deadpan. Bob is an innocent creature, and 
 - Bob approaches the player.
 - He greets the player casually.
 - Bob asks why the player is here.
-- The protagonist considers the situation and realizes Bob would make a perfect pot.
-- This thought is presented as the protagonist's internal monologue using the game's dialogue text box.
+- Spirit says Bob would make a perfect pot.
 
 **Animation:**
 - Bob approaches with a simple wobbling or sliding movement.
 - He looks up at the player.
 - Bob displays a simple, innocent expression.
 - Bob reacts casually while greeting the player.
-- The protagonist's internal monologue follows.
+- Spirit’s spoken response follows.
 
 **Camera direction:**
 - Use the normal gameplay camera as Bob approaches.
@@ -59,7 +58,7 @@ The story is intentionally simple and deadpan. Bob is an innocent creature, and 
 - Use a closer shot of Bob when he greets the player.
 - Keep the camera simple; no elaborate cinematic sequence is needed.
 
-**Player control:** Temporarily paused while Bob introduces himself and the internal monologue appears. Control returns after the interaction.
+**Player control:** Temporarily paused while Bob introduces himself and Spirit replies. Control returns after the interaction.
 
 **Dialogue:** See `dialogs.md` → `EARTH_INTRO`.
 
@@ -178,10 +177,7 @@ These are presentation guidelines, not requirements for ten separate camera setu
 
 All actual dialogue belongs in `dialogs.md`.
 
-- `EARTH_INTRO` — Bob greets the player and asks why they are here.
-- `EARTH_MONOLOGUE` — The protagonist's internal thought about turning Bob into a pot.
-
-The protagonist's internal monologue should be presented in the same retro-inspired dialogue box, distinguished from Bob's spoken dialogue.
+- `EARTH_INTRO` — Bob greets Spirit and asks why they are here. Spirit says Bob would make a perfect pot.
 
 No additional dialogue is necessary during pickup, crafting, or firing.
 
@@ -200,4 +196,4 @@ No additional dialogue is necessary during pickup, crafting, or firing.
 - `character.md` — Bob's identity, appearance, and visual direction.
 - `scenery.md` — Desert environment and pottery wheel.
 - `gameplay.md` — Pickup, placement, pottery crafting, and firing mechanics.
-- `dialogs.md` — Bob's dialogue and protagonist's internal monologue.
+- `dialogs.md` — Dialogue between Bob and Spirit.

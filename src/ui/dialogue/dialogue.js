@@ -98,14 +98,14 @@ export function createDialogue({ mount, controls, onVisibility }) {
     focus() { if (active) focus(); },
     get active() { return Boolean(active); },
     cancel,
-    say({ kind, speaker, lines, voice }, signal) {
+    say({ speaker, lines, voice }, signal) {
       if (!lines.length) return signal?.aborted ? Promise.reject(signal.reason) : Promise.resolve();
       return run(signal, (done, options) => {
         let index = 0;
         let frame;
         let text;
         let chirp;
-        label.textContent = kind === 'thought' ? `Player (Thought)` : speaker || 'Dreamweek';
+        label.textContent = speaker || 'Dreamweek';
         advance.hidden = false;
         line.hidden = false;
 
