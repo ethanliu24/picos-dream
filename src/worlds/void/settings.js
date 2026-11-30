@@ -1,5 +1,5 @@
 export const VOID = {
-  music: { nonCombatGain: 1, combatGain: 0.8 },
+  music: { nonCombatGain: 1, combatGain: 1 },
   arena: {
     radius: 16, elevation: -2.6, relief: 0.85, glow: 1.65, pavingSegments: 36,
     pillarCount: 16, pillarHeight: 4.3, pillarWidth: 1.15,

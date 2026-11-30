@@ -99,19 +99,19 @@ const overworldManifest = {
 };
 
 const fireManifest = {
-  'fire.music': { category: 'music', volume: 0.8, file: fireMusic },
-  'fire.ambience.lava': { category: 'ambience', volume: 1.23, file: fireLava },
-  'fire.ambience.lightning': { category: 'ambience', file: fireLightning },
+  'fire.music': { category: 'music', volume: 0.6, file: fireMusic },
+  'fire.ambience.lava': { category: 'ambience', volume: 0.95, file: fireLava },
+  'fire.ambience.lightning': { category: 'ambience', volume: 0.9, file: fireLightning },
   'fire.ambience.ravens': { category: 'ambience', file: fireRavens },
-  'fire.heartbeat': { category: 'effects', volume: 5.5, file: fireHeartbeat },
-  'fire.campfire': { category: 'effects', volume: 0.7, file: fireCampfire },
+  'fire.heartbeat': { category: 'effects', volume: 4.7, file: fireHeartbeat },
+  'fire.campfire': { category: 'effects', volume: 0.6, file: fireCampfire },
   'fire.raven.flyby': { category: 'effects', file: ravenFlyby },
   'fire.raven.drop': { category: 'effects', file: ravenDrop },
   'wick.scared': { category: 'effects', volume: 0.9, file: wickScared },
 };
 
 const earthManifest = {
-  'earth.music': { category: 'music', volume: 1.3, file: earthMusic },
+  'earth.music': { category: 'music', volume: 1.18, file: earthMusic },
   'earth.ambience.desert': { category: 'ambience', volume: 2, file: earthDesert },
   'earth.ambience.camels': { category: 'ambience', file: camels },
   'earth.ambience.vultures': { category: 'ambience', file: vultures },
@@ -124,7 +124,7 @@ const earthManifest = {
 
 const waterManifest = {
   'water.music': { category: 'music', volume: 0.8, file: waterMusic },
-  'water.ambience.waves': { category: 'ambience', volume: 0.8, file: waterWaves },
+  'water.ambience.waves': { category: 'ambience', volume: 0.63, file: waterWaves },
   'water.ambience.seagulls': { category: 'ambience', file: waterSeagulls },
   'water.ambience.seal': { category: 'ambience', file: seal },
   'water.ambience.sail-boat': { category: 'ambience', file: sailBoat },
@@ -137,7 +137,7 @@ const waterManifest = {
 }
 
 const woodManifest = {
-  'wood.music': { category: 'music', volume: 0.85, file: woodMusic },
+  'wood.music': { category: 'music', volume: 0.75, file: woodMusic },
   'wood.ambience.birds': { category: 'ambience', volume: 0.45, file: woodBirds },
   'wood.ambience.crickets': { category: 'ambience', volume: 0.6, file: woodCrickets },
   'wood.ambience.fireflies': { category: 'ambience', volume: 0.5, file: woodFireflies },
@@ -159,7 +159,7 @@ const metalManifest = {
 };
 
 const voidManifest = {
-  'void.music': { category: 'music', volume: 0.8, file: voidMusic },
+  'void.music': { category: 'music', volume: 0.6, file: voidMusic },
   'void.ambience.planet': { category: 'ambience', file: voidPlanet },
   'minions.spread': { category: 'effects', volume: 1.2, file: minionsSpread },
   'minions.swarm': { category: 'effects', volume: 0.8, file: minionsSwarm },
