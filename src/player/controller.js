@@ -18,7 +18,8 @@ function submersion(y, waterLevel) {
 }
 
 function withinPlatform(platform, x, z) {
-  return x >= platform.minX && x <= platform.maxX && z >= platform.minZ && z <= platform.maxZ;
+  return x >= platform.minX && x <= platform.maxX && z >= platform.minZ && z <= platform.maxZ &&
+    (platform.contains?.(x, z) ?? true);
 }
 
 function platformTop(platforms, x, z, fromY, toY) {
@@ -43,15 +44,31 @@ function clipPlatformSpan(from, to, min, max) {
   return to;
 }
 
+function clipFootprintSpan(from, to, contains) {
+  if (contains(from) || !contains(to)) return to;
+  let outside = from;
+  let inside = to;
+  for (let i = 0; i < 10; i++) {
+    const middle = (outside + inside) / 2;
+    if (contains(middle)) inside = middle;
+    else outside = middle;
+  }
+  return outside;
+}
+
 function clipPlatformSides(platforms, position, fromX, fromZ, feetY) {
   for (const platform of platforms) {
     if (fromZ >= platform.minZ && fromZ <= platform.maxZ && crossesPlatformSide(platform, feetY)) {
-      position.x = clipPlatformSpan(fromX, position.x, platform.minX, platform.maxX);
+      position.x = platform.containsBody
+        ? clipFootprintSpan(fromX, position.x, x => platform.containsBody(x, fromZ))
+        : clipPlatformSpan(fromX, position.x, platform.minX, platform.maxX);
     }
   }
   for (const platform of platforms) {
     if (position.x >= platform.minX && position.x <= platform.maxX && crossesPlatformSide(platform, feetY)) {
-      position.z = clipPlatformSpan(fromZ, position.z, platform.minZ, platform.maxZ);
+      position.z = platform.containsBody
+        ? clipFootprintSpan(fromZ, position.z, z => platform.containsBody(position.x, z))
+        : clipPlatformSpan(fromZ, position.z, platform.minZ, platform.maxZ);
     }
   }
 }
@@ -59,7 +76,7 @@ function clipPlatformSides(platforms, position, fromX, fromZ, feetY) {
 function platformCeiling(platforms, x, z, feetY) {
   let ceiling = Infinity;
   for (const platform of platforms) {
-    if (platform.bodyDepth === undefined || !withinPlatform(platform, x, z)) continue;
+    if (platform.bodyDepth === undefined || !(platform.containsBody?.(x, z) ?? withinPlatform(platform, x, z))) continue;
     const clearance = platform.bodyDepth + BODY_HEIGHT;
     const current = platform.y - clearance;
     const previous = (platform.previousY ?? platform.y) - clearance;
@@ -126,8 +143,8 @@ export function createPlayer() {
     present(0, false);
   }
 
-  // Platforms are one-way tops { y, minX, maxX, minZ, maxZ }, with optional solid bodyDepth.
-  // Moving surfaces advance once per step and record previousY for landing checks.
+  // Platforms are one-way tops with optional contains(x, z) or a rectangular solid bodyDepth.
+  // Moving surfaces update their bounds and record previousY once per step.
   // walkBounds uses the same X/Z extents; floorHeight describes a continuous floor.
   // constrainMovement can clip the horizontal step before the floor and platform checks.
   function step(dt, actions, { floorHeight, platforms = [], advancePlatforms, walkBounds, safeSpawn, constrainMovement, waterLevel }) {
@@ -142,8 +159,14 @@ export function createPlayer() {
       Math.abs(platform.y - startY) <= EPSILON && withinPlatform(platform, position.x, position.z),
     );
     if (advancePlatforms) {
+      const supportMinX = support?.minX;
+      const supportMinZ = support?.minZ;
       advancePlatforms(dt);
-      if (support) position.y = support.y;
+      if (support) {
+        position.x += support.minX - supportMinX;
+        position.y = support.y;
+        position.z += support.minZ - supportMinZ;
+      }
     }
     swim = submersion(position.y, waterLevel);
     if (!exploring) {

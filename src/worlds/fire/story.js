@@ -1,44 +1,50 @@
-import { festivalFloorHeight } from './bridge.js';
 import { MathUtils, Vector3 } from 'three';
 import { createReturnRing } from '../../shared/props/return-ring.js';
 import { canReturn } from '../../state/progress.js';
 import { descent, fright, gift, intro, relief, rescue } from './lines.js';
 import { createCandle } from '../../shared/props/candle.js';
+import { FIRE } from './settings.js';
 import { createSeagull, createWick } from './wick.js';
 
-const RISE_SECONDS = 2;
+const OPENING_SECONDS = 1.8;
+const LAST_JUMP_SECONDS = 0.8;
 const PASS_SECONDS = 2.7;
 const FRIGHT_AT = 2.2;
 const SHAKE_SECONDS = 0.38;
-const RISE_DISTANCE = 4.5;
+const WICK_PERCH_OFFSET = new Vector3(0, 0, -0.32);
 
 export function createFireStory({
-  scene, summit, summitLantern, safeSpawn, walkBounds,
-  camera, player, ui, controls, interactions, progress, travel, audio, signal, showBanner, setScaredLoop,
+  scene, summit, summitRock, firstRock, lastStep, safeSpawn, floorHeight,
+  camera, player, ui, controls, interactions, progress, travel, audio, signal, showBanner,
 }) {
-  const perch = new Vector3((summit.minX + summit.maxX) / 2, summit.y, (summit.minZ + summit.maxZ) / 2);
-  const wickCloseup = perch.clone().add(new Vector3(0, 0.75, 0.35));
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const perch = summitRock.position.clone();
+  const wickPoint = perch.clone().add(WICK_PERCH_OFFSET);
+  const { cameraEye, cameraTarget } = FIRE.seagull;
+  const [birdEyeX, birdEyeY, birdEyeZ] = cameraEye;
+  const birdShotTarget = wickPoint.clone().add(new Vector3(...cameraTarget));
+  const birdForward = FIRE.platforms.summit.depth / 2 + FIRE.seagull.edgeClearance - WICK_PERCH_OFFSET.z;
+  const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   const wick = createWick();
   const candle = createCandle();
   const gull = createSeagull({
+    forward: birdForward,
     onFly: () => audio.play('seagull.fly'),
     onDrop: position => audio.play('seagull.drop', { position }),
   });
   const ring = createReturnRing(safeSpawn);
   const ringColor = ring.material.color.clone();
-  summitLantern.add(wick.root);
+  summitRock.add(wick.root);
   scene.add(ring, candle, gull.root, gull.speck);
   candle.visible = gull.root.visible = gull.speck.visible = false;
 
   let phase = 'arrival';
   let time = 0;
   let releaseOpening;
+  let reachedRocks = false;
   const unregister = [];
   const complete = () => canReturn('fire', progress.read());
   const say = (...lines) => ui.say({ speaker: 'Wick', lines }, signal);
-  const onSummit = ({ x, y, z }) => y === summit.y &&
-    x >= summit.minX && x <= summit.maxX && z >= summit.minZ && z <= summit.maxZ;
+  const onSummit = ({ x, y, z }) => Math.abs(y - summit.y) <= 1e-5 && summit.contains(x, z);
 
   function showReturn() {
     phase = 'complete';
@@ -60,7 +66,7 @@ export function createFireStory({
   function beginClimb() {
     phase = 'climb';
     camera.releaseShot();
-    ui.objective('Climb to the top lantern', perch);
+    ui.objective('Head up the temple stairs to the floating rocks', firstRock.position);
   }
 
   function rescueScene() {
@@ -85,22 +91,18 @@ export function createFireStory({
     return play(async () => {
       await say(descent);
       phase = 'descent';
-      ui.objective('Carry Wick to the festival floor');
+      ui.objective('Carry Wick down to solid ground');
     });
   }
 
   function resolve() {
     phase = 'resolution';
-    setScaredLoop();
     ui.objective('');
     player.setHeld(null);
     scene.add(wick.root);
-    wick.root.position.set(
-      player.position.x + (player.position.x > walkBounds.maxX - 1 ? -0.85 : 0.85),
-      0,
-      player.position.z,
-    );
-    wick.root.position.y = festivalFloorHeight(wick.root.position.x, wick.root.position.z);
+    const { x, y, z } = player.position;
+    const nearby = [x + 0.85, x - 0.85].find(side => Math.abs(floorHeight(side, z) - y) < 0.45);
+    wick.root.position.set(nearby ?? x, nearby === undefined ? y : floorHeight(nearby, z), z);
     wick.root.rotation.set(0, 0, 0);
     wick.root.scale.setScalar(1);
     wick.pose('recovering');
@@ -122,10 +124,10 @@ export function createFireStory({
 
   return {
     enter() {
-      wick.root.position.copy(perch).add(new Vector3(0, 0, -0.32));
+      wick.root.position.copy(lastStep.position).sub(perch);
       wick.pose('proud');
       unregister.push(interactions.register({
-        id: 'carry-wick', point: wick.root.position, radius: 2.1,
+        id: 'carry-wick', point: wickPoint, radius: 2.1,
         label: 'Carry Wick', enabled: () => phase === 'pickup' && onSummit(player.position), run: pickUp,
       }));
       unregister.push(interactions.register({
@@ -136,11 +138,11 @@ export function createFireStory({
       if (complete()) {
         scene.add(wick.root);
         wick.root.position.copy(safeSpawn).add(new Vector3(1.65, 0, 0));
+        wick.root.position.y = floorHeight(wick.root.position.x, wick.root.position.z);
         wick.pose('relieved');
         showReturn();
       } else {
         ring.material.color.setHex(0x9d7a40);
-        summitLantern.position.set(0, -RISE_DISTANCE, -3.5);
       }
     },
     reveal() {
@@ -151,18 +153,21 @@ export function createFireStory({
       time += dt;
       switch (phase) {
         case 'arrival':
-          phase = 'rise';
+          phase = 'last-jump';
           time = 0;
           releaseOpening = controls.acquire('story');
-          shot(perch.clone().add(new Vector3(0, -1.5, -1.5)), -6.2, 3.4, 6.4, 0);
-          audio.play('latern.move');
+          shot(perch.clone().add(new Vector3(0, -0.3, 0)), -5.8, 3.2, 7.2, 0);
           break;
-        case 'rise': {
-          const remaining = 1 - MathUtils.smoothstep(time, 0, RISE_SECONDS);
-          summitLantern.position.set(0, -RISE_DISTANCE * remaining, -3.5 * remaining * remaining);
-          if (time < RISE_SECONDS) break;
+        case 'last-jump': {
+          const jump = MathUtils.clamp((time - 0.28) / LAST_JUMP_SECONDS, 0, 1);
+          wick.root.position.copy(lastStep.position).sub(perch).lerp(WICK_PERCH_OFFSET, jump);
+          wick.root.position.y += Math.sin(jump * Math.PI) * 0.85;
+          wick.root.rotation.y = jump < 1
+            ? Math.atan2(perch.x - lastStep.position.x, wickPoint.z - lastStep.position.z)
+            : 0;
+          if (time < OPENING_SECONDS) break;
           phase = 'intro';
-          shot(wickCloseup, 1.95, 0.35, 3.15);
+          shot(birdShotTarget, ...cameraEye);
           void play(async () => {
             await say(intro);
             phase = 'gull';
@@ -172,17 +177,17 @@ export function createFireStory({
           break;
         }
         case 'gull': {
-          gull.fly(perch, time);
+          gull.fly(wickPoint, time);
           const descentLook = MathUtils.smoothstep(time, 1.05, 2.06);
           const sideLook = MathUtils.lerp(0.9, -0.25, MathUtils.smoothstep(time, 0, 1.05));
           const scared = time > FRIGHT_AT;
           wick.pose(scared ? 'scared' : 'proud', time, sideLook * (1 - descentLook), descentLook);
-          if (scared && previousTime <= FRIGHT_AT) setScaredLoop(wick.root);
+          if (scared && previousTime <= FRIGHT_AT) audio.play('wick.scared', { position: wickPoint });
           const shakeTime = Math.max(0, time - FRIGHT_AT);
-          if (shakeTime > 0 && !reducedMotion.matches) {
+          if (shakeTime > 0 && !reducedMotion?.matches) {
             const strength = 0.14 * (1 - MathUtils.smoothstep(shakeTime, 0, SHAKE_SECONDS));
-            shot(wickCloseup, 1.95 + Math.sin(shakeTime * 63) * strength,
-              0.35 + Math.sin(shakeTime * 87) * strength * 0.55, 3.15, 0);
+            shot(birdShotTarget, birdEyeX + Math.sin(shakeTime * 63) * strength,
+              birdEyeY + Math.sin(shakeTime * 87) * strength * 0.55, birdEyeZ, 0);
           }
           if (time < PASS_SECONDS) break;
           gull.root.visible = gull.speck.visible = false;
@@ -202,11 +207,17 @@ export function createFireStory({
         case 'climb':
         case 'pickup':
           wick.pose('scared', time);
-          if (phase === 'climb' && onSummit(player.position)) rescueScene();
+          if (phase === 'climb') {
+            if (!reachedRocks && player.position.y >= firstRock.position.y) {
+              reachedRocks = true;
+              ui.objective('Climb the floating rocks to Wick', perch);
+            }
+            if (onSummit(player.position)) rescueScene();
+          }
           break;
         case 'descent':
           wick.pose('carried', time);
-          if (player.position.y <= festivalFloorHeight(player.position.x, player.position.z)) resolve();
+          if (player.position.y <= floorHeight(player.position.x, player.position.z) + 1e-5) resolve();
           break;
       }
     },
@@ -214,7 +225,7 @@ export function createFireStory({
       releaseOpening?.();
       for (const remove of unregister) remove();
       camera.releaseShot();
-      if (wick.root.parent !== scene && wick.root.parent !== summitLantern) {
+      if (wick.root.parent !== scene && wick.root.parent !== summitRock) {
         player.setHeld(null);
         scene.add(wick.root);
       }

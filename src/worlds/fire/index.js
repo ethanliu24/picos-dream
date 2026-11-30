@@ -1,83 +1,122 @@
-import { festivalFloorHeight } from './bridge.js';
-import { MathUtils, Vector3 } from 'three';
+import { Scene, Vector3 } from 'three';
 import { disposeScene } from '../../runtime/assets.js';
+import { getGlowTexture } from '../../shared/helpers/assets.js';
+import { createRandom } from '../../shared/helpers/random.js';
+import { createAtmosphere } from './atmosphere.js';
+import { createFires } from './fire.js';
+import { createLava } from './lava.js';
+import { createRockPlatforms } from './platforms.js';
 import { createScenery } from './scenery.js';
+import { FIRE } from './settings.js';
+import { createSky } from './sky.js';
 import { createFireStory } from './story.js';
-import { fireStyle } from './settings.js';
-import { streamCenter, streamFarZ, streamNearZ } from './candle-stream.js';
-import { terrainHeight } from './terrain.js';
+import { createTemple } from './temple.js';
+import { createTerrain, heightAt, isLava } from './terrain.js';
 
-const AUDIO = {
-  music: 'fire.music',
-  ambience: ['fire.ambience.crowd', 'shared.river'],
-  cues: ['seagull.fly', 'seagull.drop', 'latern.move', 'wick.scared', 'shared.obtain'],
-};
-
+const { camera: CAMERA, lighting: { bloom: BLOOM }, places: PLACES } = FIRE;
+const { seeds: RANDOM_SEEDS } = FIRE.effects;
+const { roam: ROAM } = FIRE.terrain;
+const AUDIO = { cues: ['seagull.fly', 'seagull.drop', 'wick.scared', 'shared.obtain'] };
 const WORLD_INFO = {
   world: 'Fire',
-  name: 'Ash Aerie',
-  objective: 'Obtain a fire source',
+  name: 'Amber Chapel',
+  objective: 'Obtain a fire source'
 };
 
-export function createWorld(context) {
-  const { audio, camera, player, ui } = context;
-  const scenery = createScenery();
-  const { scene, platforms, advancePlatforms, walkBounds } = scenery;
-  const safeSpawn = new Vector3(0, 0, 3.6);
-  const riverPosition = new Vector3();
-  const wickPosition = new Vector3();
-  const sound = {
-    ...AUDIO,
-    ambiencePositions: {
-      'shared.river': listener => {
-        const z = MathUtils.clamp(listener.z, streamFarZ, streamNearZ);
-        const x = streamCenter(z);
-        return riverPosition.set(x, terrainHeight(x, z) + fireStyle.river.level, z);
-      },
-    },
-  };
-  const showBanner = () => ui.banner.activate(WORLD_INFO);
-  function setScaredLoop(wickRoot) {
-    if (!wickRoot) {
-      audio.enter(sound);
-      return;
-    }
-    audio.enter({
-      ...sound,
-      ambience: [...sound.ambience, 'wick.scared'],
-      ambiencePositions: {
-        ...sound.ambiencePositions,
-        'wick.scared': () => wickRoot.getWorldPosition(wickPosition),
-      },
-    });
+const walkBounds = {
+  minX: ROAM.x - ROAM.radius,
+  maxX: ROAM.x + ROAM.radius,
+  minZ: ROAM.z - ROAM.radius,
+  maxZ: ROAM.z + ROAM.radius,
+};
+
+function constrainMovement(position, previousX, previousZ) {
+  const { x, z } = position;
+  if (Math.hypot(x - ROAM.x, z - ROAM.z) > ROAM.radius || isLava(x, z, heightAt(x, z))) {
+    position.x = previousX;
+    position.z = previousZ;
   }
-  const story = createFireStory({
-    ...context, ...scenery, summit: platforms.at(-1), safeSpawn, showBanner, setScaredLoop,
-  });
+}
+
+export function createWorld(context) {
+  const { audio, camera, player, renderer, ui, viewCamera } = context;
+  const scene = new Scene();
+  scene.name = 'Amber Chapel';
+
+  const [x, z] = PLACES.spawn;
+  const safeSpawn = new Vector3(x, heightAt(x, z), z);
+  const time = { value: 0 };
+  const entryClipDistance = viewCamera.far;
+  let glowTexture;
+  let atmosphere;
+  let lava;
+  let sky;
+  let temple;
+  let scenery;
+  let story;
+  const surfaces = { floorHeight: heightAt, walkBounds, constrainMovement, safeSpawn };
+  let startedAt;
 
   return {
     scene,
-    bloom: fireStyle.bloom,
-    surfaces: { floorHeight: festivalFloorHeight, platforms, advancePlatforms, walkBounds, safeSpawn },
-    prepare: signal => audio.prepare(sound, signal),
+    bloom: BLOOM,
+    surfaces,
+    async prepare(signal) {
+      signal.throwIfAborted();
+      glowTexture = getGlowTexture();
+      const random = createRandom(RANDOM_SEEDS.effects);
+      atmosphere = createAtmosphere(scene, { time, glowTexture });
+      const { heightMap } = createTerrain(scene, time, renderer.capabilities.getMaxAnisotropy());
+      lava = createLava(scene, { time, heightMap });
+      const fires = createFires(scene, { time, random, glowTexture });
+      sky = createSky(scene, { time, fires, random });
+      temple = createTemple(scene, { time, lava, fires });
+      scenery = createScenery(scene, { time, lava, fires, runes: temple.runes });
+      fires.finish();
+
+      const rocks = createRockPlatforms(scene);
+      surfaces.platforms = rocks.platforms;
+      surfaces.advancePlatforms = rocks.advancePlatforms;
+      story = createFireStory({
+        ...context, ...rocks, scene, safeSpawn, floorHeight: heightAt,
+        showBanner: () => ui.banner.activate(WORLD_INFO),
+      });
+      await audio.prepare(AUDIO, signal);
+    },
     enter() {
       player.root.rotation.set(0, Math.PI, 0);
       player.setPose('idle');
       player.teleport(safeSpawn);
-      camera.resetOrbit({ pitch: 0.18 });
       scene.add(player.root);
-      audio.enter(sound);
+
+      viewCamera.far = CAMERA.far;
+      viewCamera.updateProjectionMatrix();
+      camera.setFloorHeight(heightAt);
+      camera.resetOrbit({ pitch: CAMERA.pitch });
+      audio.enter(AUDIO);
       story.enter();
     },
-    reveal: story.reveal,
-    update: story.update,
-    present: scenery.animate,
+    reveal() { story.reveal(); },
+    update(dt) { story.update(dt); },
+    present(elapsed) {
+      startedAt ??= elapsed;
+      time.value = elapsed - startedAt;
+      temple.animate(time.value);
+      scenery.animate(time.value);
+      sky.update(time.value, viewCamera.position);
+      lava.update(viewCamera.position);
+      atmosphere.update(player.position);
+    },
     exit() {
       story.exit();
       player.root.removeFromParent();
+      camera.setFloorHeight();
+      viewCamera.far = entryClipDistance;
+      viewCamera.updateProjectionMatrix();
     },
     dispose() {
-      disposeScene(scene);
+      disposeScene(scene, new Set([glowTexture]));
+      temple?.runes.dispose();
     },
   };
 }

@@ -1,6 +1,6 @@
-export const intro = "My first festival! Isn't it magnificent?!";
-export const fright = "GAH! I didn't realize the latern can fly this high! I CAN'T GET DOWN!!!";
-export const rescue = 'AHSJFKH! YOU GET ME DOWN. DIGNIFIEDLY. NOW. GAH!!!';
-export const descent = "Are we nearly down? DON'T ANSWER!";
-export const relief = 'Ahhh. Glorious ground!';
-export const gift = "Thank you for helping. This candle is for you, it's a very important thing to us!";
+export const intro = "When wick sees something to climb, ";
+export const fright = "GAH! I climbed THAT high?! I CAN'T GET DOWN!!!";
+export const rescue = 'AHHHH! SOMEBODY HELP ME!!!';
+export const descent = "Are we down yet??? PLEASE!";
+export const relief = "Ahem ahem, I am just testing if you have the ability to climb like me. I wasn't scared or anything.";
+export const gift = "But this candle is for you, it's a very important thing to me!";

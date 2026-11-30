@@ -2,7 +2,7 @@ import {
   BufferAttribute, Color, DataTexture, DataUtils, HalfFloatType, LinearFilter, MathUtils,
   Mesh, MeshStandardMaterial, PlaneGeometry, RedFormat,
 } from 'three';
-import { createPaintTexture } from '../../shared/helpers/assets.js';
+import { createPaintedTexture } from '../../shared/helpers/assets.js';
 import { createRandom, valueNoise } from '../../shared/helpers/random.js';
 import { CAUSTICS_GLSL, exposeWorldPosition } from './shaders.js';
 import { WATER } from './settings.js';
@@ -153,7 +153,7 @@ export function createTerrain(scene, time, anisotropy) {
   const material = new MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.95,
-    map: createPaintTexture({
+    map: createPaintedTexture({
       base: WATER.terrain.paint.base,
       fleck: WATER.terrain.paint.fleck,
       repeat: WATER.terrain.paint.repeat,

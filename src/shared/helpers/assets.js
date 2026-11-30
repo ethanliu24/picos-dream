@@ -1,6 +1,6 @@
 import { AdditiveBlending, CanvasTexture, LatheGeometry, Mesh, MeshStandardMaterial, RepeatWrapping, Sprite, SpriteMaterial, SRGBColorSpace, Vector2 } from "three";
 
-export function createPaintTexture({ base, fleck, repeat = 1, anisotropy = 1, random }) {
+export function createPaintedTexture({ base, fleck, repeat = 1, anisotropy = 1, random }) {
   const size = 512;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;

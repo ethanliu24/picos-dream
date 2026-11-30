@@ -81,7 +81,7 @@ export function createWick() {
   };
 }
 
-export function createSeagull({ onFly, onDrop } = {}) {
+export function createSeagull({ forward, onFly, onDrop }) {
   const root = new Group();
   root.name = 'Seagull';
   const feather = new MeshStandardMaterial({ color: 0xfff8df });
@@ -109,7 +109,7 @@ export function createSeagull({ onFly, onDrop } = {}) {
   return {
     root, speck,
     fly(origin, time) {
-      root.position.copy(origin).add(new Vector3(3.1 - time * 2.8, 1.62, 1.35));
+      root.position.set(origin.x + 3.1 - time * 2.8, origin.y + 1.62, origin.z + forward);
       if (!flyTriggered) {
         flyTriggered = true;
         onFly?.();
@@ -118,7 +118,7 @@ export function createSeagull({ onFly, onDrop } = {}) {
       wings.forEach((wing, i) => { wing.rotation.x = (i === 0 ? -1 : 1) * Math.sin(time * 21) * 0.72; });
       const fall = Math.max(0, time - 0.95);
       speck.visible = fall > 0 && fall < 1.22;
-      speck.position.set(origin.x + 0.44, origin.y + 1.53 - fall * fall * 2.5, origin.z + 1.35);
+      speck.position.set(origin.x + 0.44, origin.y + 1.53 - fall * fall * 2.5, origin.z + forward);
 
       if (speck.visible && !dropTriggered) {
         dropTriggered = true;
