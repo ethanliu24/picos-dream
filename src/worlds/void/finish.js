@@ -85,6 +85,13 @@ export function createFinish(scene, wizard, ctx, keepInside) {
       }
       return false;
     },
+    skipFight() {
+      if (!progress.apply('defeatWizard').changed) return false;
+      wizard.rotation.z = WIZARD_COLLAPSE_ANGLE;
+      ground(wizard.position);
+      showPickup();
+      return true;
+    },
     grade: cinematic.grade,
     gradeCenter: cinematic.gradeCenter,
     start() {

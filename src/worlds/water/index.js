@@ -270,6 +270,11 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
       audio.enter(AUDIO);
       audio.play('shared.campfire', { position: beach.campfirePosition, loop: true });
     },
+    get skipCheckpoint() {
+      return bubbleTime === 1 && shore.barrier.visible && investigation.hasMissingClues
+        ? 'water-exploration' : undefined;
+    },
+    skip: investigation.skipExploration,
     reveal() {
       ui.banner.activate(WORLD_INFO);
     },

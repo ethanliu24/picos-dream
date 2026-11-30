@@ -1,5 +1,5 @@
 import {
-  CircleGeometry, HemisphereLight,
+  CircleGeometry, Group, HemisphereLight,
   Mesh, MeshBasicMaterial, Scene,
   Vector3,
 } from 'three';
@@ -89,9 +89,12 @@ export function createWorld(ctx) {
     });
   }
 
+  const waveScene = new Group();
+  scene.add(waveScene);
+
   function startWave() {
     audio.enter(BATTLE_AUDIO);
-    minions = createMinions(scene, keepInside, shadowMap, camera, audio);
+    minions = createMinions(waveScene, keepInside, shadowMap, camera, audio);
     phase = 'wave';
     ui.objective('Defeat the cubes with the Sword');
     ui.banner.activate(WORLD_INFO);
@@ -105,6 +108,28 @@ export function createWorld(ctx) {
   }
 
   return {
+    get skipCheckpoint() {
+      if (phase === 'wave') return 'void-minions';
+      if (phase === 'boss') return 'void-boss';
+    },
+    skip(checkpointId) {
+      if (checkpointId === 'void-minions') {
+        waveScene.visible = false;
+        player.stopMotion();
+        phase = 'settling';
+        elapsed = 0;
+        ui.objective(null);
+        return true;
+      }
+      if (!finish.skipFight()) return false;
+      boss.finish();
+      player.stopMotion();
+      camera.clearShake();
+      ui.bossHealth(null);
+      audio.enter(AUDIO);
+      phase = 'finisher';
+      return true;
+    },
     scene,
     bloom: VOID.bloom,
     postProcess: { pass: postProcess, encodesOutput: true },
@@ -165,7 +190,7 @@ export function createWorld(ctx) {
         ui.objective(null);
         elapsed = 0;
       } else if (phase === 'settling') {
-        minions.update(dt, player);
+        if (waveScene.visible) minions.update(dt, player);
         if (elapsed < 0.65) return;
         phase = 'reaction';
         say(VOID_AFTER_MINIONS, startBoss);

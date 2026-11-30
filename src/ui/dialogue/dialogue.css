@@ -1,4 +1,5 @@
 .dream-dialogue {
+  max-width: 65vw;
   border-radius: 0.4rem;
   box-sizing: border-box;
   overflow: auto;
@@ -9,6 +10,7 @@
   box-shadow: inset 0 0 0 3px rgb(255 243 220 / 5%);
   outline: 2px solid var(--hud-gold);
   outline-offset: 2px;
+  overflow-y: hidden;
 }
 
 .dream-dialogue p {
@@ -20,6 +22,12 @@
   color: var(--hud-gold);
   font-weight: 650;
   font-size: 1rem;
+  line-height: 1.2;
+}
+
+.dream-dialogue [data-line] {
+  margin-top: -0.35rem;
+  font-size: 0.8rem;
 }
 
 .dream-dialogue [data-unrevealed] {
@@ -41,7 +49,7 @@
   background: none;
   margin-top: 1rem;
   margin-bottom: -2rem;
-  font-size: 0.8rem;
+  font-size: 0.68rem;
 }
 
 .dream-dialogue [data-continue]:hover {

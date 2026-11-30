@@ -193,8 +193,19 @@ export function createWorldHost({
     return attempt?.ready ? attempt.world : active?.world;
   }
 
+  function currentSkipCheckpoint() {
+    if (disposed || !active || attempt || failure) return;
+    if (controls.mode === 'explore' || controls.mode === 'puzzle') return active.world.skipCheckpoint;
+  }
+
   return {
     request,
+    get canSkip() { return currentSkipCheckpoint() !== undefined; },
+    skip(checkpointId) {
+      const available = currentSkipCheckpoint();
+      if (available === undefined || (checkpointId !== undefined && checkpointId !== available)) return false;
+      return active.world.skip(available);
+    },
     get activeWorld() { return active?.entry.id ?? null; },
     get scene() { return visibleWorld()?.scene ?? null; },
     get bloom() { return visibleWorld()?.bloom; },

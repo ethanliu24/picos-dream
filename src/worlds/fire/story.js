@@ -15,7 +15,7 @@ const SHAKE_SECONDS = 0.38;
 const WICK_PERCH_OFFSET = new Vector3(0, 0, -0.32);
 
 export function createFireStory({
-  scene, summit, summitRock, firstRock, lastStep, safeSpawn, floorHeight,
+  scene, platforms, summit, summitRock, firstRock, lastStep, safeSpawn, floorHeight,
   camera, player, ui, controls, interactions, progress, travel, audio, signal, showBanner,
 }) {
   const perch = summitRock.position.clone();
@@ -38,10 +38,12 @@ export function createFireStory({
   let time = 0;
   let releaseOpening;
   let reachedRocks = false;
+  let skipDescent = false;
   const unregister = [];
   const complete = () => canReturn('fire', progress.read());
   const say = (...lines) => ui.say({ speaker: 'Wick', lines }, signal);
-  const onSummit = ({ x, y, z }) => Math.abs(y - summit.y) <= 1e-5 && summit.contains(x, z);
+  const onPlatform = ({ x, y, z }, platform) =>
+    Math.abs(y - platform.y) <= 1e-5 && platform.contains(x, z);
 
   function showReturn() {
     phase = 'complete';
@@ -88,7 +90,12 @@ export function createFireStory({
     return play(async () => {
       await say(descent);
       phase = 'descent';
-      ui.objective('Carry Wick down to solid ground');
+      if (skipDescent) {
+        player.teleport(safeSpawn);
+        resolve();
+      } else {
+        ui.objective('Carry Wick down to solid ground');
+      }
     });
   }
 
@@ -120,12 +127,28 @@ export function createFireStory({
   }
 
   return {
+    get skipCheckpoint() {
+      return reachedRocks && (phase === 'climb' || phase === 'descent') ? 'fire-parkour' : undefined;
+    },
+    skip(checkpointId) {
+      if (checkpointId !== 'fire-parkour') return false;
+      if (phase === 'climb') {
+        skipDescent = true;
+        player.teleport(new Vector3(perch.x, summit.y, perch.z));
+        rescueScene();
+        return true;
+      }
+      if (phase !== 'descent') return false;
+      player.teleport(safeSpawn);
+      resolve();
+      return true;
+    },
     enter() {
       wick.root.position.copy(lastStep.position).sub(perch);
       wick.pose('proud');
       unregister.push(interactions.register({
         id: 'carry-wick', point: wickPoint, radius: 2.1,
-        label: 'Carry Wick', enabled: () => phase === 'pickup' && onSummit(player.position), run: pickUp,
+        label: 'Carry Wick', enabled: () => phase === 'pickup' && onPlatform(player.position, summit), run: pickUp,
       }));
       unregister.push(interactions.register({
         id: 'return', point: safeSpawn, label: 'Return to the Overworld',
@@ -205,11 +228,11 @@ export function createFireStory({
         case 'pickup':
           wick.pose('scared', time);
           if (phase === 'climb') {
-            if (!reachedRocks && player.position.y >= firstRock.position.y) {
+            if (!reachedRocks && platforms.some(platform => onPlatform(player.position, platform))) {
               reachedRocks = true;
               ui.objective('Climb the floating rocks to Wick', perch);
             }
-            if (onSummit(player.position)) rescueScene();
+            if (onPlatform(player.position, summit)) rescueScene();
           }
           break;
         case 'descent':

@@ -35,10 +35,12 @@ export function createGame({ mount, registry = createWorldRegistry(), initialPro
   const status = shell.querySelector('[data-status]');
   const stage = shell.querySelector('.dreamweek-stage');
   const canvas = stage.querySelector('canvas');
+  const skipButton = stage.querySelector('[data-skip]');
   let disposeSession;
   let loop;
   let disposed = false;
   let wake;
+  let skipChallenge;
 
   if (liveTitle) {
     shell.classList.add('has-live-title', 'is-title');
@@ -150,9 +152,35 @@ export function createGame({ mount, registry = createWorldRegistry(), initialPro
       },
     });
 
+    function updateSkipButton() {
+      skipButton.disabled = !host.canSkip;
+    }
+
+    function skipFromInput() {
+      if (!host.skip()) return false;
+      updateSkipButton();
+      if (!canvas.inert) canvas.focus({ preventScroll: true });
+      return true;
+    }
+
+    function onSkipClick(event) {
+      if (event.target.closest('[data-skip]')) skipFromInput();
+    }
+
+    function onSkipKey(event) {
+      if (event.key.toLowerCase() !== 'l' || event.repeat || event.isComposing ||
+          event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+      if (event.target !== document.body && !stage.contains(event.target)) return;
+      if (skipFromInput()) event.preventDefault();
+    }
+
+    stage.addEventListener('click', onSkipClick);
+    document.addEventListener('keydown', onSkipKey);
+    skipChallenge = host.skip;
     loop = createLoop({
       update: host.update,
       render(elapsed, dt) {
+        updateSkipButton();
         camera.update(dt);
         if (titleScenery) {
           const time = reducedMotion.matches ? 0 : elapsed;
@@ -214,6 +242,8 @@ export function createGame({ mount, registry = createWorldRegistry(), initialPro
     disposeSession = () => {
       disposeTitleScenery();
       soundButton.removeEventListener('click', enableSound);
+      stage.removeEventListener('click', onSkipClick);
+      document.removeEventListener('keydown', onSkipKey);
       loop.dispose();
       host.dispose();
       ui.dispose();
@@ -263,8 +293,11 @@ export function createGame({ mount, registry = createWorldRegistry(), initialPro
   mount.replaceChildren(shell);
   if (liveTitle) boot();
 
-  return {
+  const game = {
     start,
+    skip(checkpointId) {
+      return !disposed && (skipChallenge?.(checkpointId) ?? false);
+    },
     pause() { loop?.pause(); },
     resume() { loop?.resume(); },
     dispose() {
@@ -273,6 +306,9 @@ export function createGame({ mount, registry = createWorldRegistry(), initialPro
       startButton.removeEventListener('click', start);
       disposeSession?.();
       shell.remove();
+      if (import.meta.env.DEV && window.dreamweek === game) delete window.dreamweek;
     },
   };
+  if (import.meta.env.DEV) window.dreamweek = game;
+  return game;
 }
