@@ -5,7 +5,7 @@ import {
 } from 'three';
 import { createCameraRig } from '../player/camera.js';
 import { createInteractions } from '../player/interactions.js';
-import { createGuidance } from '../ui/guidance/guidance.js';
+import { createHud } from '../ui/hud/hud.js';
 import { createPlayer } from '../player/controller.js';
 import { disposeScene } from '../runtime/assets.js';
 import { createControls } from '../runtime/controls.js';
@@ -135,7 +135,7 @@ export function createTraversalPreview({ mount }) {
   const controls = createControls(input);
   let equipped = false;
   const interactions = createInteractions();
-  const guidance = createGuidance({ mount: fixture.querySelector('[data-course]'), canvas });
+  const ui = createHud({ mount: fixture.querySelector('[data-course]'), canvas, controls });
   const props = [
     { id: 'amber', label: 'Amber crystal', x: 2.5, color: 0xef9b45, presses: 0 },
     { id: 'blue', label: 'Blue crystal', x: 3.7, color: 0x62c7e8, presses: 0 },
@@ -233,9 +233,9 @@ export function createTraversalPreview({ mount }) {
       display.render(scene);
 
       const exploring = controls.mode === 'explore';
-      guidance.prompt(exploring ? selected?.label : null);
-      guidance.objective(exploring && !selected ? 'Approach the crystals' : null, objectivePoint);
-      guidance.update(display.camera);
+      ui.prompt(exploring ? selected?.label : null);
+      ui.objective(exploring && !selected ? 'Approach the crystals' : null, objectivePoint);
+      ui.update(display.camera);
 
       const { swingId, active } = player.strikeWindow();
       const text = `X ${x.toFixed(2)} · Y ${y.toFixed(2)} · Z ${z.toFixed(2)} · Swings ${swingId} · Strike window ${active ? 'active' : 'closed'}`;
@@ -256,7 +256,7 @@ export function createTraversalPreview({ mount }) {
       shotButton.removeEventListener('click', toggleShot);
       spawnButton.removeEventListener('click', returnToStart);
       unregister.forEach(remove => remove());
-      guidance.dispose();
+      ui.dispose();
       player.dispose();
       scene.add(sword);
       disposeScene(scene);

@@ -1,9 +1,5 @@
 .dream-iris {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
   background: #000;
-  pointer-events: auto;
 }
 
 .dream-iris.is-moving {
@@ -11,12 +7,8 @@
 }
 
 .dream-load-error {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
   place-content: center;
   text-align: center;
-  pointer-events: auto;
 }
 
 .dream-load-error:not([hidden]) {

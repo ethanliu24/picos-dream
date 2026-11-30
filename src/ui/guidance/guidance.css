@@ -1,19 +1,5 @@
-/* Main overlay container */
-.game-overlay {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    overflow: hidden;
-    font-size: 1rem;
-    color: var(--text-dark);
-}
-
 /* Objective text */
-.game-overlay [data-objective] {
-    position: absolute;
-    top: 0;
-    right: 0;
-    margin: 1rem;
+.overlay-glass[data-objective] {
     min-height: 40px;
     box-sizing: border-box;
     padding: 0 0.65rem;
@@ -26,10 +12,10 @@
 
     text-align: center;
     border-radius: 999px;
-    max-width: calc(100% - 2rem);
 }
 
-.game-overlay [data-objective-text] {
+[data-objective-text] {
+    min-width: 0;
     transform: translateY(0.05rem);
 }
 
@@ -45,24 +31,18 @@
 }
 
 /* Interaction prompt */
-.game-overlay [data-prompt] {
-    position: absolute;
-    bottom: 12%;
-    left: 50%;
-    transform: translateX(-50%);
-
+[data-prompt] {
     display: flex;
     align-items: center;
     gap: 0.65rem;
 
-    margin: 0;
     padding: 0.3rem 0.5rem;
 
     text-align: center;
 }
 
 /* Keyboard indicator */
-.game-overlay [data-prompt] kbd {
+[data-prompt] kbd {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -83,24 +63,19 @@
 }
 
 /* Direction arrow */
-.game-overlay [data-arrow] {
-    position: absolute;
+[data-arrow] {
     color: #f3cb82;
     font-size: 1.6rem;
     line-height: 1;
     text-shadow: 0 1px 4px #17243b;
 }
 
-.game-overlay [data-boss-health] {
-    position: absolute;
-    top: max(0.45rem, env(safe-area-inset-top));
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(29rem, calc(100% - 7rem));
+[data-boss-health] {
     display: grid;
     justify-items: center;
     gap: 0.28rem;
-    color: #f8ebff;
+    padding: 0.1rem 0.62rem;
+    color: #ffe6b4;
     text-shadow: 0 1px 4px #14091f, 0 0 8px #14091f;
 }
 
@@ -161,15 +136,3 @@
 .boss-meter progress::-webkit-progress-bar { background: #22132f; }
 .boss-meter progress::-webkit-progress-value { background: var(--health-fill); }
 .boss-meter progress::-moz-progress-bar { background: var(--health-fill); }
-
-[data-boss-health] {
-    margin-top: 0.22rem;
-    padding: 0.1rem 0.62rem;
-    border: none;
-    color: #ffe6b4;
-}
-
-/* Respect hidden state */
-.game-overlay [hidden] {
-    display: none !important;
-}

@@ -1,9 +1,5 @@
-.banner-overlay {
-  color: var(--text-light);
-  position: absolute;
-  top: 0;
-  left: 0;
-  margin: 1rem;
+.world-title,
+.world-banner {
   color: var(--text-light);
   text-shadow: 0 1px 10px rgba(8, 60, 110, 0.55);
   font-weight: 300;
@@ -11,13 +7,12 @@
   text-transform: uppercase;
 }
 
-.banner-overlay.hidden, .banner-overlay .hidden {
+.world-banner.hidden {
   opacity: 0;
 }
 
 .world-title {
   display: flex;
-  width: fit-content;
   flex-direction: column;
   justify-content: center;
   align-items: start;
@@ -32,15 +27,10 @@
 }
 
 .world-banner {
-  position: fixed;
-  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0rem;
   text-align: center;
-  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {

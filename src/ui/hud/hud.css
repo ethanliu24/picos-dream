@@ -1,6 +1,9 @@
 .dream-hud,
 .dream-hud-content,
-.dream-plate {
+.dream-plate,
+.dream-plate-blackout,
+.dream-ending,
+[data-hud-transition] > :is(.dream-iris, .dream-load-error) {
   position: absolute;
   inset: 0;
 }
@@ -14,6 +17,87 @@
 
 .dream-hud [hidden] {
   display: none !important;
+}
+
+.dream-hud-content {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: max-content;
+  gap: 0.75rem;
+  padding-inline: 1rem;
+}
+
+.dream-hud-content:has(> [data-hud-guidance]:not([hidden]) > [data-boss-health]:not([hidden])) {
+  grid-template-columns: minmax(0, 1fr) min(29rem, 45%) minmax(0, 1fr);
+}
+
+.dream-hud-content > :is([data-hud-guidance], [data-hud-banner], [data-hud-dialogue]),
+.dream-hud > [data-hud-transition] {
+  display: contents;
+}
+
+[data-hud-banner] > .world-title {
+  grid-area: 1 / 1;
+  justify-self: start;
+  margin-top: 1rem;
+  overflow-wrap: anywhere;
+}
+
+[data-hud-guidance] > [data-boss-health] {
+  grid-area: 1 / 2;
+  align-self: start;
+  margin-top: calc(max(0.45rem, env(safe-area-inset-top)) + 0.22rem);
+}
+
+[data-hud-guidance] > [data-objective] {
+  grid-area: 1 / -2 / 2 / -1;
+  place-self: start end;
+  max-width: 100%;
+  margin: 1rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+[data-hud-guidance] > [data-prompt] {
+  position: absolute;
+  bottom: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+}
+
+[data-hud-guidance] > [data-arrow] {
+  position: absolute;
+  transform: translate(-50%, -50%) rotate(var(--arrow-angle));
+}
+
+[data-hud-banner] > .world-banner {
+  position: absolute;
+  inset: 0;
+  place-content: center;
+}
+
+[data-hud-dialogue] > .dream-dialogue {
+  position: absolute;
+  inset: auto 0.75rem 0.75rem;
+  max-width: 48rem;
+  max-height: calc(100% - 1.5rem);
+  margin-inline: auto;
+  z-index: 2;
+  pointer-events: auto;
+}
+
+.dream-plate-blackout,
+.dream-ending,
+[data-hud-transition] > .dream-iris {
+  z-index: 3;
+}
+
+[data-hud-transition] > .dream-load-error {
+  z-index: 4;
+}
+
+[data-hud-transition] > :is(.dream-iris, .dream-load-error) {
+  pointer-events: auto;
 }
 
 .dream-plate {
@@ -47,21 +131,15 @@
   outline-offset: 2px;
 }
 
-.dream-hud-content:has(> .dream-plate:not([hidden])) .game-overlay {
+.dream-hud-content:has(> .dream-plate:not([hidden])) > [data-hud-guidance] {
   display: none;
 }
 
 .dream-plate-blackout {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
   background: #000;
 }
 
 .dream-ending {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
   display: grid;
   place-content: center;
   justify-items: center;

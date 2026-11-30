@@ -1,15 +1,8 @@
 .dream-dialogue {
-  position: absolute;
   border-radius: 0.4rem;
-  z-index: 2;
-  inset: auto 0.75rem 0.75rem;
   box-sizing: border-box;
-  max-width: 48rem;
-  max-height: calc(100% - 1.5rem);
   overflow: auto;
-  margin-inline: auto;
   padding: clamp(0.75rem, 2.5vw, 1.25rem);
-  pointer-events: auto;
   font-size: 0.85rem;
   overflow-wrap: anywhere;
   color: var(--text-light);
