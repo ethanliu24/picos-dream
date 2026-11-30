@@ -11,6 +11,10 @@ import overworldMusic from '../assets/overworld/audio/music.mp3?url';
 import overworldWind from '../assets/overworld/audio/wind.mp3?url';
 import overworldGrass from '../assets/overworld/audio/grass.mp3?url';
 import overworldSleep from '../assets/overworld/audio/sleep.mp3?url';
+import overworldChimes from '../assets/overworld/audio/chimes.mp3?url';
+import overworldFountain from '../assets/overworld/audio/fountain.mp3?url';
+import overworldSoup from '../assets/overworld/audio/soup.mp3?url';
+import overworldSoupStir from '../assets/overworld/audio/soup-stir.mp3?url';
 
 // fire
 import fireMusic from '../assets/fire/audio/music.mp3?url';
@@ -84,7 +88,10 @@ const overworldManifest = {
   'overworld.music': { category: 'music', volume: 1.4, file: overworldMusic },
   'overworld.ambience.wind': { category: 'ambience', volume: 2.2, file: overworldWind },
   'overworld.ambience.grass': { category: 'ambience', volume: 1.5, file: overworldGrass },
-  'overworld.ambience.fountain': { category: 'ambience', volume: 0.72, file: river },
+  'overworld.ambience.fountain': { category: 'effects', volume: 0.72, file: overworldFountain },
+  'overworld.chimes': { category: 'effects', file: overworldChimes },
+  'soup.boil': { category: 'effects', file: overworldSoup },
+  'soup.stir': { category: 'effects', volume: 1.89, file: overworldSoupStir },
   'hammock.sleep': { category: 'effects', file: overworldSleep },
 };
 
@@ -118,7 +125,7 @@ const waterManifest = {
   'water.ambience.surf-board': { category: 'ambience', file: surfBoard },
   'faucet.fill': { category: 'effects', file: faucetFill },
   'clam.bubble': { category: 'effects', file: clamBubble },
-  'teal.whistle': { category: 'effects', file: tealWhistle },
+  'teal.whistle': { category: 'effects', volume: 2, file: tealWhistle },
   'teal.heartbeat': { category: 'effects', volume: 1.7, file: tealHeartbeat },
   'teal.exposed': { category: 'effects', volume: 1.3, file: tealExposed },
 }

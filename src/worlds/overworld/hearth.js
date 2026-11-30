@@ -8,6 +8,9 @@ import { flameGeometry } from '../../shared/props/flame.js';
 import { createSword } from '../../shared/props/sword.js';
 import { nextStationAction } from '../../state/progress.js';
 
+const STIR_SECONDS = 1.36;
+const STIR_TURNS = 2;
+
 const LABELS = {
   placePot: 'Place the Filled Pot',
   placeWood: 'Place the Firewood',
@@ -26,8 +29,9 @@ function mesh(parent, geometry, color, x, y, z, options) {
   return object;
 }
 
-export function createHearthStation({ scene, hearth, progress, interactions, controls, floorHeight }) {
+export function createHearthStation({ scene, hearth, progress, interactions, controls, floorHeight, audio }) {
   const point = hearth.position;
+  const soupPosition = point.clone().add(new Vector3(0, 0.9, 0));
   const wizardPoint = new Vector3(point.x + 2.3, 0, point.z - 0.35);
   wizardPoint.y = floorHeight(wizardPoint.x, wizardPoint.z);
   const wizard = createWizard();
@@ -125,8 +129,9 @@ export function createHearthStation({ scene, hearth, progress, interactions, con
   function label() { return LABELS[action]; }
 
   return {
-    target, label,
+    target, label, soupPosition,
     isLit: () => fire.visible,
+    isBubbling: () => bubbles.visible,
     enter() {
       sync(progress.read());
       return interactions.register({
@@ -135,7 +140,9 @@ export function createHearthStation({ scene, hearth, progress, interactions, con
         run() {
           const result = progress.apply(action);
           if (!result.changed) return;
-          remaining = 0.45;
+          const stirring = action === 'stir';
+          remaining = stirring ? STIR_SECONDS : 0.45;
+          if (stirring) audio.play('soup.stir', { position: soupPosition });
           sync(result.snapshot);
         },
       });
@@ -175,8 +182,12 @@ export function createHearthStation({ scene, hearth, progress, interactions, con
       moon.root.position.set(0.12, surface + 0.12, 0);
       if (sun.root.visible) sun.animate(time);
       if (moon.root.visible) moon.animate(time + 0.9);
-      sword.position.set(Math.cos(time * 12) * 0.16, surface + 0.30, Math.sin(time * 12) * 0.16);
-      sword.rotation.set(Math.PI + 0.34, -time * 12, 0.24);
+      if (sword.visible) {
+        const angle = (1 - remaining / STIR_SECONDS) * STIR_TURNS * 2 * Math.PI;
+        const radius = Math.min(0.16, pot.radius * 0.55);
+        sword.position.set(Math.cos(angle) * radius, surface + 0.47, Math.sin(angle) * radius);
+        sword.rotation.set(Math.PI + 0.12, -angle, 0, 'YXZ');
+      }
     },
     exit() { releaseEnding?.(); },
   };

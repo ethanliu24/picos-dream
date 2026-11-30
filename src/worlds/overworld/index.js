@@ -10,7 +10,9 @@ const LOWER_SECONDS = 0.48;
 const SLEEP_SECONDS = 0.75;
 const WAKE_PITCH = 0.19;
 const FOUNTAIN_LOOP = 'overworld.ambience.fountain';
+const CHIMES_LOOP = 'overworld.chimes';
 const CAMPFIRE_LOOP = 'shared.campfire';
+const SOUP_LOOP = 'soup.boil';
 
 function keepOutsideCottage(position, bounds) {
   const { min, max } = bounds;
@@ -49,7 +51,7 @@ export function createWorld({ audio, camera, controls, interactions, player, pro
     ui, controls, progress, signal,
     showBanner: () => ui.banner.activate(WORLD_INFO),
   });
-  const station = createHearthStation({ scene, hearth, progress, interactions, controls, floorHeight });
+  const station = createHearthStation({ scene, hearth, progress, interactions, controls, floorHeight, audio });
   const cottageFootprint = cottageBounds.clone().expandByScalar(0.22);
   const bed = hammock.point.clone().add(new Vector3(0.33, 0.87, 0));
   let unregisterHammock;
@@ -57,21 +59,29 @@ export function createWorld({ audio, camera, controls, interactions, player, pro
   let sleep;
   let objective;
   let fireWasLit;
+  let soupWasBubbling;
   const audioProfile = {
     music: 'overworld.music',
-    ambience: ['overworld.ambience.wind', 'overworld.ambience.grass', FOUNTAIN_LOOP],
+    ambience: ['overworld.ambience.wind', 'overworld.ambience.grass', FOUNTAIN_LOOP, CHIMES_LOOP],
     ambiencePositions: {
       [FOUNTAIN_LOOP]: () => fountain.emitter,
+      [CHIMES_LOOP]: () => chimes.emitter,
       [CAMPFIRE_LOOP]: () => hearth.position,
+      [SOUP_LOOP]: () => station.soupPosition,
     },
-    cues: ['hammock.sleep', CAMPFIRE_LOOP],
+    cues: ['hammock.sleep', CAMPFIRE_LOOP, SOUP_LOOP, 'soup.stir'],
   };
 
   function syncSound() {
     const lit = station.isLit();
-    if (lit === fireWasLit) return;
+    const bubbling = station.isBubbling();
+    if (lit === fireWasLit && bubbling === soupWasBubbling) return;
     fireWasLit = lit;
-    audio.enter(lit ? { ...audioProfile, ambience: [...audioProfile.ambience, CAMPFIRE_LOOP] } : audioProfile);
+    soupWasBubbling = bubbling;
+    const ambience = [...audioProfile.ambience];
+    if (lit) ambience.push(CAMPFIRE_LOOP);
+    if (bubbling) ambience.push(SOUP_LOOP);
+    audio.enter({ ...audioProfile, ambience });
   }
 
   function refreshObjective() {
