@@ -37,6 +37,12 @@
   .world-banner-announcement {
     transition: opacity 1000ms ease-out;
   }
+
+  @starting-style {
+    .world-banner-announcement {
+      opacity: 0;
+    }
+  }
 }
 
 .world-banner [data-world-name] {
