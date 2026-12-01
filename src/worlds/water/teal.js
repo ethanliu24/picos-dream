@@ -1,6 +1,8 @@
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, SphereGeometry, TorusGeometry } from 'three';
 import { WATER } from './settings.js';
 
+export const TEAL_LABEL = 'Teal'
+
 export function createTeal() {
   const ivory = new MeshStandardMaterial({ color: WATER.shore.palette.ivory });
   const dark = new MeshStandardMaterial({ color: WATER.shore.palette.dark });

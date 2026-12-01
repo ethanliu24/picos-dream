@@ -1,5 +1,11 @@
+import { SPIRIT_LABEL } from "../../player/spirit";
+import { TEAL_LABEL } from "./teal";
+
+const CRAB_LABEL = 'Crab Witness';
+const JELLYFISH_LABEL = 'Jellyfish Witness';
+
 export const LOCKDOWN = {
-  speaker: 'Teal',
+  speaker: TEAL_LABEL,
   lines: [
     'ATTENSSION! Someone has PEED in the ocean!',
     'Beach is CLOSED until we find the little jerk that did it!',
@@ -7,7 +13,7 @@ export const LOCKDOWN = {
 };
 
 export const SPIRIT_LOCKDOWN_RESPONSE = {
-  speaker: 'Spirit',
+  speaker: SPIRIT_LABEL,
   lines: [
     'Oh no! I need to get out of here...',
     'I should go in the ocean to interview others to find out who, but I don\'t want to swim in piss.',
@@ -16,22 +22,22 @@ export const SPIRIT_LOCKDOWN_RESPONSE = {
 };
 
 export const PRE_LOCKDOWN_SHORE = {
-  speaker: 'Spirit',
+  speaker: SPIRIT_LABEL,
   lines: ["The ocean is dangerous, I don't want to get wet."],
 };
 
 export const NO_BUBBLE = {
-  speaker: 'Spirit',
+  speaker: SPIRIT_LABEL,
   lines: ["Someone peed in it, I probably shouldn't go in like this."],
 };
 
 export const CRAB = {
-  speaker: 'Crab',
+  speaker: CRAB_LABEL,
   lines: ['I saw someone swim out wearing a whistle!'],
 };
 
 export const JELLYFISH = {
-  speaker: 'Jellyfish Witness',
+  speaker: JELLYFISH_LABEL,
   lines: [
     'I saw someone sneak back to the lifeguard stand.',
     'Round little figure. Big sunglasses.',

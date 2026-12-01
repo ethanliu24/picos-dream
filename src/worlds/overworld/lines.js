@@ -1,5 +1,9 @@
+import { WIZARD_LABEL } from '../../shared/actors/wizard.js'
+
+const NARRAOTR_LABEL = 'Narrator';
+
 export const intro = {
-  speaker: 'Narrator',
+  speaker: NARRAOTR_LABEL,
   narration: true,
   lines: [
     'Beyond the sky lies a multiverse of interconnected worlds reachable in dreams.',
@@ -28,9 +32,9 @@ export const wakeLines = {
 };
 
 export const ending = [
-  { speaker: 'Grand Wizard', lines: ["NOOO! MONDAY'S BACK!"] },
-  { speaker: 'Grand Wizard', lines: ["NOW I HAVE TO GO BACK TO WORK!"] },
-  { speaker: 'Grand Wizard', lines: ["I HAVE CHRONIC KNEE PAIN!"] },
-  { speaker: 'Narrator', narration: true, lines: ['Surely, nobody cares about the wizard\'s knee.'] },
-  { speaker: 'Narrator', narration: true, lines: ['Well... at least the week is whole again.'] },
+  { speaker: WIZARD_LABEL, lines: ["NOOO! MONDAY'S BACK!"] },
+  { speaker: WIZARD_LABEL, lines: ["NOW I HAVE TO GO BACK TO WORK!"] },
+  { speaker: WIZARD_LABEL, lines: ["I HAVE CHRONIC KNEE PAIN!"] },
+  { speaker: NARRAOTR_LABEL, narration: true, lines: ['Surely, nobody cares about the wizard\'s knee.'] },
+  { speaker: NARRAOTR_LABEL, narration: true, lines: ['Well... at least the week is whole again.'] },
 ];

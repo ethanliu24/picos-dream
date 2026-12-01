@@ -5,7 +5,7 @@ import { descent, fright, gift, intro, relief, rescue } from './lines.js';
 import { createCandle } from '../../shared/props/candle.js';
 import { FIRE } from './settings.js';
 import { createRavenFlyby } from './ravens.js';
-import { createWick } from './wick.js';
+import { createWick, WICK_LABEL } from './wick.js';
 
 const OPENING_SECONDS = 1.8;
 const LAST_JUMP_SECONDS = 0.8;
@@ -41,7 +41,7 @@ export function createFireStory({
   let skipDescent = false;
   const unregister = [];
   const complete = () => canReturn('fire', progress.read());
-  const say = (...lines) => ui.say({ speaker: 'Wick', lines }, signal);
+  const say = (...lines) => ui.say({ speaker: WICK_LABEL, lines }, signal);
   const onPlatform = ({ x, y, z }, platform) =>
     Math.abs(y - platform.y) <= 1e-5 && platform.contains(x, z);
 

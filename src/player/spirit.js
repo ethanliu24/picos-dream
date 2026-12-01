@@ -20,6 +20,7 @@ const STYLE = {
 };
 const CYCLE = 2.4;
 const TAU = 2 * Math.PI;
+export const SPIRIT_LABEL = 'Pico'
 
 export function createSpirit() {
   const model = new Group();

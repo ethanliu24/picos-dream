@@ -4,7 +4,7 @@ import {
   Vector3,
 } from 'three';
 import { disposeScene } from '../../runtime/assets.js';
-import { createWizard } from '../../shared/actors/wizard.js';
+import { createWizard, WIZARD_LABEL } from '../../shared/actors/wizard.js';
 import { addArena, createShadowMap } from './arena.js';
 import { createBoss } from './boss.js';
 import { createFinish } from './finish.js';
@@ -82,7 +82,7 @@ export function createWorld(ctx) {
   let unregisterFinisher;
 
   function say(lines, done) {
-    void ui.say({ speaker: 'Grand Wizard', lines }, signal).then(() => {
+    void ui.say({ speaker: WIZARD_LABEL, lines }, signal).then(() => {
       if (!signal.aborted) done();
     }).catch(error => {
       if (!signal.aborted) console.error('Void dialogue failed', error);

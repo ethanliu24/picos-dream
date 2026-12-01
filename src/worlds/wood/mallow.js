@@ -5,6 +5,8 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ringSurface, TAU, woodyCurve } from './forms.js';
 
+export const MALLOW_LABEL = 'Mallow'
+
 // Bake the little markings into their moving part so freckles, catchlights and
 // embroidery follow the neck or shoulder and cost a single draw per joint.
 function addPaintedParts(parent, material, build) {

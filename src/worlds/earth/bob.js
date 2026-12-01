@@ -3,6 +3,8 @@ import {
   Sprite, SpriteMaterial, SRGBColorSpace, Vector2,
 } from 'three';
 
+export const BOB_LABEL = 'Bob'
+
 export function createBob() {
   const root = new Group();
   root.name = 'Bob';

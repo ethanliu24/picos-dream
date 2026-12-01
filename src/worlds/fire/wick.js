@@ -1,5 +1,7 @@
 import { Group, Mesh, MeshStandardMaterial, SphereGeometry } from 'three';
 
+export const WICK_LABEL = 'Wick'
+
 export function createWick() {
   const root = new Group();
   root.name = 'Wick';

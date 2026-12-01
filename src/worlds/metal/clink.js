@@ -1,5 +1,7 @@
 import { CatmullRomCurve3, TubeGeometry, Vector3, Group, Mesh, MeshStandardMaterial, SphereGeometry } from 'three';
 
+export const CLINK_LABEL = 'Clink'
+
 export function createClink() {
   const root = new Group();
   root.name = 'Clink';

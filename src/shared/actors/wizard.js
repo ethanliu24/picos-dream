@@ -1,5 +1,7 @@
 import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, Mesh, MeshStandardMaterial, SphereGeometry } from 'three';
 
+export const WIZARD_LABEL = 'Grand Wizard'
+
 function mesh(parent, geometry, color, x, y, z, options) {
   const object = new Mesh(geometry, new MeshStandardMaterial({ color, ...options }));
   object.position.set(x, y, z);

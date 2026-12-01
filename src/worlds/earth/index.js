@@ -3,11 +3,12 @@ import { dressBasin } from './scenery.js';
 import { disposeScene } from '../../runtime/assets.js';
 import { canReturn } from '../../state/progress.js';
 import { createReturnRing } from '../../shared/props/return-ring.js';
-import { createBob, createReaction } from './bob.js';
+import { BOB_LABEL, createBob, createReaction } from './bob.js';
 import { createPotStory } from './story.js';
 import { createWheel } from './wheel.js';
 import { EARTH } from './settings.js';
 import { heightAt } from './terrain.js';
+import { SPIRIT_LABEL } from '../../player/spirit.js'
 
 const ARRIVAL = new Vector3(0, 0, 4.8);
 
@@ -56,8 +57,8 @@ export function createWorld({ canvas, player, camera, controls, interactions, ui
     const release = controls.acquire('story');
     void (async () => {
       try {
-        await ui.say({ speaker: 'Bob', lines: ['Hiii my name is Bob, nice to meet you :)'] }, signal);
-        await ui.say({ speaker: 'Spirit', lines: ["This thing would make a great pot."] }, signal);
+        await ui.say({ speaker: BOB_LABEL, lines: ['Hiii my name is Bob, nice to meet you :)'] }, signal);
+        await ui.say({ speaker: SPIRIT_LABEL, lines: ["This thing would make a great pot."] }, signal);
         phase = 'pickup';
         ui.objective('Pick up Bob', bob.root.position);
       } catch (error) {

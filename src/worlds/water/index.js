@@ -18,6 +18,7 @@ import { createCreatures } from './creatures.js';
 import { createReef } from './reef.js';
 import { createFaucetFill } from './faucet-fill.js';
 import { WATER } from './settings.js';
+import { SPIRIT_LABEL } from '../../player/spirit.js';
 
 const CLAM_SECONDS = 1.6;
 const SHORE_BUFFER = 0.45;
@@ -262,7 +263,7 @@ export function createWorld({ player, camera, controls, interactions, ui, signal
         id: 'beach-exit', point: ring.position,
         label: () => complete() ? 'Return to the Overworld' : 'Check beach exit',
         run: () => complete() ? travel.returnHome() : saySpiritLine({
-          speaker: 'Spirit',
+          speaker: SPIRIT_LABEL,
           lines: [shore.barrier.visible ? 'The beach is closed.' : 'I still need to fill the pot.'],
         }),
       }));

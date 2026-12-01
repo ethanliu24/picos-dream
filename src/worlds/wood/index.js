@@ -6,7 +6,7 @@ import { ancientTreeColliders } from './ancient-tree.js';
 import { IGNITION, INTRO, OFFER, PLAYER_REPLY, REQUEST, THANKS } from './lines.js';
 import { createFirePit, FIRE_CATCH } from './hearth.js';
 import { openKindling } from './kindling.js';
-import { createMallow } from './mallow.js';
+import { createMallow, MALLOW_LABEL } from './mallow.js';
 import { floorHeight, isPondUnderwater } from './pond.js';
 import { dressForest } from './scenery.js';
 
@@ -63,7 +63,7 @@ export function createWorld({ canvas, player, camera, viewCamera, controls, inte
   let burn = 0;
   let underwater = false;
 
-  const say = lines => ui.say({ speaker: 'Mallow', lines }, signal);
+  const say = lines => ui.say({ speaker: MALLOW_LABEL, lines }, signal);
 
   function showReturn() {
     phase = 'complete';

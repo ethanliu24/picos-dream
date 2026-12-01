@@ -7,7 +7,7 @@ import { constrainToCave, floorHeight } from './terrain.js';
 import { dressCavern } from './scenery.js';
 import { canReturn } from '../../state/progress.js';
 import { createPipeBoard } from './board.js';
-import { createClink } from './clink.js';
+import { CLINK_LABEL, createClink } from './clink.js';
 import { createBatSwarm } from './bats.js';
 import { EXPLANATION, INTRO, REWARD } from './lines.js';
 
@@ -74,7 +74,7 @@ export function createWorld({ canvas, viewCamera, camera, controls, interactions
   scene.add(clink.root, ring);
 
   const finished = () => canReturn('metal', progress.read());
-  const say = lines => ui.say({ speaker: 'Clink', lines }, signal);
+  const say = lines => ui.say({ speaker: CLINK_LABEL, lines }, signal);
   const unregister = [];
   let phase = 'arrival';
   let releasePuzzle;

@@ -1,3 +1,4 @@
+import { SPIRIT_LABEL } from '../../player/spirit.js';
 import { ending, intro, wakeLines } from './lines.js';
 import { endingPlate, openingPlate } from './plates.js';
 
@@ -60,7 +61,7 @@ export function createOverworldStory({ ui, controls, progress, signal, showBanne
         const id = reminder(snapshot);
         if (!id || snapshot.wakeLinesSeen.includes(id)) return;
         progress.apply('markWakeLineSeen', id);
-        play(() => ui.say({ speaker: 'Spirit', lines: [wakeLines[id]] }, signal));
+        play(() => ui.say({ speaker: SPIRIT_LABEL, lines: [wakeLines[id]] }, signal));
       }
     },
   };

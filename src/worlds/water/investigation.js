@@ -5,6 +5,7 @@ import {
 import { CONFESSION, CRAB, EVIDENCE, JELLYFISH, WHISTLE_DENIAL } from './lines.js';
 import { heightAt, PLACES } from './terrain.js';
 import { WATER } from './settings.js';
+import { TEAL_LABEL } from './teal.js';
 
 function buildClues(scene) {
   const sphere = new SphereGeometry(1, 16, 12);
@@ -94,7 +95,7 @@ export function createInvestigation({ scene, shore, player, camera, ui, signal, 
   let jellyfishTalking = false;
   let displayingWhistle = false;
 
-  const speak = lines => ui.say({ speaker: 'Teal', lines }, signal);
+  const speak = lines => ui.say({ speaker: TEAL_LABEL, lines }, signal);
 
   function guide() {
     const missing = EVIDENCE.find(({ id }) => !found.has(id));
