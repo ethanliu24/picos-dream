@@ -14,7 +14,7 @@ export const intro = {
     'What came with it, was that the calendar collapsed, and the seven worlds fell out of balance.',
     'There is only one way to save this, according to the ancient magic book.',
     'Gather the Sun and Moon Essences, brew a soup out of it, and let the one who swallowed the Moon drink it.',
-    'And so, someone would have to journey through the dream worlds to restore the calendar.',
+    'And so, someone would have to journey through the dream worlds to restore the calendar...',
   ],
 };
 

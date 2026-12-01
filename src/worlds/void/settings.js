@@ -16,7 +16,7 @@ export const VOID = {
     flowSpeed: 0.18, turbulence: 1.25, haze: 0.37, atmosphereThickness: 0.045, rimFog: 0.42,
     violetGlow: 0.75, ringLight: 1.8,
     abyss: '#1c0d30', violet: '#6336a0', vapor: '#aa70d7',
-    ringAmber: '#d9903c', ringGold: '#ffe1a0',
+    ringEmber: '#d9903c', ringGold: '#ffe1a0',
   },
   combatCamera: { distance: 9.2, pitch: 0.30 },
   sword: { arcDegrees: 180, minionReach: 2.25, bossReachFromBody: 1.95, bossDamage: 10 },

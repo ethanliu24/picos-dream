@@ -33,7 +33,7 @@
 
 "Gather the Sun and Moon Essences, combine them into a magical soup, and feed it to the one who swallowed the Moon."
 
-"And so, someone would have to journey through the dream worlds to restore the calendar."
+"And so, someone would have to journey through the dream worlds to restore the calendar..."
 
 Transition: The introduction fades into the Overworld. The player gains control after the opening presentation.
 

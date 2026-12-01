@@ -137,7 +137,7 @@ export function createTraversalPreview({ mount }) {
   const interactions = createInteractions();
   const ui = createHud({ mount: fixture.querySelector('[data-course]'), canvas, controls });
   const props = [
-    { id: 'amber', label: 'Amber crystal', x: 2.5, color: 0xef9b45, presses: 0 },
+    { id: 'amber', label: 'Ember crystal', x: 2.5, color: 0xef9b45, presses: 0 },
     { id: 'blue', label: 'Blue crystal', x: 3.7, color: 0x62c7e8, presses: 0 },
   ];
   const crystal = new OctahedronGeometry(0.38);

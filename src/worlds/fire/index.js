@@ -24,7 +24,7 @@ const AUDIO = {
 };
 const WORLD_INFO = {
   world: 'Fire',
-  name: 'Amber Chapel',
+  name: 'Ember Chapel',
   objective: 'Obtain a fire source'
 };
 
@@ -46,7 +46,7 @@ function constrainMovement(position, previousX, previousZ) {
 export function createWorld(context) {
   const { audio, camera, player, renderer, ui, viewCamera } = context;
   const scene = new Scene();
-  scene.name = 'Amber Chapel';
+  scene.name = 'Ember Chapel';
 
   const [x, z] = PLACES.spawn;
   const safeSpawn = new Vector3(x, heightAt(x, z), z);

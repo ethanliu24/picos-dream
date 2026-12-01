@@ -183,7 +183,7 @@ export function createPlanet() {
   group.rotation.set(0.44, 0.3, -0.36);
   const uniforms = { uTime: { value: 0 }, uRI: { value: RI }, uRO: { value: RO } };
   const palette = VOID.planet;
-  for (const name of ['abyss', 'violet', 'vapor', 'ringAmber', 'ringGold']) {
+  for (const name of ['abyss', 'violet', 'vapor', 'ringEmber', 'ringGold']) {
     uniforms[name] = { value: new Color(palette[name]) };
   }
   for (const name of ['flowSpeed', 'turbulence', 'haze', 'rimFog', 'ringLight', 'violetGlow']) {
@@ -309,12 +309,12 @@ export function createPlanet() {
     uniforms, side: DoubleSide, transparent: true, depthWrite: false,
     vertexShader: `varying vec3 vL; varying vec3 vWP; void main() { vL = vec3(position.x,0.,-position.y); vec4 wp = modelMatrix*vec4(position,1.); vWP = wp.xyz; gl_Position = projectionMatrix*viewMatrix*wp; }`,
     fragmentShader: /* glsl */ `
-      uniform vec3 ringAmber, ringGold; varying vec3 vL; varying vec3 vWP; uniform float uRI, uRO, ringLight;
+      uniform vec3 ringEmber, ringGold; varying vec3 vL; varying vec3 vWP; uniform float uRI, uRO, ringLight;
       ${NOISE} ${RING_FN}
       void main() {
         float r = length(vL); float t = (r-uRI)/(uRO-uRI);
         float d = ringDens(clamp(t,0.,1.));
-        vec3 tint = mix(ringAmber, ringGold, smoothstep(0.3,0.7,vnoise(vec3(t*23.,4.,9.))));
+        vec3 tint = mix(ringEmber, ringGold, smoothstep(0.3,0.7,vnoise(vec3(t*23.,4.,9.))));
         vec3 col = tint * ringLight * (0.65 + 1.7*d);
         gl_FragColor = vec4(col, d*0.9);
         #include <colorspace_fragment>
