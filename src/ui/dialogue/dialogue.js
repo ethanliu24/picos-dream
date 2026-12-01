@@ -1,6 +1,7 @@
 import { GRAPHEMES_PER_SECOND } from '../../shared/dialogue-timing.js';
 import markup from './dialogue.html?raw';
 import './dialogue.css';
+import { SPIRIT_LABEL } from '../../player/spirit.js';
 
 const VOICE_INTERVAL_MS = 65;
 const VOICE_RELEASE_SECONDS = 0.01;
@@ -139,7 +140,7 @@ export function createDialogue({ mount, controls, onVisibility, speakLine }) {
           }
 
           const graphemes = Array.from(segmenter.segment(text));
-          speech = !narration && !voice && !document.hidden ? lineVoice?.(text, speaker) : undefined;
+          speech = !narration && speaker != SPIRIT_LABEL && !voice && !document.hidden ? lineVoice?.(text, speaker) : undefined;
           const duration = speech ? speech.duration * 1000 : 0;
           const start = performance.now();
           let visibleCount = 0;
