@@ -2,7 +2,7 @@
 
 ## Overview
 
-The protagonist is a small, ghost-like spirit that travels through the different dream worlds.
+The protagonist, named Pico, is a small, ghost-like spirit that travels through the different dream worlds. When refering to Spirit in the rest of the files, it's refering to Pico the Ghost.
 
 Its design is intentionally simple, soft, and neutral. It should feel like a little being made of light and mist rather than a traditional ghost.
 
