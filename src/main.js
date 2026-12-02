@@ -15,7 +15,7 @@ try {
 } catch (error) {
   const notice = document.createElement('p');
   notice.setAttribute('role', 'alert');
-  notice.textContent = 'Dreamweek could not start. Reload the page to try again.';
+  notice.textContent = "Pico's Dream could not start. Reload the page to try again.";
   (mount ?? document.body).replaceChildren(notice);
   console.error(error);
 }

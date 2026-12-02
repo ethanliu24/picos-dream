@@ -1,8 +1,8 @@
-# AGENTS.md — Dreamweek
+# AGENTS.md — Pico's Dream
 
 ## Project
 
-Dreamweek is a single-player browser-based 3D game built with Three.js, WebGL and deployed through GitHub Pages.
+Pico's Dream, aka Dreamweek is a single-player browser-based 3D game built with Three.js, WebGL and deployed through GitHub Pages. This game may be referred to as dreamweek in docs, that is the legacy name for the game.
 
 ## Instructions
 
